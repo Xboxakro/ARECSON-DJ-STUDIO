@@ -1,6 +1,7 @@
 #include "MainWindow.h"
 #include <QApplication>
 #include <QFont>
+#include <QtGlobal>
 
 int main(int argc, char *argv[])
 {
@@ -13,6 +14,11 @@ int main(int argc, char *argv[])
     app.setFont(font);
 
     MainWindow window;
+#if defined(Q_OS_ANDROID)
+    // Use the full available display on phones and tablets.
+    window.showMaximized();
+#else
     window.show();
+#endif
     return app.exec();
 }
