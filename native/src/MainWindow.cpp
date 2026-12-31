@@ -157,14 +157,16 @@ protected:
         p.setPen(QPen(QColor("#edf0f2"), 1.0));
         p.setBrush(Qt::NoBrush);
         p.drawEllipse(c, r*0.125, r*0.125);
-        p.setPen(QPen(QColor("#e4e8eb"), 2.0, Qt::SolidLine, Qt::RoundCap));
-        p.drawLine(QPointF(c.x()-r*0.07,c.y()), QPointF(c.x()+r*0.07,c.y()));
-        p.drawLine(QPointF(c.x(),c.y()-r*0.07), QPointF(c.x(),c.y()+r*0.07));
-
+        // Keep the centre medallion clean until the exact three-blade
+        // Numark artwork is traced from the controller reference photo.
+        // A small perimeter index replaces the oversized radial stripe:
+        // it remains a subtle motion cue without changing the platter face.
         const qreal a = markerAngle_ * 3.14159265359 / 180.0;
-        p.setPen(QPen(QColor("#f0f2f4"), 3.0, Qt::SolidLine, Qt::RoundCap));
-        p.drawLine(QPointF(c.x()+std::cos(a)*r*0.16,c.y()+std::sin(a)*r*0.16),
-                   QPointF(c.x()+std::cos(a)*r*0.91,c.y()+std::sin(a)*r*0.91));
+        const QPointF indexPoint(c.x()+std::cos(a)*r*0.91,
+                                 c.y()+std::sin(a)*r*0.91);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor("#d9dde0"));
+        p.drawEllipse(indexPoint, 2.2, 2.2);
         if (touched_) {
             p.setPen(QPen(QColor("#ffffff"), 2.0));
             p.setBrush(Qt::NoBrush);
