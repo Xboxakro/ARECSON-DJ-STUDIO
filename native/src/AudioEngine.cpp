@@ -101,6 +101,7 @@ void AudioEngine::load(int deck, const std::string& path)
     s.jogTouched.store(false, std::memory_order_release);
     s.jogDeltaFrames.store(0, std::memory_order_relaxed);
     s.jogRate.store(0.0f, std::memory_order_relaxed);
+    s.jogBend.store(1.0f, std::memory_order_relaxed);
     s.isLoaded.store(false, std::memory_order_release);
     s.wake.notify_one();
 }
@@ -206,6 +207,12 @@ void AudioEngine::setJogRate(int deck, float rate)
     streams_[static_cast<std::size_t>(deck)].jogRate.store(
         std::clamp(rate, -8.0f, 8.0f), std::memory_order_relaxed);
 }
+void AudioEngine::setJogBend(int deck, float bend)
+{
+    if (deck < 0 || deck > 1) return;
+    streams_[static_cast<std::size_t>(deck)].jogBend.store(
+        std::clamp(bend, 0.5f, 1.5f), std::memory_order_relaxed);
+}
 
 void AudioEngine::jogStep(int deck, int encoderDelta)
 {
@@ -263,7 +270,7 @@ std::size_t AudioEngine::readFrames(Stream& s, float* destination, std::size_t f
     }
     const double ratio = scratching
         ? static_cast<double>(s.jogRate.load(std::memory_order_relaxed))
-        : static_cast<double>(s.pitchRatio.load(std::memory_order_relaxed));
+        : static_cast<double>(s.pitchRatio.load(std::memory_order_relaxed) * s.jogBend.load(std::memory_order_relaxed));
 
     std::size_t produced = 0;
     while (produced < frames) {
