@@ -55,6 +55,7 @@ private:
     float rightTrim = 1.0f;
     QHash<QString, QString> midiMap;
     QHash<QString, QDial*> midiDials;
+    QHash<QString, QPushButton*> midiButtons;
     QString learningAction;
     bool midiJogTouchA = false;
     bool midiJogTouchB = false;
