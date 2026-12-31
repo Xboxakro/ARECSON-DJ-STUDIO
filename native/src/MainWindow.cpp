@@ -634,11 +634,22 @@ void MainWindow::activateMidiAction(const QString &action, int value)
     else if (action == "JOG_TOUCH_A") leftDeck.setJogTouch(pressed);
     else if (action == "JOG_TOUCH_B") rightDeck.setJogTouch(pressed);
     else if (action == "JOG_A" || action == "JOG_B") {
-        // Relative MIDI jog: positive and negative values control real-time
-        // playback speed while the platter touch sensor is held.
+        // Relative encoders send short signed increments. Apply each increment
+        // as a brief scrub impulse and return to normal speed when movement stops;
+        // otherwise the last encoder value would keep the deck running fast.
+        static quint64 jogASequence = 0;
+        static quint64 jogBSequence = 0;
+        const bool deckA = action == "JOG_A";
+        quint64 &sequence = deckA ? jogASequence : jogBSequence;
         const int delta = value > 64 ? value - 128 : value;
-        Deck *target = action == "JOG_A" ? &leftDeck : &rightDeck;
-        if (delta != 0) target->setJogRate(static_cast<float>(delta) * 0.35f);
+        Deck *target = deckA ? &leftDeck : &rightDeck;
+        if (delta != 0) {
+            target->setJogRate(static_cast<float>(delta) * 0.35f);
+            const quint64 thisImpulse = ++sequence;
+            QTimer::singleShot(45, this, [target, &sequence, thisImpulse] {
+                if (sequence == thisImpulse) target->setJogRate(0.0f);
+            });
+        }
     }
     else if (action.startsWith("HOTCUE_A") && pressed) leftDeck.triggerHotCue(action.right(1).toInt()-1);
     else if (action.startsWith("HOTCUE_B") && pressed) rightDeck.triggerHotCue(action.right(1).toInt()-1);
