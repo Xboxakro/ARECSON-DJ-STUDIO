@@ -26,6 +26,9 @@
 #include <QMenuBar>
 #include <QAction>
 #include <QKeySequence>
+#include <QKeySequenceEdit>
+#include <QFormLayout>
+#include <QDialogButtonBox>
 #include <QListWidget>
 #include <QDockWidget>
 #include <QDrag>
@@ -282,7 +285,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto addKeyboardAction = [this, keyboardMenu](const QString &label, const QKeySequence &shortcut,
                                                    const std::function<void()> &callback) {
         auto *action = keyboardMenu->addAction(label);
-        action->setShortcut(shortcut);
+        const QString settingsKey = QString("keyboard/%1").arg(label);
+        QSettings settings("ARECSON", "DJ STUDIO");
+        action->setShortcut(QKeySequence(settings.value(settingsKey, shortcut.toString()).toString()));
+        keyboardActions.insert(label, action);
         connect(action, &QAction::triggered, this, callback);
     };
     addKeyboardAction("PLAY Deck A", QKeySequence("A"), [this] { leftDeck.play(); });
@@ -304,6 +310,49 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     addKeyboardAction("Deck B — Pad 2", QKeySequence("I"), [this] { rightDeck.triggerHotCue(1); });
     addKeyboardAction("Deck B — Pad 3", QKeySequence("O"), [this] { rightDeck.triggerHotCue(2); });
     addKeyboardAction("Deck B — Pad 4", QKeySequence("P"), [this] { rightDeck.triggerHotCue(3); });
+
+    keyboardMenu->addSeparator();
+    auto *configureKeys = keyboardMenu->addAction("Personalizar asignación de teclas…");
+    connect(configureKeys, &QAction::triggered, this, [this] {
+        QDialog dialog(this);
+        dialog.setWindowTitle("Personalizar teclado — ARECSON DJ STUDIO");
+        dialog.resize(520, 560);
+        auto *layout = new QVBoxLayout(&dialog);
+        auto *form = new QFormLayout;
+        QHash<QString, QKeySequenceEdit*> editors;
+        for (auto it = keyboardActions.cbegin(); it != keyboardActions.cend(); ++it) {
+            auto *editor = new QKeySequenceEdit(it.value()->shortcut(), &dialog);
+            editor->setClearButtonEnabled(true);
+            editors.insert(it.key(), editor);
+            form->addRow(it.key(), editor);
+        }
+        layout->addWidget(new QLabel("Asigna teclas distintas a cada función. Deja una asignación vacía para desactivarla.", &dialog));
+        layout->addLayout(form);
+        auto *buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
+        layout->addWidget(buttons);
+        connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        connect(buttons, &QDialogButtonBox::accepted, &dialog, [&dialog, editors, this] {
+            QHash<QString, QString> used;
+            for (auto it = editors.cbegin(); it != editors.cend(); ++it) {
+                const QString sequence = it.value()->keySequence().toString(QKeySequence::PortableText);
+                if (sequence.isEmpty()) continue;
+                if (used.contains(sequence)) {
+                    statusBar()->showMessage("No se guardó: la tecla " + sequence + " está asignada a dos funciones.", 6000);
+                    return;
+                }
+                used.insert(sequence, it.key());
+            }
+            QSettings settings("ARECSON", "DJ STUDIO");
+            for (auto it = editors.cbegin(); it != editors.cend(); ++it) {
+                const QKeySequence sequence = it.value()->keySequence();
+                keyboardActions.value(it.key())->setShortcut(sequence);
+                settings.setValue(QString("keyboard/%1").arg(it.key()), sequence.toString(QKeySequence::PortableText));
+            }
+            statusBar()->showMessage("Asignación de teclado guardada.", 4000);
+            dialog.accept();
+        });
+        dialog.exec();
+    });
 
     auto *guideAction = menuBar()->addAction("GUÍA PARA APRENDER");
     connect(guideAction, &QAction::triggered, this, [this] {
