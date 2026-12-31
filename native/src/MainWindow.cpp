@@ -558,21 +558,41 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         auto *faderLabel = new QLabel("CHANNEL");
         faderLabel->setAlignment(Qt::AlignHCenter);
         faderLabel->setStyleSheet("font-size:10px;font-weight:800;color:#ffb18f");
-        stripLayout->addWidget(faderLabel);
+        auto *vuLabel = new QLabel("VU");
+        vuLabel->setAlignment(Qt::AlignHCenter);
+        vuLabel->setStyleSheet("font-size:9px;font-weight:900;color:#aeb6ca;");
+
+        auto *faderRow = new QHBoxLayout;
+        faderRow->setSpacing(5);
         auto *fader = new QSlider(Qt::Vertical);
         fader->setRange(0,100);
         fader->setValue(85);
-        fader->setMinimumHeight(105);
-        stripLayout->addWidget(fader, 1, Qt::AlignHCenter);
+        fader->setMinimumHeight(112);
+        fader->setMinimumWidth(24);
+        faderRow->addWidget(fader, 1, Qt::AlignHCenter | Qt::AlignVCenter);
         *channelVolume = fader;
         connect(fader, &QSlider::valueChanged, this, [this](int) { updateMix(); });
 
+        // Dual independent VU meters: real peak values are supplied by AudioEngine.
+        auto *meterColumn = new QVBoxLayout;
+        meterColumn->setSpacing(3);
+        meterColumn->addWidget(vuLabel);
         auto *meter = new QProgressBar;
+        meter->setOrientation(Qt::Vertical);
         meter->setRange(0,1000);
         meter->setTextVisible(false);
-        meter->setFixedHeight(10);
-        meter->setStyleSheet("QProgressBar{background:#202638;border:1px solid #414968;border-radius:4px;} QProgressBar::chunk{background:#ff946e;border-radius:3px;}");
-        stripLayout->addWidget(meter);
+        meter->setFixedWidth(13);
+        meter->setMinimumHeight(112);
+        meter->setInvertedAppearance(false);
+        meter->setStyleSheet(
+            "QProgressBar{background:#151b27;border:1px solid #414968;border-radius:3px;}"
+            "QProgressBar::chunk{border-radius:2px;"
+            "background:qlineargradient(x1:0,y1:1,x2:0,y2:0,"
+            "stop:0 #22c55e,stop:0.68 #a3e635,stop:0.84 #facc15,stop:1 #ef4444);}");
+        meterColumn->addWidget(meter, 1, Qt::AlignHCenter);
+        faderRow->addLayout(meterColumn);
+        stripLayout->addWidget(faderLabel);
+        stripLayout->addLayout(faderRow, 1);
         *meterOut = meter;
         channelRow->addWidget(strip, 1);
     };
