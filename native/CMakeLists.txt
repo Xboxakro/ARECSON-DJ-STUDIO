@@ -60,5 +60,6 @@ if(BUILD_TESTING)
     src/AudioMixerCore.cpp
     src/AudioMixerCore.h
   )
+  target_include_directories(audio-mixer-core-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
   add_test(NAME audio-mixer-core-tests COMMAND audio-mixer-core-tests)
 endif()
