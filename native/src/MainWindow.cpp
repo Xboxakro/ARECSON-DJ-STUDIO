@@ -282,7 +282,7 @@ static QString timeText(qint64 ms)
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine, 0), rightDeck(&engine, 1)
 {
-    setWindowTitle("ARECSON DJ STUDIO");
+    setWindowTitle("ARECSON DJ STUDIO PRO");
     auto *programMenu = menuBar()->addMenu("PROGRAMA");
     auto *recordAction = programMenu->addAction("Grabar sesión en WAV…");
     connect(recordAction, &QAction::triggered, this, [this] {
@@ -379,7 +379,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *configureKeys = keyboardMenu->addAction("Personalizar asignación de teclas…");
     connect(configureKeys, &QAction::triggered, this, [this] {
         QDialog dialog(this);
-        dialog.setWindowTitle("Personalizar teclado — ARECSON DJ STUDIO");
+        dialog.setWindowTitle("Personalizar teclado — ARECSON DJ STUDIO PRO");
         dialog.resize(520, 560);
         auto *layout = new QVBoxLayout(&dialog);
         auto *form = new QFormLayout;
@@ -449,7 +449,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *guideAction = menuBar()->addAction("GUÍA PARA APRENDER");
     connect(guideAction, &QAction::triggered, this, [this] {
         auto *dialog = new QDialog(this);
-        dialog->setWindowTitle("ARECSON DJ STUDIO — Manual de iniciación");
+        dialog->setWindowTitle("ARECSON DJ STUDIO PRO — Manual de iniciación");
         dialog->resize(980, 760);
         auto *dialogLayout = new QVBoxLayout(dialog);
         auto *browser = new QTextBrowser(dialog);
@@ -486,7 +486,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             <p>Software DJ de dos decks desarrollado bajo el proyecto independiente ARECSON, con especial atención a la integración MIDI y a la Numark Party Mix Live.</p>
             <h3 style="color:#c3b9ff;">Créditos</h3>
             <p><b>Proyecto:</b> ARECSON PROJECT<br>
-            <b>Aplicación:</b> ARECSON DJ STUDIO<br>
+            <b>Aplicación:</b> ARECSON DJ STUDIO PRO<br>
             <b>Edición:</b> 1.0 · 2026<br>
             <b>Desarrollo:</b> Proyecto independiente ARECSON</p>
             <p style="color:#aeb6ca;font-size:12px;">© 2026 ARECSON PROJECT. Todos los derechos reservados sobre la identidad y los elementos originales del proyecto.</p>
