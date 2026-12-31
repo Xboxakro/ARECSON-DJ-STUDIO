@@ -806,15 +806,15 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
                                QSlider **volume, QSlider **seek, QLabel **timeLabel)
 {
     auto *box = new QGroupBox(name == "DECK A" ? "PLATO A  /  DECK IZQUIERDO" : "PLATO B  /  DECK DERECHO");
-    box->setObjectName(name == "DECK A" ? "deckA" : "deckB");
+    box->setObjectName(name == "DECK A" ? "deckA" : "deckB");\n    box->setMinimumWidth(390);\n    box->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     auto *v = new QVBoxLayout(box);
     v->setContentsMargins(8, 10, 8, 8);
     v->setSpacing(6);
     auto *deckTopBar = new QHBoxLayout;
     auto *deckIdentity = new QLabel(name == "DECK A" ? "A  /  REPRODUCTOR" : "B  /  REPRODUCTOR");
     deckIdentity->setStyleSheet("font-size:10px;font-weight:800;color:#c3b9ff;letter-spacing:1px");
-    auto *bpmDisplay = new QLabel("JOG  •  CUE  •  HOT CUE");
-    bpmDisplay->setStyleSheet("font-size:9px;font-weight:700;color:#ffb18f;background:#0b0e16;border:1px solid #343b52;border-radius:4px;padding:4px 6px");
+    auto *bpmDisplay = new QLabel("BPM  —   |   33⅓ RPM");
+    bpmDisplay->setStyleSheet("font-size:10px;font-weight:800;color:#ffb18f;background:#0b0e16;border:1px solid #343b52;border-radius:5px;padding:5px 8px;");
     auto *quickLoad = new QPushButton("ABRIR");
     quickLoad->setIcon(style()->standardIcon(QStyle::SP_DialogOpenButton));
     quickLoad->setIconSize(QSize(17,17));
@@ -827,7 +827,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     v->addLayout(deckTopBar);
     *trackLabel = new QLabel("Suelta una canción aquí o pulsa ABRIR");
     (*trackLabel)->setObjectName("track");
-    (*trackLabel)->setMinimumHeight(42);
+    (*trackLabel)->setMinimumHeight(42);\n    (*trackLabel)->setAlignment(Qt::AlignVCenter | Qt::AlignLeft);\n    (*trackLabel)->setMargin(8);\n    (*trackLabel)->setToolTip("Nombre de la canción cargada en este deck");
     (*trackLabel)->setWordWrap(true);
     v->addWidget(*trackLabel);
     auto *waveform = new WaveformWidget;
@@ -839,7 +839,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto *frequencyLines = new FrequencyLinesWidget([this, analyzerDeck](int band) {
         return engine.frequencyLevel(analyzerDeck, band);
     });
-    frequencyLines->setToolTip("Analizador de frecuencias en directo: 55 Hz – 7 kHz");
+    frequencyLines->setToolTip("Analizador de frecuencias en directo: 55 Hz – 7 kHz");\n    frequencyLines->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     v->addWidget(frequencyLines);
 
     // Platter zone: dominant centered jog, kept completely free of labels.
@@ -900,12 +900,29 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     connect(*seek,&QSlider::sliderMoved,deck,&Deck::seek);
 
     auto *pitchRow = new QHBoxLayout;
-    pitchRow->addWidget(new QLabel("PITCH ±8%"));
+    pitchRow->setSpacing(8);
+    auto *pitchCaption = new QLabel("PITCH");
+    pitchCaption->setStyleSheet("color:#c3b9ff;font-size:10px;font-weight:900;letter-spacing:1px");
+    pitchRow->addWidget(pitchCaption);
     QSlider *pitch = new QSlider(Qt::Horizontal);
-    pitch->setRange(-8, 8); pitch->setValue(0); pitchRow->addWidget(pitch, 1);
+    pitch->setObjectName("pitchFader");
+    pitch->setRange(-8, 8);
+    pitch->setValue(0);
+    pitch->setTickPosition(QSlider::TicksBelow);
+    pitch->setTickInterval(2);
+    pitch->setToolTip("Ajuste de velocidad de reproducción: −8 % a +8 %");
+    pitchRow->addWidget(pitch, 1);
+    auto *pitchValue = new QLabel("0 %");
+    pitchValue->setMinimumWidth(42);
+    pitchValue->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    pitchValue->setStyleSheet("color:#ffb18f;font-size:10px;font-weight:900");
+    pitchRow->addWidget(pitchValue);
     v->addLayout(pitchRow);
     if (deck == &leftDeck) leftPitch = pitch; else rightPitch = pitch;
     connect(pitch, &QSlider::valueChanged, deck, [deck](int value){ deck->setPitch(value); });
+    connect(pitch, &QSlider::valueChanged, pitchValue, [pitchValue](int value) {
+        pitchValue->setText(QString("%1%2 %").arg(value > 0 ? "+" : "").arg(value));
+    });
     auto *cueMonitor = new QCheckBox("PREESCUCHA EN AURICULARES");
     v->addWidget(cueMonitor);
     connect(cueMonitor, &QCheckBox::toggled, deck, [deck](bool enabled){ deck->setCueMonitor(enabled); });
