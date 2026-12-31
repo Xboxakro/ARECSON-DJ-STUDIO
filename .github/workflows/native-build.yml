@@ -23,13 +23,43 @@ jobs:
       - name: Install Qt and MIDI dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake qt6-base-dev qt6-multimedia-dev librtmidi-dev
+          sudo apt-get install -y build-essential cmake qt6-base-dev qt6-multimedia-dev librtmidi-dev xvfb imagemagick
       - name: Configure
         run: cmake -S native -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build
         run: cmake --build build --parallel 2
       - name: Test DSP core
         run: ctest --test-dir build --output-on-failure
+      - name: Capture real application window at 1920x1080
+        run: |
+          mkdir -p build/screenshots
+          xvfb-run -a -s "-screen 0 1920x1080x24" bash -lc '
+            export QT_QPA_PLATFORM=xcb
+            ./build/arecson-dj > build/screenshots/app.stdout.log 2> build/screenshots/app.stderr.log &
+            app_pid=$!
+            for i in $(seq 1 15); do
+              sleep 1
+              if ! kill -0 "$app_pid" 2>/dev/null; then
+                cat build/screenshots/app.stdout.log
+                cat build/screenshots/app.stderr.log
+                exit 1
+              fi
+              if xwininfo -root -tree 2>/dev/null | grep -q "ARECSON DJ STUDIO"; then
+                break
+              fi
+            done
+            sleep 2
+            import -window root build/screenshots/arecson-ui-1920x1080.png
+            kill "$app_pid" || true
+            wait "$app_pid" 2>/dev/null || true
+          '
+      - name: Upload real UI screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: arecson-dj-studio-ui-screenshot
+          path: build/screenshots/
+          if-no-files-found: error
+          retention-days: 30
       - name: Create install package
         run: |
           cd build
