@@ -29,6 +29,7 @@
 #include <QKeySequenceEdit>
 #include <QFormLayout>
 #include <QDialogButtonBox>
+#include <QMessageBox>
 #include <QListWidget>
 #include <QDockWidget>
 #include <QDrag>
@@ -287,6 +288,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         auto *action = keyboardMenu->addAction(label);
         const QString settingsKey = QString("keyboard/%1").arg(label);
         QSettings settings("ARECSON", "DJ STUDIO");
+        action->setProperty("factoryShortcut", shortcut.toString(QKeySequence::PortableText));
         action->setShortcut(QKeySequence(settings.value(settingsKey, shortcut.toString()).toString()));
         keyboardActions.insert(label, action);
         connect(action, &QAction::triggered, this, callback);
@@ -352,6 +354,42 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             dialog.accept();
         });
         dialog.exec();
+    });
+
+    keyboardMenu->addSeparator();
+    auto *resetMappings = keyboardMenu->addAction("Restablecer mapeos de fábrica…");
+    connect(resetMappings, &QAction::triggered, this, [this] {
+        const auto answer = QMessageBox::question(this, "Restablecer mapeos",
+            "Se restaurarán las teclas originales y el mapeo MIDI de fábrica de Party Mix Live. "
+            "Se perderán las asignaciones personalizadas. ¿Continuar?",
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+        if (answer != QMessageBox::Yes) return;
+
+        QSettings settings("ARECSON", "DJ STUDIO");
+        settings.remove("keyboard");
+        for (auto it = keyboardActions.begin(); it != keyboardActions.end(); ++it) {
+            const QString factory = it.value()->property("factoryShortcut").toString();
+            it.value()->setShortcut(QKeySequence::fromString(factory, QKeySequence::PortableText));
+        }
+
+        const QPair<QString, QString> factoryMidi[] = {
+            {"PLAY_A","144:0"},{"PLAY_B","145:0"},{"CUE_A","144:1"},{"CUE_B","145:1"},
+            {"JOG_A","176:6"},{"JOG_B","177:6"},{"JOG_TOUCH_A","144:6"},{"JOG_TOUCH_B","145:6"},
+            {"CROSSFADER","191:8"},{"PITCH_A","176:9"},{"PITCH_B","177:9"},{"MASTER","191:10"},
+            {"VOLUME_A","176:28"},{"VOLUME_B","177:28"},
+            {"HOTCUE_A1","148:20"},{"HOTCUE_A2","148:21"},{"HOTCUE_A3","148:22"},{"HOTCUE_A4","148:23"},
+            {"HOTCUE_B1","149:20"},{"HOTCUE_B2","149:21"},{"HOTCUE_B3","149:22"},{"HOTCUE_B4","149:23"}
+        };
+        settings.remove("midi");
+        midiMap.clear();
+        for (const auto &mapping : factoryMidi) {
+            midiMap.insert(mapping.first, mapping.second);
+            settings.setValue("midi/" + mapping.first, mapping.second);
+        }
+        settings.sync();
+        if (!learningAction.isEmpty()) learningAction.clear();
+        if (midiActivity) midiActivity->setText("MAPEO RESTAURADO · TECLADO Y PARTY MIX LIVE");
+        statusBar()->showMessage("Mapeos originales restaurados. Reinicia la conexión MIDI si algún control no responde.", 6000);
     });
 
     auto *guideAction = menuBar()->addAction("GUÍA PARA APRENDER");
