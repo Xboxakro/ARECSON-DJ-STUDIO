@@ -41,7 +41,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         QSlider::handle:horizontal { background:#a99bff; width:15px; margin:-5px 0; border-radius:7px; }
         QSlider::groove:vertical { width:6px; background:#343b52; border-radius:3px; }
         QSlider::handle:vertical { background:#a99bff; height:15px; margin:0 -5px; border-radius:7px; }
-        QComboBox { background:#242a3d; border:1px solid #414968; padding:8px; border-radius:6px; }\n        QDial { background:#171c29; }
+        QComboBox { background:#242a3d; border:1px solid #414968; padding:8px; border-radius:6px; }
+        QDial { background:#171c29; }
     )");
 
     auto *root = new QWidget;
@@ -67,7 +68,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *mixer = new QGroupBox("MASTER MIXER");
     auto *mixLayout = new QHBoxLayout(mixer);
     auto *masterBox = new QVBoxLayout;
-    masterBox->addWidget(new QLabel("MASTER"));
+    auto *masterLabel = new QLabel("MASTER OUTPUT  (0–100%)");\n    masterLabel->setAlignment(Qt::AlignHCenter);\n    masterBox->addWidget(masterLabel);
     masterVolume = new QSlider(Qt::Vertical);
     masterVolume->setRange(0,100); masterVolume->setValue(85); masterVolume->setMinimumHeight(110);
     masterBox->addWidget(masterVolume, 0, Qt::AlignHCenter);
@@ -236,8 +237,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     load->setObjectName("load");
     v->addWidget(load);
     auto *waveform = new WaveformWidget;
-    waveform->setMinimumHeight(88);
-    waveform->setMaximumHeight(120);
+    waveform->setMinimumHeight(145);
+    waveform->setMaximumHeight(175);
     v->addWidget(waveform);
     if (deck == &leftDeck) leftWaveform = waveform; else rightWaveform = waveform;
     connect(load, &QPushButton::clicked, this, [this,deck,waveform]() {
@@ -288,7 +289,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     meterTitle->setMinimumWidth(190);
     meterRow->addWidget(meterTitle);
     auto *meter = new QProgressBar;
-    meter->setRange(0,1000); meter->setTextVisible(true); meter->setFormat("LEVEL"); meter->setMinimumHeight(20);
+    meter->setRange(0,1000); meter->setTextVisible(true); meter->setFormat("VU  %p%"); meter->setMinimumHeight(20);
     meter->setStyleSheet("QProgressBar{background:#202638;border:1px solid #414968;border-radius:5px;color:#edf0fa;text-align:center;} QProgressBar::chunk{background:#ff946e;border-radius:4px;}");
     meterRow->addWidget(meter,1);
     if (deck == &leftDeck) leftMeter = meter; else rightMeter = meter;
@@ -330,7 +331,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto *high = makeEqDial("HIGH", "Treble frequencies");
     auto *filter = makeEqDial("FILTER", "Low-pass / high-pass filter");
     auto applyEq = [deck, low, mid, high] {
-        const auto gain = [](int v) { return int((v - 5) * 4); };
+        const auto gain = [](int v) { return v <= 5 ? (v - 5) * 6 : int((v - 5) * 2.4f); };
         deck->setEq(gain(low->value()), gain(mid->value()), gain(high->value()));
     };
     connect(low, &QDial::valueChanged, this, [applyEq](int){ applyEq(); });
