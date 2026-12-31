@@ -243,6 +243,42 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     waveform->setMaximumHeight(175);
     v->addWidget(waveform);
     if (deck == &leftDeck) leftWaveform = waveform; else rightWaveform = waveform;
+
+    // Interactive jog wheel with relative track nudging.
+    auto *jogRow = new QHBoxLayout;
+    auto *jogColumn = new QVBoxLayout;
+    auto *jogTitle = new QLabel(deck == &leftDeck ? "JOG WHEEL  /  DECK A" : "JOG WHEEL  /  DECK B");
+    jogTitle->setAlignment(Qt::AlignHCenter);
+    jogTitle->setStyleSheet("color:#aeb6ca;font-size:11px;font-weight:800;letter-spacing:1px");
+    auto *jog = new QDial;
+    jog->setRange(0,127);
+    jog->setWrapping(true);
+    jog->setNotchesVisible(true);
+    jog->setFixedSize(154,154);
+    jog->setToolTip("Drag the virtual jog wheel to nudge the playing track");
+    jog->setStyleSheet("QDial{background:qradialgradient(cx:0.45,cy:0.38,radius:0.72,stop:0 #454b5c,stop:0.18 #252b39,stop:0.55 #10141e,stop:0.78 #343b4b,stop:1 #090c12);color:#ff946e;} QDial::groove{background:#a99bff;}");
+    jogColumn->addWidget(jogTitle);
+    jogColumn->addWidget(jog,0,Qt::AlignHCenter);
+    auto *jogHint = new QLabel("TOUCH / SCRUB");
+    jogHint->setAlignment(Qt::AlignHCenter);
+    jogHint->setStyleSheet("color:#78839b;font-size:10px;font-weight:700");
+    jogColumn->addWidget(jogHint);
+    jogRow->addStretch(1);
+    jogRow->addLayout(jogColumn);
+    jogRow->addStretch(1);
+    v->addLayout(jogRow);
+    auto *lastJogValue = new int(0);
+    connect(jog, &QDial::valueChanged, this, [deck,lastJogValue](int value) {
+        int delta = value - *lastJogValue;
+        if (delta > 63) delta -= 128;
+        if (delta < -63) delta += 128;
+        *lastJogValue = value;
+        if (delta != 0 && deck->duration() > 0) {
+            const qint64 next = qBound<qint64>(0, deck->position() + qint64(delta) * 28, deck->duration());
+            deck->seek(next);
+        }
+    });
+
     connect(load, &QPushButton::clicked, this, [this,deck,waveform]() {
         const QString file = QFileDialog::getOpenFileName(this, "Load audio", QString(),
             "Audio files (*.mp3 *.wav *.flac *.ogg *.m4a *.aac);;All files (*)");
@@ -353,9 +389,35 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto *cueMonitor = new QCheckBox("CUE TO HEADPHONES");
     v->addWidget(cueMonitor);
     connect(cueMonitor, &QCheckBox::toggled, deck, [deck](bool enabled){ deck->setCueMonitor(enabled); });
-    auto *pads = new QHBoxLayout;
-    for (int i=0; i<4; ++i) { auto *pad = new QPushButton(QString("HOT CUE %1").arg(i+1)); pads->addWidget(pad); connect(pad,&QPushButton::clicked,this,[deck,i]{ deck->setHotCue(i); }); }
+    auto *padModeRow = new QHBoxLayout;
+    const QStringList modes = {"HOT CUE", "AUTO LOOP", "MANUAL LOOP"};
+    for (const QString &mode : modes) {
+        auto *modeButton = new QPushButton(mode);
+        modeButton->setMinimumHeight(30);
+        modeButton->setStyleSheet("QPushButton{background:#252b3a;color:#aeb6ca;border:1px solid #414968;border-radius:5px;font-size:10px;font-weight:800;padding:6px;} QPushButton:checked{background:#594b8f;color:white;}");
+        modeButton->setCheckable(true);
+        if (mode == "HOT CUE") modeButton->setChecked(true);
+        padModeRow->addWidget(modeButton);
+    }
+    v->addLayout(padModeRow);
+    auto *pads = new QGridLayout;
+    pads->setSpacing(8);
+    for (int i=0; i<4; ++i) {
+        auto *pad = new QPushButton(QString("HOT CUE %1").arg(i+1));
+        pad->setMinimumHeight(54);
+        pad->setStyleSheet(QString("QPushButton{background:%1;border:1px solid %2;border-radius:9px;color:#fff;font-size:11px;font-weight:900;} QPushButton:pressed{background:#ff946e;}").arg(i%2==0 ? "#493d70" : "#303b58", i%2==0 ? "#8f7bd4" : "#63769e"));
+        pads->addWidget(pad, i/2, i%2);
+        connect(pad,&QPushButton::clicked,this,[deck,i]{ deck->setHotCue(i); });
+    }
     v->addLayout(pads);
+    auto *loopRow = new QHBoxLayout;
+    for (const QString &loop : {QString("1/2"), QString("1"), QString("2"), QString("4"), QString("8")}) {
+        auto *loopButton = new QPushButton(loop + " BEAT");
+        loopButton->setMinimumHeight(28);
+        loopButton->setStyleSheet("QPushButton{background:#202638;color:#c3b9ff;border:1px solid #414968;border-radius:5px;font-size:10px;font-weight:800;padding:5px;}");
+        loopRow->addWidget(loopButton);
+    }
+    v->addLayout(loopRow);
     return box;
 }
 
