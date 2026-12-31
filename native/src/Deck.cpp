@@ -1,5 +1,6 @@
 #include "Deck.h"
 #include <QFileInfo>
+#include <algorithm>
 
 Deck::Deck(AudioEngine* engine, int index, QObject *parent)
     : QObject(parent), engine_(engine), index_(index)
@@ -46,7 +47,11 @@ void Deck::setGain(float gain)
 }
 void Deck::setCue() { cuePositionMs_ = position(); }
 void Deck::returnToCue() { pause(); seek(cuePositionMs_); }
-void Deck::setPitch(float percent) { pitch_ = percent; }
+void Deck::setPitch(float percent)
+{
+    pitch_ = std::clamp(percent, -8.0f, 8.0f);
+    if (engine_) engine_->setDeckPitch(index_, pitch_);
+}
 void Deck::setEq(float lowDb, float midDb, float highDb)
 {
     if (engine_) engine_->setDeckEq(index_, lowDb, midDb, highDb);
