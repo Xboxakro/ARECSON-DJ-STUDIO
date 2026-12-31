@@ -209,6 +209,7 @@ void AudioEngine::recordingLoop()
                 file.flush();
                 if (!file) recordingFailed_.store(true, std::memory_order_release);
                 file.close();
+                if (!file) recordingFailed_.store(true, std::memory_order_release);
                 fileOpen = false;
             }
             recordingActive_.store(false, std::memory_order_release);
