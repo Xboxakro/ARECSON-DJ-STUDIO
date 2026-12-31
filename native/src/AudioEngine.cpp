@@ -225,7 +225,10 @@ std::size_t AudioEngine::readFrames(Stream& s, float* destination, std::size_t f
 
     auto read = s.readFrame.load(std::memory_order_relaxed);
     const auto write = s.writeFrame.load(std::memory_order_acquire);
-    if (write <= read) {
+    // Linear interpolation needs two consecutive decoded frames. Holding the
+    // cursor at write-1 made the next callback emit silence while the decoder
+    // was still filling the ring. Keep it on the last fully interpolable frame.
+    if (write < 2 || write <= read) {
         std::fill_n(destination, frames * 2, 0.0f);
         return 0;
     }
@@ -233,9 +236,10 @@ std::size_t AudioEngine::readFrames(Stream& s, float* destination, std::size_t f
     // Keep a short history in the ring so a touched platter can move the
     // playback cursor in either direction without decoder seeks or locks.
     const auto oldest = write > RingFrames ? write - RingFrames : 0;
+    const auto newestInterpolable = write - 2;
     double cursor = static_cast<double>(read) + s.readPhase.load(std::memory_order_relaxed);
     cursor = std::clamp(cursor, static_cast<double>(oldest),
-                        static_cast<double>(write > 1 ? write - 1 : 0));
+                        static_cast<double>(newestInterpolable));
 
     const bool scratching = s.jogTouched.load(std::memory_order_acquire);
     const double ratio = scratching
@@ -256,7 +260,7 @@ std::size_t AudioEngine::readFrames(Stream& s, float* destination, std::size_t f
         if (ratio != 0.0) {
             cursor += ratio;
             cursor = std::clamp(cursor, static_cast<double>(oldest),
-                                static_cast<double>(write > 1 ? write - 1 : 0));
+                                static_cast<double>(newestInterpolable));
         }
         ++produced;
     }
