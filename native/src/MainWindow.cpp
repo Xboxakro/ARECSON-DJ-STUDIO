@@ -129,12 +129,21 @@ protected:
         p.setPen(QPen(QColor("#30363d"), 2.0));
         p.setBrush(QColor("#080a0d"));
         p.drawEllipse(c, r-4.0, r-4.0);
-        p.setPen(QPen(QColor("#d5d9dc"), 3.2));
+        // Brushed-metal outer lip, kept restrained like the real platter.
+        QLinearGradient rim(c.x()-r, c.y()-r, c.x()+r, c.y()+r);
+        rim.setColorAt(0.0, QColor("#68717a"));
+        rim.setColorAt(0.22, QColor("#e4e7e9"));
+        rim.setColorAt(0.48, QColor("#858e96"));
+        rim.setColorAt(0.72, QColor("#f0f2f3"));
+        rim.setColorAt(1.0, QColor("#5a626a"));
+        p.setPen(QPen(QBrush(rim), 3.2));
         p.setBrush(QColor("#080a0d"));
         p.drawEllipse(c, r-10.0, r-10.0);
+        p.setPen(QPen(QColor("#303840"), 1.0));
+        p.setBrush(Qt::NoBrush);
+        p.drawEllipse(c, r-14.0, r-14.0);
 
-        // The playing surface is predominantly smooth black, with a subtle
-        // inner silver detail rather than decorative vinyl grooves.
+        // Smooth dark playing surface, separated from the metal perimeter.
         p.setPen(QPen(QColor("#242a30"), 1.0));
         p.setBrush(QColor("#090c10"));
         p.drawEllipse(c, r*0.73, r*0.73);
