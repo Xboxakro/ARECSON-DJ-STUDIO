@@ -1569,8 +1569,10 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // Keep the software transport indicator synchronized with playback,
     // regardless of whether PLAY/PAUSE came from mouse or physical MIDI.
     connect(deck, &Deck::playbackChanged, play, [play, jog](bool playing) {
+        // Keep the hardware-style PLAY key compact; playback state is shown
+        // by its checked LED treatment rather than changing the button width.
         play->setChecked(playing);
-        play->setText(playing ? "▶  REPRODUCIENDO" : "▶  PLAY");
+        play->setText("▶  PLAY");
         jog->setPlaying(playing);
     });
     connect(cueSet,&QPushButton::clicked,deck,&Deck::setCue);
