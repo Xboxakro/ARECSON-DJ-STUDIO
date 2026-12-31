@@ -234,6 +234,40 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         dialog->exec();
         dialog->deleteLater();
     });
+    auto *creditsAction = menuBar()->addAction("CRÉDITOS");
+    connect(creditsAction, &QAction::triggered, this, [this] {
+        auto *dialog = new QDialog(this);
+        dialog->setWindowTitle("ARECSON PROJECT — Créditos");
+        dialog->setMinimumSize(520, 430);
+        auto *creditsLayout = new QVBoxLayout(dialog);
+        auto *credits = new QTextBrowser(dialog);
+        credits->setOpenExternalLinks(true);
+        credits->setHtml(R"(
+            <html><body style="background:#10131b;color:#edf0fa;font-family:Segoe UI, sans-serif;padding:18px;">
+            <div style="text-align:center;">
+              <div style="font-size:13px;letter-spacing:5px;color:#a99bff;font-weight:bold;">ARECSON PROJECT</div>
+              <h1 style="font-size:30px;color:#f0edff;margin:12px 0 2px;">ARECSON DJ STUDIO</h1>
+              <div style="font-size:16px;color:#ff946e;font-weight:bold;">VERSION 1.0 · 2026</div>
+              <hr style="border:0;border-top:1px solid #414968;margin:24px 0;">
+            </div>
+            <h3 style="color:#c3b9ff;">Un proyecto creado para disfrutar aprendiendo.</h3>
+            <p>Software DJ de dos decks desarrollado bajo el proyecto independiente ARECSON, con especial atención a la integración MIDI y a la Numark Party Mix Live.</p>
+            <h3 style="color:#c3b9ff;">Créditos</h3>
+            <p><b>Proyecto:</b> ARECSON PROJECT<br>
+            <b>Aplicación:</b> ARECSON DJ STUDIO<br>
+            <b>Edición:</b> 1.0 · 2026<br>
+            <b>Desarrollo:</b> Proyecto independiente ARECSON</p>
+            <p style="color:#aeb6ca;font-size:12px;">© 2026 ARECSON PROJECT. Todos los derechos reservados sobre la identidad y los elementos originales del proyecto.</p>
+            <p style="color:#8992aa;font-size:11px;">Numark y Party Mix Live son marcas de sus respectivos propietarios. Este proyecto es independiente y no está afiliado ni respaldado por Numark.</p>
+            </body></html>
+        )");
+        creditsLayout->addWidget(credits);
+        auto *close = new QPushButton("CERRAR");
+        creditsLayout->addWidget(close);
+        connect(close, &QPushButton::clicked, dialog, &QDialog::accept);
+        dialog->exec();
+        dialog->deleteLater();
+    });
     resize(1440, 900);
     setMinimumSize(1024, 680);
     setAcceptDrops(true);
