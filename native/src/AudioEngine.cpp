@@ -507,7 +507,6 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
             recordingWrite_.store(write + copyFrames, std::memory_order_release);
             if (copyFrames < count)
                 recordingDroppedFrames_.fetch_add(count - copyFrames, std::memory_order_relaxed);
-            recordingWake_.notify_one();
         }
         if (fourChannel) {
             for (std::size_t frame = 0; frame < count; ++frame) {
