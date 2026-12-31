@@ -1,6 +1,8 @@
 #include "MainWindow.h"
 #include <QFileDialog>
 #include <QHBoxLayout>
+#include <QBoxLayout>
+#include <QFrame>
 #include <QGridLayout>
 #include <QVBoxLayout>
 #include <QGroupBox>
