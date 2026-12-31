@@ -37,6 +37,8 @@ public:
     void setDeckEq(int deck, float low, float mid, float high);
     void setDeckFilter(int deck, float filter);
     void setDeckPitch(int deck, float percent);
+    void setJogTouch(int deck, bool touched);
+    void setJogRate(int deck, float rate);
     void setMasterGain(float gain);
     void setCrossfader(float value);
     void setDeckCueMonitor(int deck, bool enabled);
@@ -50,6 +52,8 @@ private:
         std::atomic<bool> playing{false};
         std::atomic<bool> paused{true};
         std::atomic<float> pitchRatio{1.0f};
+        std::atomic<float> jogRate{0.0f};
+        std::atomic<bool> jogTouched{false};
         std::atomic<double> readPhase{0.0};
         std::atomic<bool> isLoaded{false};
         std::atomic<double> position{0.0};
