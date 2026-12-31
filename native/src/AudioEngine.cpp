@@ -52,6 +52,7 @@ AudioEngine::~AudioEngine()
 bool AudioEngine::startRecording(const std::string& path)
 {
     if (path.empty() || recordingActive_.load(std::memory_order_acquire) ||
+        recordingStarting_.load(std::memory_order_acquire) ||
         recordingRequested_.load(std::memory_order_acquire)) return false;
     {
         std::lock_guard<std::mutex> lock(recordingMutex_);
@@ -63,6 +64,7 @@ bool AudioEngine::startRecording(const std::string& path)
         recordingStopRequested_.store(false, std::memory_order_release);
         recordingAccepting_.store(false, std::memory_order_seq_cst);
         recordingFailed_.store(false, std::memory_order_release);
+        recordingStarting_.store(true, std::memory_order_release);
         recordingRequested_.store(true, std::memory_order_release);
     }
     recordingWake_.notify_one();
@@ -72,6 +74,7 @@ bool AudioEngine::startRecording(const std::string& path)
 void AudioEngine::stopRecording() noexcept
 {
     if (recordingActive_.load(std::memory_order_acquire) ||
+        recordingStarting_.load(std::memory_order_acquire) ||
         recordingRequested_.load(std::memory_order_acquire)) {
         recordingAccepting_.store(false, std::memory_order_seq_cst);
         recordingStopRequested_.store(true, std::memory_order_release);
@@ -81,7 +84,9 @@ void AudioEngine::stopRecording() noexcept
 
 bool AudioEngine::isRecording() const noexcept
 {
-    return recordingActive_.load(std::memory_order_acquire);
+    return recordingActive_.load(std::memory_order_acquire) ||
+           recordingStarting_.load(std::memory_order_acquire) ||
+           recordingRequested_.load(std::memory_order_acquire);
 }
 
 bool AudioEngine::recordingFailed() const noexcept
@@ -146,6 +151,7 @@ void AudioEngine::recordingLoop()
                 fileOpen = false;
             }
             recordingActive_.store(fileOpen, std::memory_order_release);
+            recordingStarting_.store(false, std::memory_order_release);
             recordingAccepting_.store(fileOpen && !recordingStopRequested_.load(std::memory_order_acquire), std::memory_order_release);
             if (!fileOpen) {
                 recordingFailed_.store(true, std::memory_order_release);
