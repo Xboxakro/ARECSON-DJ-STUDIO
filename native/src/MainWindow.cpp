@@ -615,6 +615,35 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     crossLabels->setStyleSheet("color:#8992aa;font-size:10px;font-weight:800");
     mixLayout->addWidget(crossLabels);
 
+    auto *cueTitle = new QLabel("PREESCUCHA DE AURICULARES");
+    cueTitle->setAlignment(Qt::AlignHCenter);
+    cueTitle->setStyleSheet("color:#ff6da8;font-weight:900;letter-spacing:1px");
+    mixLayout->addWidget(cueTitle);
+    auto *cueMixLabel = new QLabel("CUE  ◀  MEZCLA  ▶  MASTER");
+    cueMixLabel->setAlignment(Qt::AlignHCenter);
+    cueMixLabel->setStyleSheet("color:#aeb6ca;font-size:9px;font-weight:800");
+    mixLayout->addWidget(cueMixLabel);
+    cueMix = new QSlider(Qt::Horizontal);
+    cueMix->setRange(0,100);
+    cueMix->setValue(0);
+    cueMix->setToolTip("Izquierda: solo CUE; derecha: MASTER");
+    mixLayout->addWidget(cueMix);
+    auto *cueVolLabel = new QLabel("VOLUMEN CUE");
+    cueVolLabel->setAlignment(Qt::AlignHCenter);
+    cueVolLabel->setStyleSheet("color:#aeb6ca;font-size:9px;font-weight:800");
+    mixLayout->addWidget(cueVolLabel);
+    cueVolume = new QSlider(Qt::Horizontal);
+    cueVolume->setRange(0,100);
+    cueVolume->setValue(85);
+    cueVolume->setToolTip("Volumen de auriculares");
+    mixLayout->addWidget(cueVolume);
+    connect(cueMix, &QSlider::valueChanged, this, [this](int value) {
+        engine.setCueMix(value / 100.0f);
+    });
+    connect(cueVolume, &QSlider::valueChanged, this, [this](int value) {
+        engine.setCueGain(value / 100.0f);
+    });
+
     // Keep the mixer narrow and physically central, like the Party Mix Live.
     // The two decks occupy the broad left/right wings; channel strips stay side by side.
     mixer->setMinimumWidth(260);
