@@ -6,6 +6,7 @@
 #include <atomic>
 #include <condition_variable>
 #include <cstdint>
+#include <fstream>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -24,6 +25,9 @@ public:
     bool start(int outputDeviceIndex);
     std::vector<OutputDevice> outputDevices() const;
     bool hasIndependentCueOutput() const noexcept;
+    bool startRecording(const std::string& path);
+    void stopRecording() noexcept;
+    bool isRecording() const noexcept;
     void load(int deck, const std::string& path);
     void play(int deck);
     void pause(int deck);
@@ -85,6 +89,8 @@ private:
     void render(float* output, ma_uint32 frames) noexcept;
     void workerLoop(int index);
     void closeDecoder(Stream& stream) noexcept;
+    void recordingLoop();
+    void writeRecordingHeader(std::ofstream& file, std::uint32_t dataBytes);
     std::size_t readFrames(Stream& stream, float* destination, std::size_t frames) noexcept;
 
     ma_context context_{};
@@ -99,4 +105,16 @@ private:
     std::array<std::atomic<float>, 2> deckPeak_{{0.0f, 0.0f}};
     std::array<std::array<std::atomic<float>, 8>, 2> frequencyBands_{};
     std::atomic<bool> shuttingDown_{false};
+    static constexpr std::size_t RecordingRingFrames = 262144;
+    std::vector<float> recordingRing_ = std::vector<float>(RecordingRingFrames * 2, 0.0f);
+    std::atomic<std::uint64_t> recordingWrite_{0};
+    std::atomic<std::uint64_t> recordingRead_{0};
+    std::atomic<bool> recordingRequested_{false};
+    std::atomic<bool> recordingActive_{false};
+    std::atomic<bool> recordingStopRequested_{false};
+    std::atomic<std::uint64_t> recordingDroppedFrames_{0};
+    std::mutex recordingMutex_;
+    std::condition_variable recordingWake_;
+    std::string recordingPath_;
+    std::thread recordingWorker_;
 };
