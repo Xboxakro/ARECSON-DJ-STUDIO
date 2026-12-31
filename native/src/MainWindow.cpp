@@ -1531,25 +1531,29 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto *cue = new QPushButton("CUE AURICULARES"); cue->setCheckable(true); cue->setIcon(style()->standardIcon(QStyle::SP_MediaSeekBackward)); cue->setIconSize(QSize(17,17));
     cue->setToolTip("Activa o desactiva la preescucha de este deck en auriculares");
     cue->setStyleSheet("QPushButton{background:#241522;color:#ff8cbd;border:1px solid #8e3b68;border-radius:5px;font-weight:900;} QPushButton:checked{background:#ed4b91;color:#190711;border:2px solid #ffb5d5;} QPushButton:pressed{background:#f0448a;color:#180711;}");
-    auto *returnCue = new QPushButton("VOLVER A CUE");
+    auto *returnCue = new QPushButton("CUE");
     returnCue->setToolTip("Detiene el deck y vuelve al punto CUE guardado");
+    auto *sync = new QPushButton("SYNC");
+    sync->setEnabled(false);
+    sync->setToolTip("SYNC físico: función de sincronización pendiente de implementar");
+    sync->setMinimumSize(66, 48);
+    sync->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    sync->setStyleSheet("QPushButton:disabled{background:#102238;color:#6b91b8;border:1px solid #315b83;border-radius:5px;font-weight:900;}");
     auto *stop = new QPushButton("DETENER"); stop->setIcon(style()->standardIcon(QStyle::SP_MediaStop)); stop->setIconSize(QSize(17,17));
     auto *cueSet = new QPushButton("FIJAR CUE");
     cueSet->setIcon(style()->standardIcon(QStyle::SP_DialogSaveButton));
     cueSet->setIconSize(QSize(15,15));
-    // Hardware-style transport column: PLAY, CUE return and PAUSE.
-    // SET CUE remains an additional software command in the utility row;
-    // no non-functional SYNC control is fabricated.
+    // Match the three physical transport buttons. SYNC is shown honestly
+    // as unavailable until its real beat-matching function is implemented.
     auto *physicalTransport = new QVBoxLayout;
     physicalTransport->setSpacing(7);
-    for (auto *control : {play, returnCue, pause}) {
+    for (auto *control : {sync, returnCue, play}) {
         control->setMinimumSize(66, 48);
         control->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         physicalTransport->addWidget(control);
     }
-    returnCue->setText("CUE");
     cueSet->setText("SET CUE");
-    for (auto *control : {cueSet, cue, stop}) {
+    for (auto *control : {pause, cueSet, cue, stop}) {
         control->setMinimumWidth(0);
         control->setMinimumHeight(26);
         control->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
