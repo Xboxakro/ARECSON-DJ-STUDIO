@@ -2,15 +2,33 @@
 #include <QMetaObject>
 #include <vector>
 #include <QPointer>
+#ifdef Q_OS_ANDROID
+#include <jni.h>
+#include <atomic>
+#endif
 #ifdef ARECSON_HAS_RTMIDI
 #include <RtMidi.h>
 #endif
 
+#ifdef Q_OS_ANDROID
+std::atomic<MidiManager*> MidiManager::androidInstance{nullptr};
+#endif
+
 MidiManager::MidiManager(QObject *parent) : QObject(parent)
 {
+#ifdef Q_OS_ANDROID
+    androidInstance.store(this, std::memory_order_release);
+#endif
     refreshInputs();
 }
-MidiManager::~MidiManager() { closeInput(); }
+MidiManager::~MidiManager()
+{
+    closeInput();
+#ifdef Q_OS_ANDROID
+    MidiManager *expected = this;
+    androidInstance.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel);
+#endif
+}
 
 void MidiManager::refreshInputs()
 {
@@ -27,6 +45,10 @@ void MidiManager::refreshInputs()
         backendAvailable = false;
         errorText = QString::fromStdString(e.getMessage());
     }
+#elif defined(Q_OS_ANDROID)
+    inputs << "Android system MIDI (USB MIDI devices)";
+    backendAvailable = true;
+    errorText.clear();
 #elif defined(_WIN32)
     const UINT count = midiInGetNumDevs();
     for (UINT i = 0; i < count; ++i) {
@@ -118,6 +140,14 @@ bool MidiManager::openInput(int index)
         emit inputError(errorText);
         return false;
     }
+#elif defined(Q_OS_ANDROID)
+    if (index != 0) {
+        errorText = "Android MIDI input index is unavailable.";
+        emit inputError(errorText);
+        return false;
+    }
+    emit inputOpened("Android system MIDI — USB devices are detected by Android");
+    return true;
 #elif defined(_WIN32)
     if (index < 0 || static_cast<UINT>(index) >= midiInGetNumDevs()) {
         errorText = "Selected MIDI input is no longer available.";
@@ -149,3 +179,35 @@ bool MidiManager::openInput(int index)
     return false;
 #endif
 }
+
+#ifdef Q_OS_ANDROID
+extern "C" JNIEXPORT void JNICALL
+Java_org_arecson_dj_UsbMidiActivity_nativeOnMidiMessage(
+    JNIEnv*, jclass, jint status, jint data1, jint data2)
+{
+    MidiManager *self = MidiManager::androidInstance.load(std::memory_order_acquire);
+    if (!self) return;
+    QMetaObject::invokeMethod(self, [self, status, data1, data2] {
+        emit self->midiMessage(status, data1, data2);
+    }, Qt::QueuedConnection);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_org_arecson_dj_UsbMidiActivity_nativeOnMidiDevice(
+    JNIEnv *env, jclass, jstring name, jboolean connected)
+{
+    MidiManager *self = MidiManager::androidInstance.load(std::memory_order_acquire);
+    if (!self) return;
+    QString deviceName;
+    if (name) {
+        const jchar *chars = env->GetStringChars(name, nullptr);
+        const jsize length = env->GetStringLength(name);
+        deviceName = QString::fromUtf16(reinterpret_cast<const char16_t*>(chars), length);
+        env->ReleaseStringChars(name, chars);
+    }
+    QMetaObject::invokeMethod(self, [self, deviceName, connected] {
+        if (connected) emit self->inputOpened(deviceName);
+        else emit self->inputError("USB MIDI device disconnected or unavailable.");
+    }, Qt::QueuedConnection);
+}
+#endif
