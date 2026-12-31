@@ -15,6 +15,7 @@ public:
     ~MidiManager() override;
     QStringList availableInputs() const;
     bool isAvailable() const;
+    void refresh();
     bool openInput(int index);
     void closeInput();
     QString lastError() const;
