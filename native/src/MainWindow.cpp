@@ -1509,13 +1509,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // Transport controls occupy their own horizontal bank below the platter.
     auto *jog = new JogPlatterWidget;
     if (deck == &leftDeck) leftJogWidget = jog; else rightJogWidget = jog;
-    auto *jogRow = new QHBoxLayout;
-    jogRow->setContentsMargins(0, 1, 0, 1);
-    jogRow->setSpacing(0);
-    jogRow->addStretch(1);
-    jogRow->addWidget(jog, 0, Qt::AlignCenter);
-    jogRow->addStretch(1);
-    v->addLayout(jogRow, 0);
+    // The platter is placed beside its physical performance controls below,
+    // rather than floating alone above them.
 
     // The hardware has no printed TRANSPORTE heading here; keep the
     // physical-style buttons visually grouped without an extra software label.
@@ -1737,24 +1732,28 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             }
         });
     }
-    // Match the physical Party Mix Live deck wings: pitch faders sit on
-    // the OUTER edges; the four-pad bank and transport sit toward the mixer.
-    // The right deck mirrors the left deck's physical arrangement.
+    // Reproduce the hardware's lateral deck layout: jog in the middle,
+    // pitch on the outer edge, and pads/transport toward the mixer.
+    // Left and right decks are mirrored, as on the Party Mix Live.
     auto *performanceRow = new QHBoxLayout;
-    performanceRow->setSpacing(8);
+    performanceRow->setContentsMargins(0, 2, 0, 2);
+    performanceRow->setSpacing(7);
     auto *padBank = new QVBoxLayout;
     padBank->setSpacing(5);
     padBank->addLayout(padModeRow);
     padBank->addLayout(pads, 1);
     padBank->addLayout(loopRow);
+    jog->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     if (deck == &leftDeck) {
-        performanceRow->addLayout(pitchRow);
+        performanceRow->addLayout(pitchRow, 0);
+        performanceRow->addWidget(jog, 0, Qt::AlignVCenter);
         performanceRow->addLayout(padBank, 1);
-        performanceRow->addLayout(physicalTransport);
+        performanceRow->addLayout(physicalTransport, 0);
     } else {
-        performanceRow->addLayout(physicalTransport);
+        performanceRow->addLayout(physicalTransport, 0);
         performanceRow->addLayout(padBank, 1);
-        performanceRow->addLayout(pitchRow);
+        performanceRow->addWidget(jog, 0, Qt::AlignVCenter);
+        performanceRow->addLayout(pitchRow, 0);
     }
     v->addLayout(performanceRow, 1);
     return box;
