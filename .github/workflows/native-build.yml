@@ -72,7 +72,7 @@ jobs:
         run: |
           $exe = Join-Path $PWD "build/Release/arecson-dj.exe"
           if (!(Test-Path $exe)) { throw "Application executable not found: $exe" }
-          windeployqt --release --no-translations --platforms windows,offscreen $exe
+          windeployqt --release --no-translations $exe
       - name: Smoke test Windows application startup
         shell: pwsh
         run: |
