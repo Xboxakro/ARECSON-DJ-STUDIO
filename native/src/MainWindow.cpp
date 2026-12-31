@@ -702,6 +702,20 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     QSettings settings("ARECSON", "DJ STUDIO");
     const QStringList actionKeys = {"PLAY_A","CUE_A","PLAY_B","CUE_B","CROSSFADER","VOLUME_A","VOLUME_B","PITCH_A","PITCH_B","JOG_A","JOG_B","JOG_TOUCH_A","JOG_TOUCH_B","HOTCUE_A1","HOTCUE_A2","HOTCUE_A3","HOTCUE_A4","HOTCUE_B1","HOTCUE_B2","HOTCUE_B3","HOTCUE_B4","LEVEL_A","LEVEL_B","LOW_A","MID_A","HIGH_A","FILTER_A","LOW_B","MID_B","HIGH_B","FILTER_B","MASTER"};
     for (const QString &key : actionKeys) midiMap.insert(key, settings.value("midi/" + key).toString());
+
+    // Factory jog profile for the Party Mix MKII / Party Mix Live MIDI layout.
+    // The wheel is CC 06 on channels 1/2; the held scratch control is Note 06.
+    // User-learned assignments always take precedence over these defaults.
+    const QPair<QString, QString> partyMixDefaults[] = {
+        {"JOG_A", "176:6"}, {"JOG_B", "177:6"},
+        {"JOG_TOUCH_A", "144:6"}, {"JOG_TOUCH_B", "145:6"}
+    };
+    for (const auto &mapping : partyMixDefaults) {
+        if (midiMap.value(mapping.first).isEmpty()) {
+            midiMap.insert(mapping.first, mapping.second);
+            settings.setValue("midi/" + mapping.first, mapping.second);
+        }
+    }
     refreshAudioDevices();
     refreshMidiDevices();
     updateMix();
@@ -984,11 +998,9 @@ void MainWindow::activateMidiAction(const QString &action, int value)
         static quint64 jogBSequence = 0;
         const bool deckA = action == "JOG_A";
         quint64 &sequence = deckA ? jogASequence : jogBSequence;
-        // Two's-complement relative MIDI encoders commonly use 1..63
-        // for forward and 65..127 for reverse. Both 0 and 64 are neutral;
-        // treating 64 as +64 creates a violent false jog impulse.
-        const int delta = (value == 0 || value == 64)
-            ? 0 : (value > 64 ? value - 128 : value);
+        // Party Mix MKII / Live wheelTurn sends a signed 7-bit delta:
+        // 0..63 forward, 64..127 reverse (64 represents -64).
+        const int delta = value < 64 ? value : value - 128;
         Deck *target = deckA ? &leftDeck : &rightDeck;
         if (delta != 0) {
             // Some mappings expose the encoder but not a separate touch message.
