@@ -1,5 +1,7 @@
 #pragma once
 #include <QMainWindow>
+#include <QDragEnterEvent>
+#include <QDropEvent>
 #include <QLabel>
 #include <QSlider>
 #include <QPushButton>
@@ -51,4 +53,8 @@ private:
     QHash<QString, QString> midiMap;
     QString learningAction;
     void updateMix();
+    void loadTrackIntoDeck(Deck *deck, WaveformWidget *waveform);
+protected:
+    void dragEnterEvent(QDragEnterEvent *event) override;
+    void dropEvent(QDropEvent *event) override;
 };
