@@ -58,6 +58,7 @@ private:
     JogPlatterWidget *rightJogWidget = nullptr;
     QProgressBar *leftMeter = nullptr;
     QProgressBar *rightMeter = nullptr;
+    QProgressBar *masterMeter = nullptr;
     float masterGain = 0.85f;
     float leftTrim = 1.0f;
     float rightTrim = 1.0f;
