@@ -56,6 +56,12 @@ bool AudioEngine::startRecording(const std::string& path)
         recordingRequested_.load(std::memory_order_acquire)) return false;
     {
         std::lock_guard<std::mutex> lock(recordingMutex_);
+        // Recheck while holding the same mutex used to publish the pending path.
+        // This closes the race where two callers both pass the initial atomic
+        // checks before either one marks the recording as starting.
+        if (recordingActive_.load(std::memory_order_acquire) ||
+            recordingStarting_.load(std::memory_order_acquire) ||
+            recordingRequested_.load(std::memory_order_acquire)) return false;
         recordingPath_ = path;
         recordingRead_.store(0, std::memory_order_relaxed);
         recordingWrite_.store(0, std::memory_order_relaxed);
