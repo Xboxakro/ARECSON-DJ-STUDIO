@@ -701,8 +701,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         stripLayout->setContentsMargins(5, 8, 5, 6);
         stripLayout->setSpacing(5);
 
-        // Four physical controls are stacked vertically on each Party Mix Live
-        // channel: LEVEL, TREBLE, BASS and FILTER.
+        // Three rotary controls (LEVEL, TREBLE, BASS) and a separate
+        // long FILTER slider, matching the physical Party Mix Live channel strip.
         auto *eqRow = new QVBoxLayout;
         eqRow->setSpacing(2);
         auto makeKnob = [eqRow, suffix, this](const QString &label, const QString &key) {
@@ -738,7 +738,17 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         // control on each channel. Keep the MID band neutral in the audio core.
         auto *high = makeKnob("TREBLE", "HIGH");
         auto *low = makeKnob("BASS", "LOW");
-        auto *filter = makeKnob("FILTER", "FILTER");
+        auto *filterLabel = new QLabel("FILTER");
+        filterLabel->setAlignment(Qt::AlignHCenter);
+        filterLabel->setStyleSheet("font-size:9px;font-weight:900;color:#c3b9ff");
+        auto *filter = new QSlider(Qt::Vertical);
+        filter->setRange(0,100);
+        filter->setValue(50);
+        filter->setMinimumHeight(190);
+        filter->setFixedWidth(24);
+        filter->setTickPosition(QSlider::TicksBothSides);
+        filter->setTickInterval(10);
+        filter->setToolTip("Filtro: centro neutro; extremos paso bajo / paso alto");
         connect(level, &QDial::valueChanged, this, [this, deck](int v) {
             if (deck == &leftDeck) leftTrim = static_cast<float>(v) / 5.0f;
             else rightTrim = static_cast<float>(v) / 5.0f;
@@ -750,9 +760,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         };
         connect(low, &QDial::valueChanged, this, [applyEq](int) { applyEq(); });
         connect(high, &QDial::valueChanged, this, [applyEq](int) { applyEq(); });
-        connect(filter, &QDial::valueChanged, deck, [deck](int v) {
-            // Centre (5) is neutral; left and right sweep the real low-pass/high-pass filter.
-            deck->setFilter(static_cast<float>(v - 5) / 5.0f);
+        connect(filter, &QSlider::valueChanged, deck, [deck](int v) {
+            // Centre (50) is neutral; the two ends sweep low-pass / high-pass.
+            deck->setFilter(static_cast<float>(v - 50) / 50.0f);
         });
 
         auto *faderLabel = new QLabel("CHANNEL");
@@ -796,9 +806,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         faderRow->addLayout(meterColumn);
         faderColumn->addLayout(faderRow, 1);
 
+        auto *filterColumn = new QVBoxLayout;
+        filterColumn->setSpacing(3);
+        filterColumn->addWidget(filterLabel);
+        filterColumn->addWidget(filter, 1, Qt::AlignHCenter);
+
         auto *controlsRow = new QHBoxLayout;
         controlsRow->setSpacing(5);
         controlsRow->addLayout(eqRow, 1);
+        controlsRow->addLayout(filterColumn, 1);
         controlsRow->addLayout(faderColumn, 1);
         stripLayout->addLayout(controlsRow, 1);
         *meterOut = meter;
