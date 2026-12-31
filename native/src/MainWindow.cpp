@@ -420,12 +420,17 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     connect(cueMonitor, &QCheckBox::toggled, deck, [deck](bool enabled){ deck->setCueMonitor(enabled); });
     auto *padModeRow = new QHBoxLayout;
     const QStringList modes = {"HOT CUE", "AUTO LOOP", "MANUAL LOOP"};
+    auto *modeGroup = new QButtonGroup(box);
+    modeGroup->setExclusive(true);
+    auto *currentPadMode = new QString("HOT CUE");
     for (const QString &mode : modes) {
         auto *modeButton = new QPushButton(mode);
         modeButton->setMinimumHeight(30);
         modeButton->setStyleSheet("QPushButton{background:#252b3a;color:#aeb6ca;border:1px solid #414968;border-radius:5px;font-size:10px;font-weight:800;padding:6px;} QPushButton:checked{background:#594b8f;color:white;}");
         modeButton->setCheckable(true);
+        modeGroup->addButton(modeButton);
         if (mode == "HOT CUE") modeButton->setChecked(true);
+        connect(modeButton, &QPushButton::clicked, this, [currentPadMode, mode] { *currentPadMode = mode; });
         padModeRow->addWidget(modeButton);
     }
     v->addLayout(padModeRow);
@@ -436,7 +441,19 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         pad->setMinimumHeight(54);
         pad->setStyleSheet(QString("QPushButton{background:%1;border:1px solid %2;border-radius:9px;color:#fff;font-size:11px;font-weight:900;} QPushButton:pressed{background:#ff946e;}").arg(i%2==0 ? "#493d70" : "#303b58", i%2==0 ? "#8f7bd4" : "#63769e"));
         pads->addWidget(pad, i/2, i%2);
-        connect(pad,&QPushButton::clicked,this,[deck,i]{ deck->setHotCue(i); });
+        connect(pad,&QPushButton::clicked,this,[deck,i,pad,currentPadMode]{
+            if (*currentPadMode == "HOT CUE") {
+                deck->triggerHotCue(i);
+                pad->setText(QString("HOT CUE %1").arg(i+1));
+            } else if (*currentPadMode == "AUTO LOOP") {
+                static const double sizes[] = {1.0, 2.0, 4.0, 8.0};
+                deck->toggleBeatLoop(sizes[i]);
+            } else {
+                if (i == 0) deck->setLoopIn();
+                else if (i == 1) deck->setLoopOut();
+                else if (i == 2) deck->toggleLoop();
+            }
+        });
     }
     v->addLayout(pads);
     auto *loopRow = new QHBoxLayout;
