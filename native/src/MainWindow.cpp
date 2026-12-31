@@ -909,6 +909,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     connect(play,&QPushButton::clicked,deck,&Deck::play);
     connect(pause,&QPushButton::clicked,deck,&Deck::pause);
     connect(cue,&QPushButton::clicked,deck,&Deck::returnToCue);
+    midiButtons.insert(deck == &leftDeck ? "PLAY_A" : "PLAY_B", play);
+    midiButtons.insert(deck == &leftDeck ? "CUE_A" : "CUE_B", cue);
     connect(stop,&QPushButton::clicked,deck,&Deck::stop);
     // Keep the software transport indicator synchronized with playback,
     // regardless of whether PLAY/PAUSE came from mouse or physical MIDI.
@@ -976,6 +978,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         pad->setMinimumSize(48,62);
         pad->setStyleSheet(QString("QPushButton{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 %1,stop:0.12 %2,stop:0.78 %3,stop:1 #111722);border:1px solid %4;border-top:2px solid %5;border-bottom:3px solid #0a0e16;border-radius:7px;color:#f5f2ff;font-size:9px;font-weight:800;padding:5px;} QPushButton:hover{border:2px solid #c9bdff;color:white;} QPushButton:pressed{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #ffbd9d,stop:1 #a83e29);border:2px solid #ffd2ba;border-bottom:1px solid #7d3326;padding-top:7px;padding-bottom:3px;color:white;}").arg(i%2==0 ? "#a99bff" : "#8fa8d8", i%2==0 ? "#66549b" : "#435b83", i%2==0 ? "#302648" : "#202d43", i%2==0 ? "#a99bff" : "#8fa8d8", i%2==0 ? "#d5ccff" : "#c3d3f0"));
         pads->addWidget(pad, 0, i);
+        const QString padAction = QString("HOTCUE_%1%2").arg(deck == &leftDeck ? "A" : "B").arg(i + 1);
+        midiButtons.insert(padAction, pad);
         connect(pad,&QPushButton::clicked,this,[deck,i,pad,currentPadMode]{
             if (*currentPadMode == "HOT CUE") {
                 deck->triggerHotCue(i);
@@ -1069,6 +1073,10 @@ void MainWindow::handleMidiMessage(int status, int data1, int data2)
 void MainWindow::activateMidiAction(const QString &action, int value)
 {
     const bool pressed = value > 0;
+    // Mirror physical MIDI press/release on the matching software control.
+    if (midiButtons.contains(action)) {
+        if (QPushButton *button = midiButtons.value(action)) button->setDown(pressed);
+    }
     if (action == "PLAY_A" && pressed) leftDeck.play();
     else if (action == "CUE_A" && pressed) leftDeck.returnToCue();
     else if (action == "PLAY_B" && pressed) rightDeck.play();
