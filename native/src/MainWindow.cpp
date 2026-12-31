@@ -639,8 +639,14 @@ void MainWindow::activateMidiAction(const QString &action, int value)
         const int dialValue = qBound(1, 1 + (value * 9 / 127), 10);
         midiDials.value(action)->setValue(dialValue);
     }
-    else if (action == "JOG_TOUCH_A") leftDeck.setJogTouch(pressed);
-    else if (action == "JOG_TOUCH_B") rightDeck.setJogTouch(pressed);
+    else if (action == "JOG_TOUCH_A") {
+        midiJogTouchA = pressed;
+        leftDeck.setJogTouch(pressed);
+    }
+    else if (action == "JOG_TOUCH_B") {
+        midiJogTouchB = pressed;
+        rightDeck.setJogTouch(pressed);
+    }
     else if (action == "JOG_A" || action == "JOG_B") {
         // Relative encoders send short signed increments. Apply each increment
         // as a brief scrub impulse and return to normal speed when movement stops;
@@ -652,11 +658,19 @@ void MainWindow::activateMidiAction(const QString &action, int value)
         const int delta = value > 64 ? value - 128 : value;
         Deck *target = deckA ? &leftDeck : &rightDeck;
         if (delta != 0) {
+            // Some mappings expose the encoder but not a separate touch message.
+            // Temporarily engage the platter for the impulse; preserve a real
+            // capacitive-touch hold if the controller also sends JOG_TOUCH.
+            const bool alreadyTouched = deckA ? midiJogTouchA : midiJogTouchB;
+            if (!alreadyTouched) target->setJogTouch(true);
             target->setJogRate(static_cast<float>(delta) * 0.35f);
             const quint64 thisImpulse = ++sequence;
             quint64 *sequencePtr = &sequence;
-            QTimer::singleShot(45, this, [target, sequencePtr, thisImpulse] {
-                if (*sequencePtr == thisImpulse) target->setJogRate(0.0f);
+            QTimer::singleShot(45, this, [this, target, deckA, sequencePtr, thisImpulse] {
+                if (*sequencePtr != thisImpulse) return;
+                target->setJogRate(0.0f);
+                const bool stillTouched = deckA ? midiJogTouchA : midiJogTouchB;
+                if (!stillTouched) target->setJogTouch(false);
             });
         }
     }
