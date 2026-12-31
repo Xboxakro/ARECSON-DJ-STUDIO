@@ -1055,7 +1055,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             recordingButton->setStyleSheet("QPushButton{background:#8d303b;color:#fff;border:1px solid #ed7882;border-radius:4px;font-size:9px;font-weight:900;padding:3px 7px;} QPushButton:hover{background:#a83b48;}");
             recordIndicator->setStyleSheet("color:#ff5968;font-size:12px;border:0;background:transparent;");
         } else {
-            recordingTime->setText("00:00:00");
+            // Keep the final elapsed time visible after stopping the session.
             recordingButton->setText("GRABAR");
             recordingButton->setStyleSheet("QPushButton{background:#292f43;color:#edf0fa;border:1px solid #59647b;border-radius:4px;font-size:9px;font-weight:900;padding:3px 7px;} QPushButton:hover{background:#39435b;}");
             recordIndicator->setStyleSheet("color:#788399;font-size:12px;border:0;background:transparent;");
