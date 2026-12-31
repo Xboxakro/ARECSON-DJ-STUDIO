@@ -588,6 +588,22 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     header->addWidget(recordPanel);
     connect(recordingButton, &QPushButton::clicked, recordAction, &QAction::trigger);
     layout->addLayout(header);
+    // Upper speaker grille: broad rectangular footprint with the large
+    // NUMARK wordmark centered across it, as on the physical Party Mix Live.
+    auto *diyExpansionRail = new QFrame(root);
+    diyExpansionRail->setObjectName("diyExpansionRail");
+    diyExpansionRail->setFixedHeight(54);
+    diyExpansionRail->setStyleSheet(
+        "#diyExpansionRail{background:#10141e;border:1px solid #343b52;"
+        "border-radius:5px;}");
+    auto *diyRailLayout = new QHBoxLayout(diyExpansionRail);
+    diyRailLayout->setContentsMargins(12, 2, 12, 2);
+    auto *diyRailLabel = new QLabel("NUMARK");
+    diyRailLabel->setAlignment(Qt::AlignCenter);
+    diyRailLabel->setStyleSheet("color:#d5d9e3;font-size:25px;font-weight:1000;letter-spacing:5px;background:transparent;border:0;");
+    diyRailLayout->addWidget(diyRailLabel);
+    layout->addWidget(diyExpansionRail);
+
 
     // Three-column console: left player, physical-style centre mixer, right player.
     // The arrangement mirrors the Party Mix Live's two-deck / central-mixer layout.
@@ -938,22 +954,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     layout->addWidget(multiView, 0);
     layout->addWidget(workspace, 1);
 
-    // Reserved physical speaker-grille footprint: future ARECSON DIY modules.
-    // Keep this as one uninterrupted rectangular zone; do not populate it with
-    // decorative controls until each future module has a real implementation.
-    auto *diyExpansionRail = new QFrame(root);
-    diyExpansionRail->setObjectName("diyExpansionRail");
-    diyExpansionRail->setFixedHeight(42);
-    diyExpansionRail->setStyleSheet(
-        "#diyExpansionRail{background:#10141e;border:1px solid #343b52;"
-        "border-radius:5px;}");
-    auto *diyRailLayout = new QHBoxLayout(diyExpansionRail);
-    diyRailLayout->setContentsMargins(12, 3, 12, 3);
-    auto *diyRailLabel = new QLabel("ZONA MODULAR ARECSON  ·  RESERVADA PARA FUTUROS MÓDULOS DIY");
-    diyRailLabel->setAlignment(Qt::AlignCenter);
-    diyRailLabel->setStyleSheet("color:#788399;font-size:9px;font-weight:900;letter-spacing:1.4px;background:transparent;border:0;");
-    diyRailLayout->addWidget(diyRailLabel);
-    layout->addWidget(diyExpansionRail);
+
     setCentralWidget(root);
 
     auto persistLibrary = [trackLibrary] {
