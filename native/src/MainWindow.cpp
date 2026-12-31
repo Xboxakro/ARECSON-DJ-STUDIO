@@ -133,7 +133,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         {"HOTCUE_A1", "Learn A PAD 1"}, {"HOTCUE_A2", "Learn A PAD 2"},
         {"HOTCUE_A3", "Learn A PAD 3"}, {"HOTCUE_A4", "Learn A PAD 4"},
         {"HOTCUE_B1", "Learn B PAD 1"}, {"HOTCUE_B2", "Learn B PAD 2"},
-        {"HOTCUE_B3", "Learn B PAD 3"}, {"HOTCUE_B4", "Learn B PAD 4"}
+        {"HOTCUE_B3", "Learn B PAD 3"}, {"HOTCUE_B4", "Learn B PAD 4"},
+        {"LOW_A", "Learn A LOW EQ"}, {"MID_A", "Learn A MID EQ"},
+        {"HIGH_A", "Learn A HIGH EQ"}, {"FILTER_A", "Learn A FILTER"},
+        {"LOW_B", "Learn B LOW EQ"}, {"MID_B", "Learn B MID EQ"},
+        {"HIGH_B", "Learn B HIGH EQ"}, {"FILTER_B", "Learn B FILTER"}
     };
     for (int i = 0; i < learnItems.size(); ++i) {
         const auto item = learnItems.at(i);
@@ -385,6 +389,11 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto *mid = makeEqDial("MID", "Middle frequencies");
     auto *high = makeEqDial("HIGH", "Treble frequencies");
     auto *filter = makeEqDial("FILTER", "Low-pass / high-pass filter");
+    const QString deckSuffix = deck == &leftDeck ? "_A" : "_B";
+    midiDials.insert("LOW" + deckSuffix, low);
+    midiDials.insert("MID" + deckSuffix, mid);
+    midiDials.insert("HIGH" + deckSuffix, high);
+    midiDials.insert("FILTER" + deckSuffix, filter);
     auto applyEq = [deck, low, mid, high] {
         const auto gain = [](int v) { return v <= 5 ? (v - 5) * 6 : int((v - 5) * 2.4f); };
         deck->setEq(gain(low->value()), gain(mid->value()), gain(high->value()));
@@ -472,6 +481,10 @@ void MainWindow::activateMidiAction(const QString &action, int value)
     else if (action == "VOLUME_B") rightVolume->setValue(value * 100 / 127);
     else if (action == "PITCH_A") leftPitch->setValue(qBound(-8, (value-64)*8/63, 8));
     else if (action == "PITCH_B") rightPitch->setValue(qBound(-8, (value-64)*8/63, 8));
+    else if (midiDials.contains(action)) {
+        const int dialValue = qBound(1, 1 + (value * 9 / 127), 10);
+        midiDials.value(action)->setValue(dialValue);
+    }
     else if (action == "JOG_TOUCH_A") leftDeck.setJogTouch(pressed);
     else if (action == "JOG_TOUCH_B") rightDeck.setJogTouch(pressed);
     else if (action == "JOG_A" || action == "JOG_B") {
