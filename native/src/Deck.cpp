@@ -47,6 +47,14 @@ void Deck::setGain(float gain)
 void Deck::setCue() { cuePositionMs_ = position(); }
 void Deck::returnToCue() { pause(); seek(cuePositionMs_); }
 void Deck::setPitch(float percent) { pitch_ = percent; }
+void Deck::setEq(float lowDb, float midDb, float highDb)
+{
+    if (engine_) engine_->setDeckEq(index_, lowDb, midDb, highDb);
+}
+void Deck::setFilter(float amount)
+{
+    if (engine_) engine_->setDeckFilter(index_, amount);
+}
 void Deck::setHotCue(int slot)
 {
     if (slot >= 0 && slot < 4) hotCues_[static_cast<std::size_t>(slot)] = position();
