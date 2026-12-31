@@ -89,10 +89,24 @@ public:
         connect(motionStopTimer_, &QTimer::timeout, this, [this] {
             if (touched_ && moveCallback_) moveCallback_(0.0f);
         });
+        spinTimer_ = new QTimer(this);
+        spinTimer_->setInterval(33);
+        connect(spinTimer_, &QTimer::timeout, this, [this] {
+            // 33⅓ RPM ≈ 198 degrees per second.
+            markerAngle_ = std::fmod(markerAngle_ + 6.534, 360.0);
+            update();
+        });
     }
     void setTouchCallback(std::function<void(bool)> callback) { touchCallback_ = std::move(callback); }
     void setMoveCallback(std::function<void(float)> callback) { moveCallback_ = std::move(callback); }
-    void advanceMarker(qreal degrees) { markerAngle_ += degrees; update(); }
+    void setPlaying(bool playing) {
+        if (playing && !touched_) spinTimer_->start();
+        else spinTimer_->stop();
+    }
+    void advanceMarker(qreal degrees) {
+        markerAngle_ = std::fmod(markerAngle_ + degrees, 360.0);
+        update();
+    }
 protected:
     void paintEvent(QPaintEvent *) override
     {
@@ -213,6 +227,7 @@ private:
     qreal markerAngle_=-90;
     QElapsedTimer motionClock_;
     QTimer *motionStopTimer_ = nullptr;
+    QTimer *spinTimer_ = nullptr;
     bool touched_=false;
 };
 
@@ -1353,9 +1368,10 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     connect(stop,&QPushButton::clicked,deck,&Deck::stop);
     // Keep the software transport indicator synchronized with playback,
     // regardless of whether PLAY/PAUSE came from mouse or physical MIDI.
-    connect(deck, &Deck::playbackChanged, play, [play](bool playing) {
+    connect(deck, &Deck::playbackChanged, play, [play, jog](bool playing) {
         play->setChecked(playing);
         play->setText(playing ? "▶  REPRODUCIENDO" : "▶  PLAY");
+        jog->setPlaying(playing);
     });
     connect(cueSet,&QPushButton::clicked,deck,&Deck::setCue);
 
