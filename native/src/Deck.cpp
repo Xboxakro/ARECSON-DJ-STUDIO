@@ -11,6 +11,8 @@ Deck::Deck(AudioEngine* engine, int index, QObject *parent)
 void Deck::load(const QUrl &url)
 {
     ++loadGeneration_;
+    jogTouched_ = false;
+    if (engine_) engine_->setJogTouch(index_, false);
     pendingPlay_ = false;
     pendingPlayAttempts_ = 0;
     source_ = url;
