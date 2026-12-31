@@ -15,6 +15,8 @@ endif()
 
 qt_add_executable(arecson-dj
   src/main.cpp
+  src/AudioMixerCore.cpp
+  src/AudioMixerCore.h
   src/MainWindow.cpp
   src/MainWindow.h
   src/Deck.cpp
