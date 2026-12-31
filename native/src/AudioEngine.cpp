@@ -3,9 +3,25 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstring>
 
 AudioEngine::AudioEngine()
 {
+    if (ma_context_init(nullptr, 0, nullptr, &context_) == MA_SUCCESS) {
+        contextReady_ = true;
+        ma_device_info* playbackInfos = nullptr;
+        ma_uint32 playbackCount = 0;
+        if (ma_context_get_devices(&context_, &playbackInfos, &playbackCount, nullptr, nullptr) == MA_SUCCESS) {
+            outputDevices_.reserve(playbackCount);
+            for (ma_uint32 i = 0; i < playbackCount; ++i) {
+                OutputDevice item;
+                item.id = playbackInfos[i].id;
+                item.name = playbackInfos[i].name;
+                item.isDefault = playbackInfos[i].isDefault != MA_FALSE;
+                outputDevices_.push_back(std::move(item));
+            }
+        }
+    }
     streams_[0].worker = std::thread(&AudioEngine::workerLoop, this, 0);
     streams_[1].worker = std::thread(&AudioEngine::workerLoop, this, 1);
 }
@@ -19,6 +35,10 @@ AudioEngine::~AudioEngine()
         ma_device_uninit(&device_);
         deviceReady_ = false;
     }
+    if (contextReady_) {
+        ma_context_uninit(&context_);
+        contextReady_ = false;
+    }
 }
 
 bool AudioEngine::hasIndependentCueOutput() const noexcept
@@ -26,19 +46,36 @@ bool AudioEngine::hasIndependentCueOutput() const noexcept
     return deviceReady_ && device_.playback.channels >= 4;
 }
 
-bool AudioEngine::start()
+std::vector<AudioEngine::OutputDevice> AudioEngine::outputDevices() const
 {
-    if (deviceReady_) return true;
+    return outputDevices_;
+}
+
+bool AudioEngine::start() { return start(-1); }
+
+bool AudioEngine::start(int outputDeviceIndex)
+{
+    if (deviceReady_) {
+        ma_device_uninit(&device_);
+        deviceReady_ = false;
+    }
+    const ma_device_id* selectedId = nullptr;
+    if (outputDeviceIndex >= 0) {
+        if (static_cast<std::size_t>(outputDeviceIndex) >= outputDevices_.size()) return false;
+        selectedId = &outputDevices_[static_cast<std::size_t>(outputDeviceIndex)].id;
+    }
     ma_device_config config = ma_device_config_init(ma_device_type_playback);
     config.playback.format = ma_format_f32;
     config.playback.channels = 4;
+    config.playback.pDeviceID = selectedId;
     config.sampleRate = 48000;
     config.periodSizeInFrames = 256;
     config.dataCallback = &AudioEngine::deviceCallback;
     config.pUserData = this;
-    if (ma_device_init(nullptr, &config, &device_) != MA_SUCCESS) {
+    ma_context* ctx = contextReady_ ? &context_ : nullptr;
+    if (ma_device_init(ctx, &config, &device_) != MA_SUCCESS) {
         config.playback.channels = 2;
-        if (ma_device_init(nullptr, &config, &device_) != MA_SUCCESS) return false;
+        if (ma_device_init(ctx, &config, &device_) != MA_SUCCESS) return false;
     }
     deviceReady_ = true;
     if (ma_device_start(&device_) != MA_SUCCESS) {
