@@ -1,4 +1,4 @@
-name: Native C++ build
+name: Native C++ build and packages
 
 on:
   push:
@@ -11,6 +11,9 @@ on:
       - "native/**"
       - ".github/workflows/native-build.yml"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   linux:
@@ -25,6 +28,24 @@ jobs:
         run: cmake -S native -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build
         run: cmake --build build --parallel 2
+      - name: Create install package
+        run: |
+          cmake --install build --prefix /usr --config Release --strip
+          cd build
+          cpack -G DEB
+          mkdir -p package
+          cp *.deb package/
+          cp arecson-dj package/
+          tar -czf arecson-dj-studio-linux-x86_64.tar.gz -C package .
+      - name: Upload Linux packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: arecson-dj-studio-linux-x86_64
+          path: |
+            build/*.deb
+            build/arecson-dj-studio-linux-x86_64.tar.gz
+          if-no-files-found: error
+          retention-days: 30
 
   windows:
     runs-on: windows-latest
@@ -43,3 +64,20 @@ jobs:
         run: cmake -S native -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build
         run: cmake --build build --config Release --parallel 2
+      - name: Deploy Qt runtime
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD "build/Release/arecson-dj.exe"
+          if (!(Test-Path $exe)) { throw "Application executable not found: $exe" }
+          windeployqt --release --no-translations $exe
+      - name: Package Windows application
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "build/Release/*" -DestinationPath "arecson-dj-studio-windows-x64.zip" -Force
+      - name: Upload Windows package
+        uses: actions/upload-artifact@v4
+        with:
+          name: arecson-dj-studio-windows-x64
+          path: arecson-dj-studio-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
