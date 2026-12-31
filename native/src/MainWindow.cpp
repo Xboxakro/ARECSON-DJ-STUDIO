@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <QSettings>
 #include <QTimer>
+#include <QElapsedTimer>
 #include <QProgressBar>
 #include <QDial>
 #include <QDialog>
@@ -71,6 +72,12 @@ public:
         setFixedSize(184, 184);
         setCursor(Qt::OpenHandCursor);
         setToolTip("Arrastra el plato para hacer scratch; suelta para volver a la reproducción.");
+        motionStopTimer_ = new QTimer(this);
+        motionStopTimer_->setSingleShot(true);
+        motionStopTimer_->setInterval(70);
+        connect(motionStopTimer_, &QTimer::timeout, this, [this] {
+            if (touched_ && moveCallback_) moveCallback_(0.0f);
+        });
     }
     void setTouchCallback(std::function<void(bool)> callback) { touchCallback_ = std::move(callback); }
     void setMoveCallback(std::function<void(float)> callback) { moveCallback_ = std::move(callback); }
@@ -118,7 +125,9 @@ protected:
     void mousePressEvent(QMouseEvent *e) override
     {
         if (e->button()!=Qt::LeftButton) return;
-        touched_=true; lastAngle_=angleAt(e->position()); setCursor(Qt::ClosedHandCursor);
+        touched_=true; lastAngle_=angleAt(e->position()); motionClock_.start();
+        motionStopTimer_->stop();
+        setCursor(Qt::ClosedHandCursor);
         if(touchCallback_) touchCallback_(true);
         update(); e->accept();
     }
@@ -130,13 +139,23 @@ protected:
         while(delta>180) delta-=360;
         while(delta<-180) delta+=360;
         lastAngle_=a; markerAngle_+=delta;
-        if(moveCallback_ && qAbs(delta)>0.01) moveCallback_(static_cast<float>(delta)*0.35f);
+        const qint64 elapsedMs = qMax<qint64>(1, motionClock_.restart());
+        // A 33⅓ RPM record turns at about 198 degrees per second.
+        // Convert pointer angular velocity into a playback-rate ratio instead
+        // of treating an angle delta as a fixed speed.
+        if(moveCallback_ && qAbs(delta)>0.01) {
+            const float rate = static_cast<float>((delta * 1000.0 / elapsedMs) / 198.0);
+            moveCallback_(std::clamp(rate, -8.0f, 8.0f));
+            motionStopTimer_->start();
+        }
         update(); e->accept();
     }
     void mouseReleaseEvent(QMouseEvent *e) override
     {
         if(e->button()!=Qt::LeftButton || !touched_) return;
-        touched_=false; setCursor(Qt::OpenHandCursor);
+        touched_=false; motionStopTimer_->stop();
+        if(moveCallback_) moveCallback_(0.0f);
+        setCursor(Qt::OpenHandCursor);
         if(touchCallback_) touchCallback_(false);
         update(); e->accept();
     }
@@ -150,6 +169,8 @@ private:
     std::function<void(float)> moveCallback_;
     qreal lastAngle_=0;
     qreal markerAngle_=-90;
+    QElapsedTimer motionClock_;
+    QTimer *motionStopTimer_ = nullptr;
     bool touched_=false;
 };
 
