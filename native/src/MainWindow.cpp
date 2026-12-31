@@ -35,6 +35,7 @@
 #include <QMessageBox>
 #include <QListWidget>
 #include <QDockWidget>
+#include <QStackedWidget>
 #include <QDrag>
 #include "WaveformWidget.h"
 #include <utility>
@@ -497,6 +498,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *layout = new QVBoxLayout(root);
     layout->setContentsMargins(12, 9, 12, 9);
     layout->setSpacing(8);
+    auto *multiView = new QStackedWidget;
+    multiView->setObjectName("multifunctionPanel");
+    multiView->setMinimumHeight(145);
+    multiView->setMaximumHeight(190);
     auto *header = new QHBoxLayout;
     auto *brandLogo = new QLabel;
     QPixmap logoSource(":/branding/arecson-logo.jpg");
@@ -506,6 +511,19 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     }
     brandLogo->setToolTip("ARECSON");
     header->addWidget(brandLogo);
+    auto *multiButtons = new QButtonGroup(this);
+    multiButtons->setExclusive(true);
+    const QStringList multiNames = {"DECK A", "DECK B", "LOOP", "MÚSICA"};
+    for (int i = 0; i < multiNames.size(); ++i) {
+        auto *button = new QPushButton(multiNames.at(i));
+        button->setCheckable(true);
+        button->setMinimumHeight(32);
+        button->setStyleSheet("QPushButton{background:#1b2130;color:#aeb6ca;border:1px solid #414968;border-radius:5px;padding:6px 12px;font-size:10px;font-weight:900;} QPushButton:checked{background:#493d70;color:#fff;border:1px solid #b8aaff;}");
+        multiButtons->addButton(button, i);
+        header->addWidget(button);
+        connect(button, &QPushButton::clicked, this, [multiView, i] { multiView->setCurrentIndex(i); });
+        if (i == 0) button->setChecked(true);
+    }
     header->addStretch();
     auto *hardware = new QLabel("DOBLE DECK  /  MEZCLADOR CENTRAL  /  ESTADO MIDI");
     hardware->setStyleSheet("color:#8992aa;font-size:12px;font-weight:700;letter-spacing:1px");
@@ -763,14 +781,61 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     workspace->addTab(midiPage, "  AJUSTES MIDI Y AUDIO  ");
     layout->addWidget(workspace, 1);
 
-    setCentralWidget(root);
+    // Multifunction display occupies the former speaker/library zone.
+    auto makeInfoPage = [this](const QString &heading, QLabel **trackOut, QLabel **timeOut) {
+        auto *page = new QWidget;
+        auto *pageLayout = new QVBoxLayout(page);
+        pageLayout->setContentsMargins(14, 8, 14, 8);
+        auto *title = new QLabel(heading);
+        title->setStyleSheet("color:#c3b9ff;font-size:11px;font-weight:900;letter-spacing:1px;");
+        auto *track = new QLabel("SIN CANCIÓN CARGADA");
+        track->setStyleSheet("background:#0b0e16;border:1px solid #343b52;border-radius:6px;padding:9px;color:#edf0fa;font-size:13px;font-weight:800;");
+        auto *time = new QLabel("00:00 / 00:00  ·  EN ESPERA");
+        time->setStyleSheet("color:#ffb18f;font-size:11px;font-weight:800;");
+        pageLayout->addWidget(title);
+        pageLayout->addWidget(track);
+        pageLayout->addWidget(time);
+        pageLayout->addStretch(1);
+        *trackOut = track;
+        *timeOut = time;
+        return page;
+    };
+    QLabel *multiTrackA = nullptr, *multiTimeA = nullptr;
+    QLabel *multiTrackB = nullptr, *multiTimeB = nullptr;
+    multiView->addWidget(makeInfoPage("INFORMACIÓN DE REPRODUCCIÓN · DECK A", &multiTrackA, &multiTimeA));
+    multiView->addWidget(makeInfoPage("INFORMACIÓN DE REPRODUCCIÓN · DECK B", &multiTrackB, &multiTimeB));
 
-    // Bottom music library: browse once, then drag tracks to either deck.
-    auto *libraryDock = new QDockWidget("BIBLIOTECA MUSICAL", this);
-    libraryDock->setObjectName("musicLibraryDock");
-    libraryDock->setAllowedAreas(Qt::BottomDockWidgetArea);
-    libraryDock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
-    auto *libraryPanel = new QWidget(libraryDock);
+    auto *loopPage = new QWidget;
+    auto *loopLayout = new QVBoxLayout(loopPage);
+    loopLayout->setContentsMargins(14, 8, 14, 8);
+    auto *loopHeading = new QLabel("CONTROL DE BUCLES");
+    loopHeading->setStyleSheet("color:#c3b9ff;font-size:11px;font-weight:900;letter-spacing:1px;");
+    auto *loopStatus = new QLabel("DECK A: SIN BUCLE  ·  DECK B: SIN BUCLE");
+    loopStatus->setStyleSheet("color:#edf0fa;background:#0b0e16;border:1px solid #343b52;border-radius:6px;padding:8px;font-weight:800;");
+    auto *loopControls = new QHBoxLayout;
+    auto *loopDeck = new QComboBox;
+    loopDeck->addItems({"DECK A", "DECK B"});
+    loopControls->addWidget(loopDeck);
+    for (double beats : {1.0, 2.0, 4.0, 8.0}) {
+        auto *loopButton = new QPushButton(QString("%1 BEAT%2").arg(beats).arg(beats == 1.0 ? "" : "S"));
+        loopControls->addWidget(loopButton);
+        connect(loopButton, &QPushButton::clicked, this, [this, loopDeck, beats] {
+            (loopDeck->currentIndex() == 0 ? &leftDeck : &rightDeck)->toggleBeatLoop(beats);
+        });
+    }
+    auto *loopToggle = new QPushButton("ACTIVAR / DESACTIVAR BUCLE");
+    loopControls->addWidget(loopToggle);
+    connect(loopToggle, &QPushButton::clicked, this, [this, loopDeck] {
+        (loopDeck->currentIndex() == 0 ? &leftDeck : &rightDeck)->toggleLoop();
+    });
+    loopLayout->addWidget(loopHeading);
+    loopLayout->addWidget(loopStatus);
+    loopLayout->addLayout(loopControls);
+    loopLayout->addStretch(1);
+    multiView->addWidget(loopPage);
+
+    // Music library is embedded in the multifunction display, not a floating dock.
+    auto *libraryPanel = new QWidget;
     auto *libraryLayout = new QVBoxLayout(libraryPanel);
     libraryLayout->setContentsMargins(8, 6, 8, 8);
     auto *libraryToolbar = new QHBoxLayout;
@@ -796,10 +861,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     trackLibrary->setMinimumHeight(92);
     trackLibrary->setStyleSheet("QListWidget{background:#0b0e16;border:1px solid #343b52;border-radius:7px;color:#edf0fa;padding:4px;} QListWidget::item{padding:7px;border-bottom:1px solid #202638;} QListWidget::item:selected{background:#493d70;color:white;}");
     libraryLayout->addWidget(trackLibrary);
-    libraryDock->setWidget(libraryPanel);
-    addDockWidget(Qt::BottomDockWidgetArea, libraryDock);
-    libraryDock->setMinimumHeight(150);
-    libraryDock->setMaximumHeight(235);
+    multiView->addWidget(libraryPanel);
+    layout->addWidget(multiView, 0);
+    setCentralWidget(root);
 
     auto persistLibrary = [trackLibrary] {
         QStringList paths;
