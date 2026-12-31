@@ -44,7 +44,10 @@ public:
     void setDeckCueMonitor(int deck, bool enabled);
 
 private:
-    static constexpr std::size_t RingFrames = 32768;
+    // Keep about 10.9 seconds of stereo audio history at 48 kHz so the
+    // platter can be moved backwards for longer scratch gestures before
+    // reaching the oldest buffered sample.
+    static constexpr std::size_t RingFrames = 524288;
     struct Stream {
         std::array<float, RingFrames * 2> ring{};
         std::atomic<std::uint64_t> readFrame{0};
