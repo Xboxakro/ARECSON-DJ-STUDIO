@@ -910,7 +910,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     v->addWidget(cueMonitor);
     connect(cueMonitor, &QCheckBox::toggled, deck, [deck](bool enabled){ deck->setCueMonitor(enabled); });
     auto *padModeRow = new QHBoxLayout;
-    const QStringList modes = {"HOT CUE", "BUCLE AUTOMÁTICO", "BUCLE MANUAL", "SAMPLER", "EFECTOS"};
+    const QStringList modes = {"HOT CUE", "BUCLE AUTOMÁTICO", "BUCLE MANUAL"};
     auto *modeGroup = new QButtonGroup(box);
     modeGroup->setExclusive(true);
     auto *currentPadMode = new QString("HOT CUE");
