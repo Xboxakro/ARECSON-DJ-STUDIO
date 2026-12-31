@@ -206,7 +206,7 @@ void AudioEngine::workerLoop(int index)
                 s.decoderReady = true;
                 s.isLoaded.store(true, std::memory_order_release);
                 const double ms = s.decoder.outputSampleRate > 0
-                    ? static_cast<double>(s.decoder.outputLengthInPCMFrames) * 1000.0 / s.decoder.outputSampleRate : 0.0;
+                    ? static_cast<double>(s.decoder.lengthInPCMFrames) * 1000.0 / s.decoder.outputSampleRate : 0.0;
                 s.duration.store(ms, std::memory_order_relaxed);
                 s.position.store(0.0, std::memory_order_relaxed);
             } else {
