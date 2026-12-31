@@ -76,7 +76,11 @@ void Deck::triggerHotCue(int slot)
     seek(cue);
     play();
 }
-void Deck::setCueMonitor(bool enabled)\n{\n    if (engine_) engine_->setDeckCueMonitor(index_, enabled);\n}\nvoid Deck::setJogTouch(bool touched)
+void Deck::setCueMonitor(bool enabled)
+{
+    if (engine_) engine_->setDeckCueMonitor(index_, enabled);
+}
+void Deck::setJogTouch(bool touched)
 {
     if (!engine_ || touched == jogTouched_) return;
     jogTouched_ = touched;
