@@ -63,7 +63,7 @@ jobs:
             -DQt6_DIR="$QT_ROOT_DIR/lib/cmake/Qt6" \
             -DQt6Core_DIR="$QT_ROOT_DIR/lib/cmake/Qt6Core" \
             -DQt6Gui_DIR="$QT_ROOT_DIR/lib/cmake/Qt6Gui" \
-            -DQt6Widgets_DIR="$QT_ROOT_DIR/lib/cmake/Qt6Widgets" \
+            -DQt6Widgets_DIR="$QT_ROOT_DIR/lib/cmake/Qt6Widgets"
 
       - name: Build Android APK
         run: cmake --build build-android --target apk --parallel 2
