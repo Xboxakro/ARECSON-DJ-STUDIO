@@ -1016,7 +1016,9 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
 void MainWindow::beginMidiLearn(const QString &action, const QString &label)
 {
     learningAction = action;
-    midiActivity->setText(label + ": press or move the desired control on your Numark Party Mix Live now.");
+    midiActivity->setText("APRENDIZAJE MIDI — " + label +
+        ": pulsa o mueve ahora ese control en la Numark Party Mix Live.");
+    statusBar()->showMessage("Aprendizaje MIDI activo: " + label, 5000);
 }
 void MainWindow::handleMidiMessage(int status, int data1, int data2)
 {
