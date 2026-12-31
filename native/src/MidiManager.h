@@ -3,6 +3,13 @@
 #include <QStringList>
 #include <vector>
 #include <memory>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <mmsystem.h>
+#endif
 
 #ifdef ARECSON_HAS_RTMIDI
 class RtMidiIn;
@@ -34,5 +41,9 @@ private:
 #ifdef ARECSON_HAS_RTMIDI
     std::unique_ptr<RtMidiIn> input;
     static void midiCallback(double deltaTime, std::vector<unsigned char> *message, void *userData);
+#endif
+#ifdef _WIN32
+    HMIDIIN winMidiInput = nullptr;
+    static void CALLBACK winMidiCallback(HMIDIIN, UINT, DWORD_PTR, DWORD_PTR, DWORD_PTR);
 #endif
 };
