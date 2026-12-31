@@ -69,7 +69,7 @@ class JogPlatterWidget final : public QWidget
 public:
     explicit JogPlatterWidget(QWidget *parent = nullptr) : QWidget(parent)
     {
-        setFixedSize(270, 270);
+        setFixedSize(210, 210);
         setCursor(Qt::OpenHandCursor);
         setToolTip("Arrastra el plato para hacer scratch; suelta para volver a la reproducción.");
         motionStopTimer_ = new QTimer(this);
@@ -848,15 +848,15 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     v->addLayout(deckTopBar);
     *trackLabel = new QLabel("Suelta una canción aquí o pulsa ABRIR");
     (*trackLabel)->setObjectName("track");
-    (*trackLabel)->setMinimumHeight(42);
+    (*trackLabel)->setMinimumHeight(34);
     (*trackLabel)->setAlignment(Qt::AlignVCenter | Qt::AlignLeft);
     (*trackLabel)->setMargin(8);
     (*trackLabel)->setToolTip("Nombre de la canción cargada en este deck");
     (*trackLabel)->setWordWrap(true);
     v->addWidget(*trackLabel);
     auto *waveform = new WaveformWidget;
-    waveform->setMinimumHeight(112);
-    waveform->setMaximumHeight(145);
+    waveform->setMinimumHeight(78);
+    waveform->setMaximumHeight(96);
     v->addWidget(waveform);
     if (deck == &leftDeck) leftWaveform = waveform; else rightWaveform = waveform;
     const int analyzerDeck = deck == &leftDeck ? 0 : 1;
@@ -871,7 +871,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // Transport controls occupy their own horizontal bank below the platter.
     auto *jog = new JogPlatterWidget;
     auto *jogRow = new QHBoxLayout;
-    jogRow->setContentsMargins(0, 5, 0, 2);
+    jogRow->setContentsMargins(0, 1, 0, 1);
+    jogRow->setSpacing(0);
     jogRow->addStretch(1);
     jogRow->addWidget(jog, 0, Qt::AlignCenter);
     jogRow->addStretch(1);
@@ -883,7 +884,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     v->addWidget(transportTitle);
     auto *transportRow = new QHBoxLayout;
     transportRow->setSpacing(7);
-    auto *play = new QPushButton("PLAY"); play->setObjectName("play"); play->setMinimumHeight(38); play->setCheckable(true); play->setIcon(style()->standardIcon(QStyle::SP_MediaPlay)); play->setIconSize(QSize(19,19));
+    auto *play = new QPushButton("PLAY"); play->setObjectName("play"); play->setMinimumHeight(32); play->setCheckable(true); play->setIcon(style()->standardIcon(QStyle::SP_MediaPlay)); play->setIconSize(QSize(19,19));
     auto *pause = new QPushButton("PAUSA"); pause->setIcon(style()->standardIcon(QStyle::SP_MediaPause)); pause->setIconSize(QSize(17,17));
     auto *cue = new QPushButton("CUE"); cue->setIcon(style()->standardIcon(QStyle::SP_MediaSeekBackward)); cue->setIconSize(QSize(17,17));
     auto *stop = new QPushButton("DETENER"); stop->setIcon(style()->standardIcon(QStyle::SP_MediaStop)); stop->setIconSize(QSize(17,17));
@@ -892,7 +893,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     cueSet->setIconSize(QSize(15,15));
     for (auto *control : {play, pause, cue, stop, cueSet}) {
         control->setMinimumWidth(0);
-        control->setMinimumHeight(34);
+        control->setMinimumHeight(30);
         control->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         transportRow->addWidget(control, 1);
     }
