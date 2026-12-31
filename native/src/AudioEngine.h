@@ -41,6 +41,7 @@ public:
     void setDeckPitch(int deck, float percent);
     void setJogTouch(int deck, bool touched);
     void setJogRate(int deck, float rate);
+    void setJogBend(int deck, float bend);
     void jogStep(int deck, int encoderDelta);
     void setMasterGain(float gain);
     void setCrossfader(float value);
@@ -59,6 +60,7 @@ private:
         std::atomic<bool> paused{true};
         std::atomic<float> pitchRatio{1.0f};
         std::atomic<float> jogRate{0.0f};
+        std::atomic<float> jogBend{1.0f};
         std::atomic<std::int64_t> jogDeltaFrames{0};
         std::atomic<bool> jogTouched{false};
         std::atomic<double> readPhase{0.0};
