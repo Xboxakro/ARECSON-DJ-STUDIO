@@ -51,7 +51,7 @@ std::vector<AudioEngine::OutputDevice> AudioEngine::outputDevices() const
     return outputDevices_;
 }
 
-bool AudioEngine::start() { return start(-1); }
+bool AudioEngine::start() { return deviceReady_ ? true : start(-1); }
 
 bool AudioEngine::start(int outputDeviceIndex)
 {
