@@ -4,6 +4,7 @@
 #include <QMediaPlayer>
 #include <QAudioOutput>
 #include <QUrl>
+#include <array>
 
 class Deck final : public QObject
 {
@@ -19,6 +20,9 @@ public:
     void setGain(float gain);
     void setCue();
     void returnToCue();
+    void setPitch(float percent);
+    void setHotCue(int slot);
+    void triggerHotCue(int slot);
 
     qint64 position() const;
     qint64 duration() const;
@@ -34,5 +38,6 @@ private:
     QMediaPlayer player;
     QAudioOutput output;
     qint64 cuePositionMs = 0;
+    std::array<qint64, 4> hotCues{{-1, -1, -1, -1}};
     bool loaded = false;
 };
