@@ -1077,37 +1077,47 @@ void MainWindow::activateMidiAction(const QString &action, int value)
     else if (action == "JOG_TOUCH_A") {
         midiJogTouchA = pressed;
         leftDeck.setJogTouch(pressed);
+        if (!pressed) { leftDeck.setJogRate(0.0f); engine.setJogBend(0, 1.0f); }
     }
     else if (action == "JOG_TOUCH_B") {
         midiJogTouchB = pressed;
         rightDeck.setJogTouch(pressed);
+        if (!pressed) { rightDeck.setJogRate(0.0f); engine.setJogBend(1, 1.0f); }
     }
     else if (action == "JOG_A" || action == "JOG_B") {
-        // Relative encoders send short signed increments. Apply each increment
-        // as a brief scrub impulse and return to normal speed when movement stops;
-        // otherwise the last encoder value would keep the deck running fast.
         static quint64 jogASequence = 0;
         static quint64 jogBSequence = 0;
+        static QElapsedTimer jogAClock;
+        static QElapsedTimer jogBClock;
         const bool deckA = action == "JOG_A";
+        const int deckIndex = deckA ? 0 : 1;
         quint64 &sequence = deckA ? jogASequence : jogBSequence;
-        // Relative 7-bit encoder: 0 and 64 are neutral; 1..63 move forward,
-        // and 65..127 encode reverse steps (-63..-1).
+        QElapsedTimer &clock = deckA ? jogAClock : jogBClock;
         const int delta = (value == 0 || value == 64) ? 0 : (value < 64 ? value : value - 128);
-        Deck *target = deckA ? &leftDeck : &rightDeck;
-        if (delta != 0) {
-            // Some mappings expose the encoder but not a separate touch message.
-            // Temporarily engage the platter for the impulse; preserve a real
-            // capacitive-touch hold if the controller also sends JOG_TOUCH.
-            const bool alreadyTouched = deckA ? midiJogTouchA : midiJogTouchB;
-            if (!alreadyTouched) target->setJogTouch(true);
-            target->jogStep(delta);
-            const quint64 thisImpulse = ++sequence;
-            quint64 *sequencePtr = &sequence;
-            QTimer::singleShot(45, this, [this, target, deckA, sequencePtr, thisImpulse] {
+        if (delta == 0) return;
+
+        const bool platterTouched = deckA ? midiJogTouchA : midiJogTouchB;
+        const quint64 thisImpulse = ++sequence;
+        quint64 *sequencePtr = &sequence;
+        if (platterTouched) {
+            // Convert relative encoder ticks into continuous platter velocity.
+            // Party Mix resolution: 310 ticks/revolution, 33 1/3 RPM, 48 kHz.
+            const qint64 elapsedMs = clock.isValid()
+                ? qMax<qint64>(1, clock.restart())
+                : (clock.start(), qint64(10));
+            const float speed = static_cast<float>(delta * 279.0 / (elapsedMs * 48.0));
+            (deckA ? leftDeck : rightDeck).setJogRate(qBound(-8.0f, speed, 8.0f));
+            QTimer::singleShot(45, this, [this, deckA, sequencePtr, thisImpulse] {
                 if (*sequencePtr != thisImpulse) return;
-                target->setJogRate(0.0f);
-                const bool stillTouched = deckA ? midiJogTouchA : midiJogTouchB;
-                if (!stillTouched) target->setJogTouch(false);
+                (deckA ? leftDeck : rightDeck).setJogRate(0.0f);
+            });
+        } else {
+            // The non-touch-sensitive outer ring nudges playback speed; it is
+            // not allowed to engage vinyl scratch mode.
+            engine.setJogBend(deckIndex, 1.0f + qBound(-0.15f, delta * 0.015f, 0.15f));
+            QTimer::singleShot(45, this, [this, deckIndex, sequencePtr, thisImpulse] {
+                if (*sequencePtr != thisImpulse) return;
+                engine.setJogBend(deckIndex, 1.0f);
             });
         }
     }
