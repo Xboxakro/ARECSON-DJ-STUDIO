@@ -9,6 +9,7 @@
 MidiManager::MidiManager(QObject *parent) : QObject(parent)
 {
     refreshInputs();
+    refreshOutputs();
 }
 MidiManager::~MidiManager() { closeInput(); }
 
@@ -41,8 +42,31 @@ void MidiManager::refreshInputs()
     errorText = "No MIDI backend is available in this build.";
 #endif
 }
-void MidiManager::refresh() { closeInput(); refreshInputs(); }
+void MidiManager::refreshOutputs()
+{
+    outputs.clear();
+#ifdef ARECSON_HAS_RTMIDI
+    try {
+        RtMidiOut scan;
+        const unsigned int count = scan.getPortCount();
+        for (unsigned int i = 0; i < count; ++i)
+            outputs << QString::fromStdString(scan.getPortName(i));
+    } catch (const RtMidiError &e) {
+        if (errorText.isEmpty()) errorText = QString::fromStdString(e.getMessage());
+    }
+#elif defined(_WIN32)
+    const UINT count = midiOutGetNumDevs();
+    for (UINT i = 0; i < count; ++i) {
+        MIDIOUTCAPSW caps{};
+        if (midiOutGetDevCapsW(i, &caps, sizeof(caps)) == MMSYSERR_NOERROR)
+            outputs << QString::fromWCharArray(caps.szPname);
+    }
+#endif
+}
+
+void MidiManager::refresh() { closeInput(); refreshInputs(); refreshOutputs(); }
 QStringList MidiManager::availableInputs() const { return inputs; }
+QStringList MidiManager::availableOutputs() const { return outputs; }
 bool MidiManager::isAvailable() const { return backendAvailable; }
 QString MidiManager::lastError() const { return errorText; }
 
@@ -100,7 +124,74 @@ void MidiManager::closeInput()
         midiInClose(winMidiInput);
         winMidiInput = nullptr;
     }
+    if (winMidiOutput) {
+        midiOutReset(winMidiOutput);
+        midiOutClose(winMidiOutput);
+        winMidiOutput = nullptr;
+    }
 #endif
+#ifdef ARECSON_HAS_RTMIDI
+    if (output) {
+        try { if (output->isPortOpen()) output->closePort(); } catch (...) {}
+        output.reset();
+    }
+}
+
+bool MidiManager::openOutput(int index)
+{
+#ifdef ARECSON_HAS_RTMIDI
+    try {
+        if (output) { if (output->isPortOpen()) output->closePort(); output.reset(); }
+        output = std::make_unique<RtMidiOut>();
+        if (index < 0 || static_cast<unsigned int>(index) >= output->getPortCount()) {
+            errorText = "Selected MIDI output is no longer available.";
+            output.reset();
+            return false;
+        }
+        output->openPort(static_cast<unsigned int>(index), "ARECSON DJ STUDIO LED");
+        return true;
+    } catch (const RtMidiError &e) {
+        errorText = QString::fromStdString(e.getMessage());
+        output.reset();
+        return false;
+    }
+#elif defined(_WIN32)
+    if (winMidiOutput) { midiOutReset(winMidiOutput); midiOutClose(winMidiOutput); winMidiOutput = nullptr; }
+    if (index < 0 || static_cast<UINT>(index) >= midiOutGetNumDevs()) {
+        errorText = "Selected MIDI output is no longer available.";
+        return false;
+    }
+    const MMRESULT result = midiOutOpen(&winMidiOutput, static_cast<UINT>(index), 0, 0, CALLBACK_NULL);
+    if (result != MMSYSERR_NOERROR) {
+        winMidiOutput = nullptr;
+        errorText = QString("Windows MIDI output error %1").arg(result);
+        return false;
+    }
+    return true;
+#else
+    Q_UNUSED(index);
+    return false;
+#endif
+}
+
+bool MidiManager::sendOutputMessage(int status, int data1, int data2)
+{
+    if (status < 0x80 || status > 0xEF || data1 < 0 || data1 > 127 || data2 < 0 || data2 > 127)
+        return false;
+#ifdef ARECSON_HAS_RTMIDI
+    if (output && output->isPortOpen()) {
+        std::vector<unsigned char> message{static_cast<unsigned char>(status),
+            static_cast<unsigned char>(data1), static_cast<unsigned char>(data2)};
+        try { output->sendMessage(&message); return true; } catch (...) { return false; }
+    }
+#endif
+#ifdef _WIN32
+    if (winMidiOutput) {
+        const DWORD packed = static_cast<DWORD>(status | (data1 << 8) | (data2 << 16));
+        return midiOutShortMsg(winMidiOutput, packed) == MMSYSERR_NOERROR;
+    }
+#endif
+    return false;
 }
 
 bool MidiManager::openInput(int index)
