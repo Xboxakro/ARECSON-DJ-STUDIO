@@ -23,6 +23,7 @@
 #include <QDialog>
 #include <QTextBrowser>
 #include <QPainter>
+#include <QPainterPath>
 #include <QPixmap>
 #include <QMouseEvent>
 #include <QPolygonF>
@@ -77,6 +78,7 @@ class JogPlatterWidget final : public QWidget
 public:
     explicit JogPlatterWidget(QWidget *parent = nullptr) : QWidget(parent)
     {
+        jogLogo_ = QPixmap(":/branding/arecson-logo.jpg");
         setFixedSize(258, 258);
         setCursor(Qt::OpenHandCursor);
         setToolTip("Arrastra el plato para hacer scratch; suelta para volver a la reproducción.");
@@ -138,12 +140,19 @@ protected:
         p.setPen(QPen(QColor("#59647b"), 1));
         p.setBrush(QColor("#1c2434"));
         p.drawEllipse(c, r*0.18, r*0.18);
-        p.setPen(QColor("#f0edff"));
-        p.setFont(QFont("Sans Serif", 10, QFont::Black));
-        p.drawText(QRectF(c.x()-43,c.y()-11,86,18),Qt::AlignCenter,"ARECSON");
-        p.setPen(QColor("#aeb6ca"));
-        p.setFont(QFont("Sans Serif", 7, QFont::DemiBold));
-        p.drawText(QRectF(c.x()-35,c.y()+8,70,12),Qt::AlignCenter,"DIRECT DRIVE");
+        if (!jogLogo_.isNull()) {
+            const QRectF logoRect(c.x()-r*0.155, c.y()-r*0.105, r*0.31, r*0.21);
+            QPainterPath logoClip;
+            logoClip.addEllipse(c, r*0.175, r*0.175);
+            p.save();
+            p.setClipPath(logoClip);
+            p.drawPixmap(logoRect, jogLogo_, QRectF(jogLogo_.rect()));
+            p.restore();
+        } else {
+            p.setPen(QColor("#f0edff"));
+            p.setFont(QFont("Sans Serif", 10, QFont::Black));
+            p.drawText(QRectF(c.x()-43,c.y()-11,86,18),Qt::AlignCenter,"ARECSON");
+        }
         const qreal a = markerAngle_ * 3.14159265359 / 180.0;
         p.setPen(QPen(QColor("#ff946e"), 3.2, Qt::SolidLine, Qt::RoundCap));
         p.drawLine(QPointF(c.x()+std::cos(a)*r*0.58,c.y()+std::sin(a)*r*0.58),
@@ -195,6 +204,7 @@ private:
         const QPointF d=point-QPointF(width()/2.0,height()/2.0);
         return std::atan2(d.y(),d.x())*180.0/3.14159265359;
     }
+    QPixmap jogLogo_;
     std::function<void(bool)> touchCallback_;
     std::function<void(float)> moveCallback_;
     qreal lastAngle_=0;
