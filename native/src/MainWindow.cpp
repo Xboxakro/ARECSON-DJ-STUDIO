@@ -1,5 +1,6 @@
 #include "MainWindow.h"
 #include <QFileDialog>
+#include <QDir>
 #include <QHBoxLayout>
 #include <QGridLayout>
 #include <QVBoxLayout>
@@ -244,9 +245,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 {
     setWindowTitle("ARECSON DJ STUDIO");
     auto *programMenu = menuBar()->addMenu("PROGRAMA");
-    auto *settingsAction = programMenu->addAction("Ajustes…");
-    settingsAction->setShortcut(QKeySequence("Ctrl+,"));
-    programMenu->addSeparator();
     auto *exitAction = programMenu->addAction("Salir");
     exitAction->setShortcut(QKeySequence("Alt+F4"));
     connect(exitAction, &QAction::triggered, this, &QWidget::close);
@@ -688,9 +686,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     midiPageLayout->addWidget(midiBox);
     midiPageLayout->addStretch(1);
     workspace->addTab(midiPage, "  AJUSTES MIDI Y AUDIO  ");
-    connect(settingsAction, &QAction::triggered, this, [workspace] {
-        workspace->setCurrentIndex(1);
-    });
     layout->addWidget(workspace, 1);
 
     setCentralWidget(root);
@@ -1023,11 +1018,11 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     deckIdentity->setStyleSheet("font-size:10px;font-weight:800;color:#c3b9ff;letter-spacing:1px");
     auto *bpmDisplay = new QLabel("BPM  —   |   33⅓ RPM");
     bpmDisplay->setStyleSheet("font-size:10px;font-weight:800;color:#ffb18f;background:#0b0e16;border:1px solid #343b52;border-radius:5px;padding:5px 8px;");
-    auto *quickLoad = new QPushButton("ABRIR");
+    auto *quickLoad = new QPushButton("CARGAR PISTA");
     quickLoad->setIcon(style()->standardIcon(QStyle::SP_DialogOpenButton));
     quickLoad->setIconSize(QSize(17,17));
     quickLoad->setObjectName("load");
-    quickLoad->setToolTip("Abrir un archivo de música en este deck");
+    quickLoad->setToolTip("Cargar una canción en este deck (MP3, WAV, FLAC, OGG, M4A o AAC)");
     deckTopBar->addWidget(deckIdentity);
     deckTopBar->addStretch(1);
     deckTopBar->addWidget(bpmDisplay);
@@ -1346,12 +1341,26 @@ void MainWindow::updateMix()
 
 void MainWindow::loadTrackIntoDeck(Deck *deck, WaveformWidget *waveform)
 {
-    const QString file = QFileDialog::getOpenFileName(this, "Abrir archivo de música", QString(),
-        "Audio files (*.mp3 *.wav *.flac *.ogg *.m4a *.aac);;All files (*)");
+    if (!deck) return;
+    QSettings settings("ARECSON", "DJ STUDIO");
+    const QString lastFolder = settings.value("music/lastFolder", QDir::homePath()).toString();
+    const QString file = QFileDialog::getOpenFileName(this, "Cargar canción en el deck",
+        lastFolder, "Audio (*.mp3 *.wav *.flac *.ogg *.m4a *.aac);;Todos los archivos (*)");
     if (file.isEmpty()) return;
+
+    const QFileInfo info(file);
+    const QString suffix = info.suffix().toLower();
+    const QStringList supported = {"mp3", "wav", "flac", "ogg", "m4a", "aac"};
+    if (!info.isFile() || !supported.contains(suffix)) {
+        QMessageBox::warning(this, "Formato no compatible",
+            "Selecciona un archivo de audio MP3, WAV, FLAC, OGG, M4A o AAC.");
+        return;
+    }
+
+    settings.setValue("music/lastFolder", info.absolutePath());
     if (waveform) waveform->loadFile(file);
-    if (deck) deck->load(QUrl::fromLocalFile(file));
-    statusBar()->showMessage("Canción cargada: " + QFileInfo(file).fileName(), 4000);
+    deck->load(QUrl::fromLocalFile(info.absoluteFilePath()));
+    statusBar()->showMessage("Cargando canción: " + info.fileName(), 5000);
 }
 
 void MainWindow::dragEnterEvent(QDragEnterEvent *event)
