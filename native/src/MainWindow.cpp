@@ -888,9 +888,11 @@ void MainWindow::refreshMidiDevices()
         return;
     }
 
-    // Prefer the actual Party Mix/Numark input instead of blindly opening
-    // device zero (which may be a virtual port or another controller).
-    int preferredIndex = 0;
+    // Prefer the named Party Mix/Numark input. If Windows/Linux exposes
+    // only one generic MIDI port, opening it is unambiguous. With multiple
+    // unnamed ports, never connect an arbitrary device silently: that can
+    // leave the real controller selected in the OS but ignored by the app.
+    int preferredIndex = -1;
     for (int i = 0; i < devices.size(); ++i) {
         const QString candidate = devices.at(i);
         if (candidate.contains("Party Mix", Qt::CaseInsensitive) ||
@@ -899,8 +901,17 @@ void MainWindow::refreshMidiDevices()
             break;
         }
     }
+    if (preferredIndex < 0 && devices.size() == 1)
+        preferredIndex = 0;
+
     midiDevices->setCurrentIndex(preferredIndex);
     midiDevices->blockSignals(false);
+
+    if (preferredIndex < 0) {
+        midiActivity->setText(
+            "Hay varias entradas MIDI. Selecciona la Numark Party Mix Live en la lista.");
+        return;
+    }
 
     if (!midi.openInput(preferredIndex)) {
         midiActivity->setText("No se pudo abrir " + devices.at(preferredIndex) +
