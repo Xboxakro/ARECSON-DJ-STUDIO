@@ -701,9 +701,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         stripLayout->setContentsMargins(5, 8, 5, 6);
         stripLayout->setSpacing(5);
 
-        // Three physical rotary controls per channel: LEVEL, TREBLE and BASS.
-        // Keep them in one horizontal row, as on the Party Mix Live faceplate.
-        auto *eqRow = new QHBoxLayout;
+        // Four physical controls are stacked vertically on each Party Mix Live
+        // channel: LEVEL, TREBLE, BASS and FILTER.
+        auto *eqRow = new QVBoxLayout;
         eqRow->setSpacing(2);
         auto makeKnob = [eqRow, suffix, this](const QString &label, const QString &key) {
             auto *cell = new QVBoxLayout;
@@ -725,7 +725,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             cell->addWidget(caption);
             cell->addWidget(dial, 0, Qt::AlignHCenter);
             cell->addWidget(value);
-            eqRow->addLayout(cell, 1);
+            eqRow->addLayout(cell, 0, Qt::AlignHCenter);
             midiDials.insert(key + suffix, dial);
             connect(dial, &QDial::valueChanged, value, [value](int v) {
                 value->setText(QString::number(v));
@@ -739,7 +739,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         auto *high = makeKnob("TREBLE", "HIGH");
         auto *low = makeKnob("BASS", "LOW");
         auto *filter = makeKnob("FILTER", "FILTER");
-        stripLayout->addLayout(eqRow);
         connect(level, &QDial::valueChanged, this, [this, deck](int v) {
             if (deck == &leftDeck) leftTrim = static_cast<float>(v) / 5.0f;
             else rightTrim = static_cast<float>(v) / 5.0f;
@@ -758,17 +757,20 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 
         auto *faderLabel = new QLabel("CHANNEL");
         faderLabel->setAlignment(Qt::AlignHCenter);
-        faderLabel->setStyleSheet("font-size:10px;font-weight:800;color:#ffb18f");
+        faderLabel->setStyleSheet("font-size:9px;font-weight:800;color:#ffb18f");
         auto *vuLabel = new QLabel("VU");
         vuLabel->setAlignment(Qt::AlignHCenter);
         vuLabel->setStyleSheet("font-size:9px;font-weight:900;color:#aeb6ca;");
 
+        auto *faderColumn = new QVBoxLayout;
+        faderColumn->setSpacing(3);
+        faderColumn->addWidget(faderLabel);
         auto *faderRow = new QHBoxLayout;
         faderRow->setSpacing(5);
         auto *fader = new QSlider(Qt::Vertical);
         fader->setRange(0,100);
         fader->setValue(85);
-        fader->setMinimumHeight(112);
+        fader->setMinimumHeight(220);
         fader->setMinimumWidth(24);
         faderRow->addWidget(fader, 1, Qt::AlignHCenter | Qt::AlignVCenter);
         *channelVolume = fader;
@@ -783,7 +785,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         meter->setRange(0,1000);
         meter->setTextVisible(false);
         meter->setFixedWidth(13);
-        meter->setMinimumHeight(112);
+        meter->setMinimumHeight(220);
         meter->setInvertedAppearance(false);
         meter->setStyleSheet(
             "QProgressBar{background:#151b27;border:1px solid #414968;border-radius:3px;}"
@@ -792,8 +794,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             "stop:0 #22c55e,stop:0.68 #a3e635,stop:0.84 #facc15,stop:1 #ef4444);}");
         meterColumn->addWidget(meter, 1, Qt::AlignHCenter);
         faderRow->addLayout(meterColumn);
-        stripLayout->addWidget(faderLabel);
-        stripLayout->addLayout(faderRow, 1);
+        faderColumn->addLayout(faderRow, 1);
+
+        auto *controlsRow = new QHBoxLayout;
+        controlsRow->setSpacing(5);
+        controlsRow->addLayout(eqRow, 1);
+        controlsRow->addLayout(faderColumn, 1);
+        stripLayout->addLayout(controlsRow, 1);
         *meterOut = meter;
         channelRow->addWidget(strip, 1);
     };
