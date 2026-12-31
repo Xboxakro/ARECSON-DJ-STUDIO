@@ -32,7 +32,7 @@ public:
     void setDeckFilter(int deck, float filter);
     void setDeckPitch(int deck, float percent);
     void setMasterGain(float gain);
-    void setCrossfader(float value);
+    void setCrossfader(float value);\n    void setDeckCueMonitor(int deck, bool enabled);
 
 private:
     static constexpr std::size_t RingFrames = 32768;
@@ -68,5 +68,5 @@ private:
     std::array<Stream, 2> streams_;
     AudioMixerCore mixer_{48000.0};
     AudioMixerCore::DeckControls deckControls_[2];
-    std::atomic<bool> shuttingDown_{false};
+    std::array<std::atomic<bool>, 2> cueMonitor_{{false, false}};\n    std::atomic<bool> shuttingDown_{false};
 };
