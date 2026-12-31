@@ -30,6 +30,7 @@ public:
     void setDeckGain(int deck, float gain);
     void setDeckEq(int deck, float low, float mid, float high);
     void setDeckFilter(int deck, float filter);
+    void setDeckPitch(int deck, float percent);
     void setMasterGain(float gain);
     void setCrossfader(float value);
 
@@ -40,6 +41,8 @@ private:
         std::atomic<std::uint64_t> readFrame{0};
         std::atomic<std::uint64_t> writeFrame{0};
         std::atomic<bool> playing{false};
+        std::atomic<float> pitchRatio{1.0f};
+        double readPhase = 0.0;
         std::atomic<bool> isLoaded{false};
         std::atomic<double> position{0.0};
         std::atomic<double> duration{0.0};
