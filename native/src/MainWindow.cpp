@@ -7,6 +7,9 @@
 #include <QCheckBox>
 #include <QStatusBar>
 #include <QFileInfo>
+#include <QMimeData>
+#include <QUrl>
+#include <QStyle>
 #include <climits>
 #include <QSettings>
 #include <QTimer>
@@ -27,6 +30,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     setWindowTitle("ARECSON DJ STUDIO — Native Edition");
     resize(1440, 900);
     setMinimumSize(1024, 680);
+    setAcceptDrops(true);
     setStyleSheet(R"(
         QMainWindow, QWidget { background:#10131b; color:#edf0fa; }
         QGroupBox { border:1px solid #343b52; border-radius:12px; margin-top:14px; padding:16px; font-weight:700; }
@@ -230,7 +234,20 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
 {
     auto *box = new QGroupBox(name);
     auto *v = new QVBoxLayout(box);
-    *trackLabel = new QLabel("Load a music file");
+    auto *deckTopBar = new QHBoxLayout;
+    auto *deckIdentity = new QLabel(name == "DECK A" ? "A  /  PLAYER" : "B  /  PLAYER");
+    deckIdentity->setStyleSheet("font-size:13px;font-weight:900;color:#c3b9ff;letter-spacing:2px");
+    auto *bpmDisplay = new QLabel("BPM  --.-     KEY  --     SYNC  OFF");
+    bpmDisplay->setStyleSheet("font-size:11px;font-weight:800;color:#ffb18f;background:#0b0e16;border:1px solid #343b52;border-radius:5px;padding:7px");
+    auto *quickLoad = new QPushButton("＋  OPEN");
+    quickLoad->setObjectName("load");
+    quickLoad->setToolTip("Open a music file for this deck");
+    deckTopBar->addWidget(deckIdentity);
+    deckTopBar->addStretch(1);
+    deckTopBar->addWidget(bpmDisplay);
+    deckTopBar->addWidget(quickLoad);
+    v->addLayout(deckTopBar);
+    *trackLabel = new QLabel("Drop a song here or press OPEN");
     (*trackLabel)->setObjectName("track");
     (*trackLabel)->setMinimumHeight(64);
     (*trackLabel)->setWordWrap(true);
@@ -279,14 +296,9 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         }
     });
 
-    connect(load, &QPushButton::clicked, this, [this,deck,waveform]() {
-        const QString file = QFileDialog::getOpenFileName(this, "Load audio", QString(),
-            "Audio files (*.mp3 *.wav *.flac *.ogg *.m4a *.aac);;All files (*)");
-        if (!file.isEmpty()) {
-            waveform->loadFile(file);
-            deck->load(QUrl::fromLocalFile(file));
-        }
-    });
+    connect(load, &QPushButton::clicked, this, [this,deck,waveform]() { loadTrackIntoDeck(deck, waveform); });
+    connect(quickLoad, &QPushButton::clicked, this, [this,deck,waveform]() { loadTrackIntoDeck(deck, waveform); });
+    box->setAcceptDrops(true);
     connect(deck, &Deck::trackLoaded, *trackLabel, &QLabel::setText);
     auto *controls = new QHBoxLayout;
     auto *play = new QPushButton("▶  PLAY"); play->setObjectName("play"); play->setMinimumHeight(54);
@@ -484,4 +496,47 @@ void MainWindow::updateMix()
     engine.setCrossfader(x);
     leftDeck.setGain(a);
     rightDeck.setGain(b);
+}
+
+void MainWindow::loadTrackIntoDeck(Deck *deck, WaveformWidget *waveform)
+{
+    const QString file = QFileDialog::getOpenFileName(this, "Open music file", QString(),
+        "Audio files (*.mp3 *.wav *.flac *.ogg *.m4a *.aac);;All files (*)");
+    if (file.isEmpty()) return;
+    if (waveform) waveform->loadFile(file);
+    if (deck) deck->load(QUrl::fromLocalFile(file));
+    statusBar()->showMessage("Loaded: " + QFileInfo(file).fileName(), 4000);
+}
+
+void MainWindow::dragEnterEvent(QDragEnterEvent *event)
+{
+    if (event->mimeData()->hasUrls()) {
+        for (const QUrl &url : event->mimeData()->urls()) {
+            if (url.isLocalFile()) { event->acceptProposedAction(); return; }
+        }
+    }
+    event->ignore();
+}
+
+void MainWindow::dropEvent(QDropEvent *event)
+{
+    const auto urls = event->mimeData()->urls();
+    if (urls.isEmpty()) return;
+    const QPoint dropPoint = event->position().toPoint();
+    const bool deckA = dropPoint.x() < width() / 2;
+    Deck *target = deckA ? &leftDeck : &rightDeck;
+    WaveformWidget *waveform = deckA ? leftWaveform : rightWaveform;
+    for (const QUrl &url : urls) {
+        if (!url.isLocalFile()) continue;
+        const QString file = url.toLocalFile();
+        const QString suffix = QFileInfo(file).suffix().toLower();
+        const QStringList supported = {"mp3","wav","flac","ogg","m4a","aac"};
+        if (!supported.contains(suffix)) continue;
+        if (waveform) waveform->loadFile(file);
+        target->load(url);
+        statusBar()->showMessage(QString("Deck %1 loaded: %2").arg(deckA ? "A" : "B", QFileInfo(file).fileName()), 5000);
+        event->acceptProposedAction();
+        return;
+    }
+    event->ignore();
 }
