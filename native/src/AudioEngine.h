@@ -111,6 +111,7 @@ private:
     std::atomic<std::uint64_t> recordingRead_{0};
     std::atomic<bool> recordingRequested_{false};
     std::atomic<bool> recordingActive_{false};
+    std::atomic<bool> recordingAccepting_{false};
     std::atomic<bool> recordingStopRequested_{false};
     std::atomic<std::uint64_t> recordingDroppedFrames_{0};
     std::mutex recordingMutex_;
