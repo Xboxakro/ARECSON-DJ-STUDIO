@@ -17,6 +17,7 @@ public class UsbMidiActivity extends QtActivity {
     private MidiManager midiManager;
     private MidiDevice openedDevice;
     private MidiOutputPort outputPort;
+    private MidiReceiver midiReceiver;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private static native void nativeOnMidiMessage(int status, int data1, int data2);
@@ -46,7 +47,7 @@ public class UsbMidiActivity extends QtActivity {
                         openedDevice = device;
                         outputPort = device.openOutputPort(port.getPortNumber());
                         if (outputPort == null) { closeCurrent(); return; }
-                        outputPort.registerReceiver(new MidiReceiver() {
+                        midiReceiver = new MidiReceiver() {
                             private int runningStatus = 0;
                             private int first = -1;
                             @Override public void onSend(byte[] data, int offset, int count,
@@ -66,7 +67,8 @@ public class UsbMidiActivity extends QtActivity {
                                     }
                                 }
                             }
-                        });
+                        };
+                        outputPort.registerReceiver(midiReceiver);
                         nativeOnMidiDevice(info.getProperties().getString(
                             MidiDeviceInfo.PROPERTY_NAME), true);
                     }, handler);
@@ -79,8 +81,9 @@ public class UsbMidiActivity extends QtActivity {
 
     private void closeCurrent() {
         if (outputPort != null) {
-            try { outputPort.unregisterReceiver(); outputPort.close(); } catch (Exception ignored) {}
+            try { if (midiReceiver != null) outputPort.unregisterReceiver(midiReceiver); outputPort.close(); } catch (Exception ignored) {}
             outputPort = null;
+            midiReceiver = null;
         }
         if (openedDevice != null) {
             try { openedDevice.close(); } catch (Exception ignored) {}
