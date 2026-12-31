@@ -10,6 +10,8 @@
 #include <climits>
 #include <QSettings>
 #include <QTimer>
+#include <QScrollArea>
+#include <QtGlobal>
 #include <utility>
 
 static QString timeText(qint64 ms)
@@ -22,8 +24,13 @@ static QString timeText(qint64 ms)
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine, 0), rightDeck(&engine, 1)
 {
     setWindowTitle("ARECSON DJ STUDIO — Native Edition");
+#if defined(Q_OS_ANDROID)
+    resize(800, 1280);
+    setMinimumSize(320, 480);
+#else
     resize(1180, 760);
     setMinimumSize(900, 620);
+#endif
     setStyleSheet(R"(
         QMainWindow, QWidget { background:#10141d; color:#e8edf7; }
         QGroupBox { border:1px solid #30394b; border-radius:12px; margin-top:14px; padding:16px; font-weight:700; }
@@ -51,7 +58,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     header->addWidget(new QLabel("NATIVE EDITION  •  NUMARK PARTY MIX LIVE"));
     layout->addLayout(header);
 
-    auto *decks = new QHBoxLayout;
+#if defined(Q_OS_ANDROID)
+    auto *decks = new QBoxLayout(QBoxLayout::TopToBottom);
+#else
+    auto *decks = new QBoxLayout(QBoxLayout::LeftToRight);
+#endif
     decks->addWidget(buildDeck("DECK A", &leftDeck, &leftTrack, &leftVolume, &leftSeek, &leftTime), 1);
     decks->addWidget(buildDeck("DECK B", &rightDeck, &rightTrack, &rightVolume, &rightSeek, &rightTime), 1);
     layout->addLayout(decks, 1);
@@ -122,7 +133,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     midiLayout->addLayout(learnRow);
     layout->addWidget(midiBox);
 
+#if defined(Q_OS_ANDROID)
+    auto *scrollArea = new QScrollArea;
+    scrollArea->setWidgetResizable(true);
+    scrollArea->setFrameShape(QFrame::NoFrame);
+    scrollArea->setWidget(root);
+    setCentralWidget(scrollArea);
+#else
     setCentralWidget(root);
+#endif
     connect(masterVolume, &QSlider::valueChanged, this, [this](int v){ masterGain = v / 100.0f; updateMix(); });
     connect(crossfader, &QSlider::valueChanged, this, [this](int){ updateMix(); });
     connect(&leftDeck, &Deck::positionChanged, this, [this](qint64 p){ refreshDeck(&leftDeck,leftSeek,leftTime,p); });
