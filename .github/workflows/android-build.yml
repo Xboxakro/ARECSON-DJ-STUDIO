@@ -74,6 +74,7 @@ jobs:
 
       - name: Sign APK with Android v2/v3 signature
         run: |
+          echo "Creating and verifying the distributable signed APK (v1/v2/v3)."
           APK="$(find build-android -type f -name '*.apk' | head -n 1)"
           test -n "$APK"
           keytool -genkeypair -v -keystore "$RUNNER_TEMP/arecson-release.jks" \
