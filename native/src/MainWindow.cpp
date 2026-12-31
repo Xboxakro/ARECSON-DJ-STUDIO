@@ -666,9 +666,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     header->addWidget(recordPanel);
     connect(recordingButton, &QPushButton::clicked, recordAction, &QAction::trigger);
     layout->addLayout(header);
-    // Upper speaker deck: reproduce the Party Mix Live's full-width grille,
-    // with one circular speaker at each end and the raised NUMARK wordmark
-    // centered between them. The full rail remains the reserved DIY footprint.
+    // Original ARECSON upper audio rail with a full-width grille,
+    // one circular speaker at each end and a clean central brand wordmark.
+    // The full rail remains the reserved expansion footprint.
     auto *diyExpansionRail = new QFrame(root);
     diyExpansionRail->setObjectName("diyExpansionRail");
     diyExpansionRail->setFixedHeight(104);
@@ -685,7 +685,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     };
     auto *leftSpeaker = makeSpeakerGrille("leftSpeakerGrille");
     auto *rightSpeaker = makeSpeakerGrille("rightSpeakerGrille");
-    auto *diyRailLabel = new QLabel("NUMARK");
+    auto *diyRailLabel = new QLabel("ARECSON");
     diyRailLabel->setAlignment(Qt::AlignCenter);
     diyRailLabel->setMinimumWidth(280);
     diyRailLabel->setStyleSheet(
@@ -1826,9 +1826,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     connect(deck, &Deck::trackLoaded, box, [loopButtons](const QString &) {
         for (auto *button : *loopButtons) button->setChecked(false);
     });
-    // Reproduce the hardware's lateral deck layout: jog in the middle,
-    // pitch on the outer edge, and pads/transport toward the mixer.
-    // Left and right decks are mirrored, as on the Party Mix Live.
+    // ARECSON's mirrored deck layout: jog in the middle, pitch on the
+    // outer edge, and pads/transport toward the central mixer.
     auto *performanceRow = new QHBoxLayout;
     performanceRow->setContentsMargins(0, 2, 0, 2);
     performanceRow->setSpacing(7);
