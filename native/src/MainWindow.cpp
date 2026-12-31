@@ -400,6 +400,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 
         auto *level = makeKnob("LEVEL", "LEVEL");
         auto *high = makeKnob("HIGH", "HIGH");
+        auto *mid = makeKnob("MID", "MID");
         auto *low = makeKnob("LOW", "LOW");
         auto *filter = makeKnob("FILTER", "FILTER");
         connect(level, &QDial::valueChanged, this, [this, deck](int v) {
@@ -407,11 +408,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             else rightTrim = static_cast<float>(v) / 5.0f;
             updateMix();
         });
-        auto applyEq = [deck, low, high] {
+        auto applyEq = [deck, low, mid, high] {
             const auto gain = [](int v) { return v <= 5 ? (v - 5) * 6 : int((v - 5) * 2.4f); };
-            deck->setEq(gain(low->value()), 0, gain(high->value()));
+            deck->setEq(gain(low->value()), gain(mid->value()), gain(high->value()));
         };
         connect(low, &QDial::valueChanged, this, [applyEq](int) { applyEq(); });
+        connect(mid, &QDial::valueChanged, this, [applyEq](int) { applyEq(); });
         connect(high, &QDial::valueChanged, this, [applyEq](int) { applyEq(); });
         connect(filter, &QDial::valueChanged, this, [deck](int v) {
             deck->setFilter((v - 5) / 5.0f);
@@ -517,9 +519,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         {"HOTCUE_B3", "Learn B PAD 3"}, {"HOTCUE_B4", "Learn B PAD 4"},
         {"LEVEL_A", "Learn A LEVEL"}, {"LEVEL_B", "Learn B LEVEL"},
         {"LOW_A", "Learn A LOW EQ"},
-        {"HIGH_A", "Learn A HIGH EQ"}, {"FILTER_A", "Learn A FILTER"},
+        {"MID_A", "Learn A MID EQ"}, {"HIGH_A", "Learn A HIGH EQ"}, {"FILTER_A", "Learn A FILTER"},
         {"LOW_B", "Learn B LOW EQ"},
-        {"HIGH_B", "Learn B HIGH EQ"}, {"FILTER_B", "Learn B FILTER"},
+        {"MID_B", "Learn B MID EQ"}, {"HIGH_B", "Learn B HIGH EQ"}, {"FILTER_B", "Learn B FILTER"},
         {"MASTER", "Learn MASTER"}
     };
     for (int i = 0; i < learnItems.size(); ++i) {
@@ -677,7 +679,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     });
     positionTimer->start(40);
     QSettings settings("ARECSON", "DJ STUDIO");
-    const QStringList actionKeys = {"PLAY_A","CUE_A","PLAY_B","CUE_B","CROSSFADER","VOLUME_A","VOLUME_B","PITCH_A","PITCH_B","JOG_A","JOG_B","JOG_TOUCH_A","JOG_TOUCH_B","HOTCUE_A1","HOTCUE_A2","HOTCUE_A3","HOTCUE_A4","HOTCUE_B1","HOTCUE_B2","HOTCUE_B3","HOTCUE_B4","LEVEL_A","LEVEL_B","LOW_A","HIGH_A","FILTER_A","LOW_B","HIGH_B","FILTER_B","MASTER"};
+    const QStringList actionKeys = {"PLAY_A","CUE_A","PLAY_B","CUE_B","CROSSFADER","VOLUME_A","VOLUME_B","PITCH_A","PITCH_B","JOG_A","JOG_B","JOG_TOUCH_A","JOG_TOUCH_B","HOTCUE_A1","HOTCUE_A2","HOTCUE_A3","HOTCUE_A4","HOTCUE_B1","HOTCUE_B2","HOTCUE_B3","HOTCUE_B4","LEVEL_A","LEVEL_B","LOW_A","MID_A","HIGH_A","FILTER_A","LOW_B","MID_B","HIGH_B","FILTER_B","MASTER"};
     for (const QString &key : actionKeys) midiMap.insert(key, settings.value("midi/" + key).toString());
     refreshAudioDevices();
     refreshMidiDevices();
