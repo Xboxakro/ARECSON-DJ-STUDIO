@@ -37,7 +37,7 @@ AudioEngine::~AudioEngine()
         deviceReady_ = false;
     }
     for (auto& stream : streams_) stream.wake.notify_all();
-    recordingAccepting_.store(false, std::memory_order_release);
+    recordingAccepting_.store(false, std::memory_order_seq_cst);
     recordingStopRequested_.store(true, std::memory_order_release);
     recordingWake_.notify_all();
     for (auto& stream : streams_) if (stream.worker.joinable()) stream.worker.join();
@@ -61,7 +61,7 @@ bool AudioEngine::startRecording(const std::string& path)
         recordingDroppedFrames_.store(0, std::memory_order_relaxed);
         recordingLimitReached_.store(false, std::memory_order_relaxed);
         recordingStopRequested_.store(false, std::memory_order_release);
-        recordingAccepting_.store(false, std::memory_order_release);
+        recordingAccepting_.store(false, std::memory_order_seq_cst);
         recordingFailed_.store(false, std::memory_order_release);
         recordingRequested_.store(true, std::memory_order_release);
     }
@@ -73,7 +73,7 @@ void AudioEngine::stopRecording() noexcept
 {
     if (recordingActive_.load(std::memory_order_acquire) ||
         recordingRequested_.load(std::memory_order_acquire)) {
-        recordingAccepting_.store(false, std::memory_order_release);
+        recordingAccepting_.store(false, std::memory_order_seq_cst);
         recordingStopRequested_.store(true, std::memory_order_release);
         recordingWake_.notify_one();
     }
@@ -163,7 +163,7 @@ void AudioEngine::recordingLoop()
         // RIFF or data size can overflow (about 6 h 12 min at 48 kHz stereo/16-bit).
         constexpr std::uint32_t maxDataBytes = (std::numeric_limits<std::uint32_t>::max() - 36u) & ~3u;
         if (fileOpen && dataBytes >= maxDataBytes) {
-            recordingAccepting_.store(false, std::memory_order_release);
+            recordingAccepting_.store(false, std::memory_order_seq_cst);
             recordingStopRequested_.store(true, std::memory_order_release);
             recordingLimitReached_.store(true, std::memory_order_release);
             recordingRead_.store(write, std::memory_order_release);
@@ -180,13 +180,13 @@ void AudioEngine::recordingLoop()
             dataBytes += static_cast<std::uint32_t>(count * 4);
             recordingRead_.store(read + count, std::memory_order_release);
             if (dataBytes >= maxDataBytes) {
-                recordingAccepting_.store(false, std::memory_order_release);
+                recordingAccepting_.store(false, std::memory_order_seq_cst);
                 recordingStopRequested_.store(true, std::memory_order_release);
                 recordingLimitReached_.store(true, std::memory_order_release);
             }
             if (!file) {
                 recordingFailed_.store(true, std::memory_order_release);
-                recordingAccepting_.store(false, std::memory_order_release);
+                recordingAccepting_.store(false, std::memory_order_seq_cst);
                 recordingStopRequested_.store(true, std::memory_order_release);
             }
             continue;
