@@ -49,13 +49,6 @@ jobs:
           arch: android_arm64_v8a
           cache: true
 
-      - name: Install ICU 73 for Qt host tools
-        run: |
-          mkdir -p "$RUNNER_TEMP/icu73"
-          curl -fL "https://old-releases.ubuntu.com/ubuntu/pool/main/i/icu/libicu73_73.2-1ubuntu1_amd64.deb" -o "$RUNNER_TEMP/libicu73.deb"
-          dpkg-deb -x "$RUNNER_TEMP/libicu73.deb" "$RUNNER_TEMP/icu73"
-          echo "LD_LIBRARY_PATH=$RUNNER_TEMP/icu73/usr/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
-
       - name: Configure Android application
         run: |
           echo "Android SDK root: $ANDROID_SDK_ROOT"
