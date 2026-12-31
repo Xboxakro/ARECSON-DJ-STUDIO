@@ -1733,6 +1733,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     const QList<QPair<QString, double>> loopSizes = {
         {"1/2", 0.5}, {"1", 1.0}, {"2", 2.0}, {"4", 4.0}, {"8", 8.0}
     };
+    auto loopButtons = std::make_shared<QList<QPushButton*>>();
     for (const auto &loop : loopSizes) {
         auto *loopButton = new QPushButton(loop.first);
         loopButton->setCheckable(true);
@@ -1740,15 +1741,24 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         loopButton->setToolTip(QString("Bucle automático de %1 beat%2").arg(loop.second).arg(loop.second == 1.0 ? "" : "s"));
         loopButton->setStyleSheet("QPushButton{background:#202638;color:#c3b9ff;border:1px solid #414968;border-radius:4px;font-size:9px;font-weight:900;padding:3px 2px;} QPushButton:checked{background:#5b477e;color:#fff;border-color:#c3b9ff;}");
         loopRow->addWidget(loopButton);
-        connect(loopButton, &QPushButton::clicked, this, [deck, loopButton, beats=loop.second](bool checked) {
+        loopButtons->append(loopButton);
+        connect(loopButton, &QPushButton::clicked, this, [deck, loopButton, loopButtons, beats=loop.second](bool checked) {
             if (checked) {
                 deck->toggleBeatLoop(beats);
-                if (!deck->loopActive()) loopButton->setChecked(false);
+                if (!deck->loopActive()) {
+                    loopButton->setChecked(false);
+                } else {
+                    for (auto *other : *loopButtons)
+                        if (other != loopButton) other->setChecked(false);
+                }
             } else if (deck->loopActive()) {
                 deck->toggleBeatLoop(beats);
             }
         });
     }
+    connect(deck, &Deck::trackLoaded, box, [loopButtons](const QString &) {
+        for (auto *button : *loopButtons) button->setChecked(false);
+    });
     // Reproduce the hardware's lateral deck layout: jog in the middle,
     // pitch on the outer edge, and pads/transport toward the mixer.
     // Left and right decks are mirrored, as on the Party Mix Live.
