@@ -8,6 +8,7 @@
 #include <QFileInfo>
 #include <climits>
 #include <QSettings>
+#include <QTimer>
 
 static QString timeText(qint64 ms)
 {
@@ -16,10 +17,11 @@ static QString timeText(qint64 ms)
                            .arg(seconds % 60, 2, 10, QLatin1Char('0'));
 }
 
-MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
+MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine, 0), rightDeck(&engine, 1)
 {
     setWindowTitle("ARECSON DJ STUDIO — Native Edition");
     resize(1180, 760);
+    engine.start();
     setMinimumSize(900, 620);
     setStyleSheet(R"(
         QMainWindow, QWidget { background:#10141d; color:#e8edf7; }
@@ -124,6 +126,18 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         midiActivity->setText("MIDI error: " + message);
     });
     connect(&midi, &MidiManager::midiMessage, this, &MainWindow::handleMidiMessage);
+    auto *positionTimer = new QTimer(this);
+    connect(positionTimer, &QTimer::timeout, this, [this] {
+        const qint64 leftPosition = leftDeck.position();
+        const qint64 rightPosition = rightDeck.position();
+        refreshDeck(&leftDeck, leftSeek, leftTime, leftPosition);
+        refreshDeck(&rightDeck, rightSeek, rightTime, rightPosition);
+        const qint64 leftDuration = leftDeck.duration();
+        const qint64 rightDuration = rightDeck.duration();
+        if (leftSeek->maximum() != leftDuration) leftSeek->setRange(0, int(qMin<qint64>(leftDuration, INT_MAX)));
+        if (rightSeek->maximum() != rightDuration) rightSeek->setRange(0, int(qMin<qint64>(rightDuration, INT_MAX)));
+    });
+    positionTimer->start(40);
     QSettings settings("ARECSON", "DJ STUDIO");
     const QStringList actionKeys = {"PLAY_A","CUE_A","PLAY_B","CUE_B","CROSSFADER","VOLUME_A","VOLUME_B","PITCH_A","PITCH_B","HOTCUE_A1","HOTCUE_A2","HOTCUE_A3","HOTCUE_A4","HOTCUE_B1","HOTCUE_B2","HOTCUE_B3","HOTCUE_B4"};
     for (const QString &key : actionKeys) midiMap.insert(key, settings.value("midi/" + key).toString());
@@ -259,6 +273,8 @@ void MainWindow::updateMix()
     const float x = crossfader ? crossfader->value()/100.0f : 0.5f;
     const float a = leftVolume ? leftVolume->value()/100.0f : 0.85f;
     const float b = rightVolume ? rightVolume->value()/100.0f : 0.85f;
-    leftDeck.setGain(masterGain * a * (x <= 0.5f ? 1.0f : (1.0f-x)*2.0f));
-    rightDeck.setGain(masterGain * b * (x >= 0.5f ? 1.0f : x*2.0f));
+    engine.setMasterGain(masterGain);
+    engine.setCrossfader(x);
+    leftDeck.setGain(a);
+    rightDeck.setGain(b);
 }
