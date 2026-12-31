@@ -69,7 +69,7 @@ class JogPlatterWidget final : public QWidget
 public:
     explicit JogPlatterWidget(QWidget *parent = nullptr) : QWidget(parent)
     {
-        setFixedSize(224, 224);
+        setFixedSize(252, 252);
         setCursor(Qt::OpenHandCursor);
         setToolTip("Arrastra el plato para hacer scratch; suelta para volver a la reproducción.");
         motionStopTimer_ = new QTimer(this);
@@ -88,39 +88,61 @@ protected:
         p.setRenderHint(QPainter::Antialiasing);
         const QPointF c(width()/2.0, height()/2.0);
         const qreal r = qMin(width(), height())/2.0 - 4.0;
-        p.setPen(QPen(QColor(touched_ ? "#ff946e" : "#59627a"), touched_ ? 3.0 : 2.0));
-        p.setBrush(QColor("#090c13"));
+        const QColor accent = touched_ ? QColor("#ff946e") : QColor("#8b80c8");
+        // Outer brushed-metal chassis and illuminated status ring.
+        p.setPen(QPen(QColor("#05070c"), 2));
+        p.setBrush(QColor("#20283a"));
         p.drawEllipse(c, r, r);
-        p.setPen(Qt::NoPen);
-        p.setBrush(QColor("#252c3b"));
-        p.drawEllipse(c, r-7, r-7);
-        p.setPen(QPen(QColor("#78839b"), 1));
-        for (int i=0;i<48;++i) {
-            const qreal a = i * 6.28318530718 / 48.0;
-            const qreal outer = r-11;
-            const qreal inner = outer - (i%4==0 ? 9 : 4);
+        p.setPen(QPen(QColor("#66718a"), 1.4));
+        p.setBrush(QColor("#111722"));
+        p.drawEllipse(c, r-5, r-5);
+        p.setPen(QPen(QColor("#414b61"), 1));
+        p.setBrush(QColor("#090d15"));
+        p.drawEllipse(c, r-12, r-12);
+        p.setPen(QPen(accent, touched_ ? 3.2 : 1.8));
+        p.setBrush(Qt::NoBrush);
+        p.drawEllipse(c, r-15, r-15);
+        // Fine platter strobe marks.
+        for (int i=0;i<60;++i) {
+            const qreal a = i * 6.28318530718 / 60.0;
+            const qreal outer = r-20;
+            const qreal inner = outer - (i%5==0 ? 8 : 3);
+            p.setPen(QPen(i%5==0 ? QColor("#b8c0d4") : QColor("#59647b"), i%5==0 ? 1.4 : 0.8));
             p.drawLine(QPointF(c.x()+std::cos(a)*inner,c.y()+std::sin(a)*inner),
                        QPointF(c.x()+std::cos(a)*outer,c.y()+std::sin(a)*outer));
         }
+        // Vinyl surface with concentric grooves and a subtle radial sheen.
         p.setPen(Qt::NoPen);
-        p.setBrush(QColor("#111722"));
-        p.drawEllipse(c, r*0.70, r*0.70);
-        p.setPen(QPen(QColor("#414b61"), 2));
-        p.setBrush(QColor("#20283a"));
-        p.drawEllipse(c, r*0.48, r*0.48);
-        p.setPen(QPen(QColor("#a99bff"), 2));
+        p.setBrush(QColor("#171e2b"));
+        p.drawEllipse(c, r*0.76, r*0.76);
+        for (int i=0;i<9;++i) {
+            const qreal groove = r*(0.34 + i*0.047);
+            p.setPen(QPen(i%2 ? QColor("#30394b") : QColor("#414b60"), 0.8));
+            p.setBrush(Qt::NoBrush);
+            p.drawEllipse(c, groove, groove);
+        }
+        p.setPen(QPen(QColor("#5b6680"), 1.5));
+        p.setBrush(QColor("#252e41"));
+        p.drawEllipse(c, r*0.30, r*0.30);
+        p.setPen(QPen(accent, 2));
         p.setBrush(QColor("#0d111b"));
-        p.drawEllipse(c, r*0.28, r*0.28);
-        p.setPen(QColor("#e9e6ff"));
+        p.drawEllipse(c, r*0.235, r*0.235);
+        p.setPen(QPen(QColor("#59647b"), 1));
+        p.setBrush(QColor("#1c2434"));
+        p.drawEllipse(c, r*0.18, r*0.18);
+        p.setPen(QColor("#f0edff"));
         p.setFont(QFont("Sans Serif", 10, QFont::Black));
-        p.drawText(QRectF(c.x()-45,c.y()-12,90,20),Qt::AlignCenter,"ARECSON");
-        p.setPen(QColor(touched_ ? "#ffb18f" : "#8992aa"));
-        p.setFont(QFont("Sans Serif", 7, QFont::Bold));
-        p.drawText(QRectF(c.x()-35,c.y()+10,70,14),Qt::AlignCenter,touched_ ? "SCRATCH" : "JOG WHEEL");
+        p.drawText(QRectF(c.x()-43,c.y()-11,86,18),Qt::AlignCenter,"ARECSON");
+        p.setPen(QColor("#aeb6ca"));
+        p.setFont(QFont("Sans Serif", 7, QFont::DemiBold));
+        p.drawText(QRectF(c.x()-35,c.y()+8,70,12),Qt::AlignCenter,"DIRECT DRIVE");
         const qreal a = markerAngle_ * 3.14159265359 / 180.0;
-        p.setPen(QPen(QColor("#ff946e"), 3, Qt::SolidLine, Qt::RoundCap));
-        p.drawLine(QPointF(c.x()+std::cos(a)*r*0.57,c.y()+std::sin(a)*r*0.57),
-                   QPointF(c.x()+std::cos(a)*r*0.88,c.y()+std::sin(a)*r*0.88));
+        p.setPen(QPen(QColor("#ff946e"), 3.2, Qt::SolidLine, Qt::RoundCap));
+        p.drawLine(QPointF(c.x()+std::cos(a)*r*0.58,c.y()+std::sin(a)*r*0.58),
+                   QPointF(c.x()+std::cos(a)*r*0.91,c.y()+std::sin(a)*r*0.91));
+        p.setBrush(QColor("#ffb18f"));
+        p.setPen(Qt::NoPen);
+        p.drawEllipse(QPointF(c.x()+std::cos(a)*r*0.91,c.y()+std::sin(a)*r*0.91),3.2,3.2);
     }
     void mousePressEvent(QMouseEvent *e) override
     {
@@ -810,21 +832,33 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     frequencyLines->setToolTip("Analizador de frecuencias en directo: 55 Hz – 7 kHz");
     v->addWidget(frequencyLines);
 
-    // Large touch-sensitive platter: drag direction and speed drive the scratch engine.
+    // The platter has its own uncluttered area. Transport buttons live in a
+    // separate side rail so no text or icons can sit on top of the wheel.
     auto *jogRow = new QHBoxLayout;
-    auto *jogColumn = new QVBoxLayout;
-    auto *jogTitle = new QLabel(deck == &leftDeck ? "PLATTER  /  DECK A" : "PLATTER  /  DECK B");
-    jogTitle->setAlignment(Qt::AlignHCenter);
-    jogTitle->setStyleSheet("color:#aeb6ca;font-size:11px;font-weight:800;letter-spacing:1px");
+    jogRow->setSpacing(14);
     auto *jog = new JogPlatterWidget;
-    jogColumn->addWidget(jogTitle);
-    jogColumn->addWidget(jog,0,Qt::AlignHCenter);
-    auto *jogHint = new QLabel("TOCA Y ARRASTRA  •  SCRATCH EN DIRECTO");
-    jogHint->setAlignment(Qt::AlignHCenter);
-    jogHint->setStyleSheet("color:#78839b;font-size:10px;font-weight:700");
-    jogColumn->addWidget(jogHint);
     jogRow->addStretch(1);
-    jogRow->addLayout(jogColumn);
+    jogRow->addWidget(jog, 0, Qt::AlignVCenter);
+    auto *transportPanel = new QVBoxLayout;
+    transportPanel->setSpacing(7);
+    auto *transportTitle = new QLabel("TRANSPORTE");
+    transportTitle->setStyleSheet("color:#8992aa;font-size:10px;font-weight:900;letter-spacing:1.5px");
+    transportTitle->setAlignment(Qt::AlignCenter);
+    transportPanel->addWidget(transportTitle);
+    auto *play = new QPushButton("PLAY"); play->setObjectName("play"); play->setMinimumHeight(46); play->setCheckable(true); play->setIcon(style()->standardIcon(QStyle::SP_MediaPlay)); play->setIconSize(QSize(20,20));
+    auto *pause = new QPushButton("PAUSA"); pause->setIcon(style()->standardIcon(QStyle::SP_MediaPause)); pause->setIconSize(QSize(18,18));
+    auto *cue = new QPushButton("CUE"); cue->setIcon(style()->standardIcon(QStyle::SP_MediaSeekBackward)); cue->setIconSize(QSize(18,18));
+    auto *stop = new QPushButton("DETENER"); stop->setIcon(style()->standardIcon(QStyle::SP_MediaStop)); stop->setIconSize(QSize(18,18));
+    auto *cueSet = new QPushButton("FIJAR CUE");
+    cueSet->setIcon(style()->standardIcon(QStyle::SP_DialogSaveButton));
+    cueSet->setIconSize(QSize(16,16));
+    for (auto *control : {play, pause, cue, stop, cueSet}) {
+        control->setMinimumWidth(116);
+        control->setMinimumHeight(36);
+        transportPanel->addWidget(control);
+    }
+    transportPanel->addStretch(1);
+    jogRow->addLayout(transportPanel);
     jogRow->addStretch(1);
     v->addLayout(jogRow);
     jog->setTouchCallback([deck](bool touched) {
@@ -835,13 +869,6 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
 
     connect(quickLoad, &QPushButton::clicked, this, [this,deck,waveform]() { loadTrackIntoDeck(deck, waveform); });
     connect(deck, &Deck::trackLoaded, *trackLabel, &QLabel::setText);
-    auto *controls = new QHBoxLayout;
-    auto *play = new QPushButton("PLAY"); play->setObjectName("play"); play->setMinimumHeight(48); play->setCheckable(true); play->setIcon(style()->standardIcon(QStyle::SP_MediaPlay)); play->setIconSize(QSize(20,20));
-    auto *pause = new QPushButton("PAUSA"); pause->setIcon(style()->standardIcon(QStyle::SP_MediaPause)); pause->setIconSize(QSize(18,18));
-    auto *cue = new QPushButton("CUE"); cue->setIcon(style()->standardIcon(QStyle::SP_MediaSeekBackward)); cue->setIconSize(QSize(18,18));
-    auto *stop = new QPushButton("DETENER"); stop->setIcon(style()->standardIcon(QStyle::SP_MediaStop)); stop->setIconSize(QSize(18,18));
-    controls->addWidget(play); controls->addWidget(pause); controls->addWidget(cue); controls->addWidget(stop);
-    v->addLayout(controls);
     connect(play,&QPushButton::clicked,deck,&Deck::play);
     connect(pause,&QPushButton::clicked,deck,&Deck::pause);
     connect(cue,&QPushButton::clicked,deck,&Deck::returnToCue);
@@ -852,10 +879,6 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         play->setChecked(playing);
         play->setText(playing ? "▶  REPRODUCIENDO" : "▶  PLAY");
     });
-    auto *cueSet = new QPushButton("FIJAR CUE");
-    cueSet->setIcon(style()->standardIcon(QStyle::SP_DialogSaveButton));
-    cueSet->setIconSize(QSize(16,16));
-    v->addWidget(cueSet);
     connect(cueSet,&QPushButton::clicked,deck,&Deck::setCue);
 
     *seek = new QSlider(Qt::Horizontal);
