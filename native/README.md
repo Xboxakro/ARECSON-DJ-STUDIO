@@ -13,10 +13,12 @@ This is the beginning of the real desktop application, separate from the earlier
 - Cue point set/return.
 - Position seeking and track time.
 - Channel levels, master level and software crossfader.
-- MIDI input discovery when RtMidi is installed.
+- MIDI input discovery and live MIDI event monitor when RtMidi is installed.
+- MIDI Learn for Play A, Cue A, Play B, Cue B and crossfader.
+- Learned mappings are stored in the user's application settings and restored on next launch.
 
 ## Numark Party Mix Live
-The project is being tailored to the Party Mix Live. The exact button, jog, pad, LED and encoder assignments must be captured from the physical controller before they are hard-coded. The first hardware stage is device discovery and MIDI event capture; no unverified mapping is claimed.
+The project is being tailored to the Party Mix Live. The exact button, jog, pad, LED and encoder assignments must be captured from the physical controller. The current MIDI Learn layer lets the user assign Play A, Cue A, Play B, Cue B and crossfader by pressing a Learn button and then moving the desired physical control. Mappings are saved in application settings. Jog, pads, EQ, pitch and LED feedback remain to be implemented after hardware capture.
 
 ## Build on Linux Mint
 Install dependencies:
@@ -34,4 +36,4 @@ cmake --build build -j"$(nproc)"
 If RtMidi is unavailable, the application still builds but MIDI device discovery is disabled.
 
 ## Status
-Early native foundation. EQ, filters, jog-wheel behavior, waveform analysis, beat grids, MIDI learning/mapping and audio-device routing are planned next. Physical controller validation is required.
+Early native foundation. MIDI Learn is implemented for the basic transport and crossfader controls, but must be tested with the actual Party Mix Live. EQ, filters, jog-wheel behavior, pads, waveform analysis, beat grids and proper audio-device routing remain planned. Physical controller validation is required.
