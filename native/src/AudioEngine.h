@@ -8,16 +8,20 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <vector>
 
 class AudioEngine final
 {
 public:
+    struct OutputDevice { ma_device_id id{}; std::string name; bool isDefault = false; };
     AudioEngine();
     ~AudioEngine();
     AudioEngine(const AudioEngine&) = delete;
     AudioEngine& operator=(const AudioEngine&) = delete;
 
     bool start();
+    bool start(int outputDeviceIndex);
+    std::vector<OutputDevice> outputDevices() const;
     bool hasIndependentCueOutput() const noexcept;
     void load(int deck, const std::string& path);
     void play(int deck);
@@ -66,6 +70,9 @@ private:
     void closeDecoder(Stream& stream) noexcept;
     std::size_t readFrames(Stream& stream, float* destination, std::size_t frames) noexcept;
 
+    ma_context context_{};
+    bool contextReady_ = false;
+    std::vector<OutputDevice> outputDevices_;
     ma_device device_{};
     bool deviceReady_ = false;
     std::array<Stream, 2> streams_;
