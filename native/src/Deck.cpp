@@ -20,6 +20,7 @@ void Deck::load(const QUrl &url)
     hotCues_ = {{-1, -1, -1, -1}};
     loopActive_ = false;
     manualLoopInSet_ = false;
+    activeBeatLoopBeats_ = 0.0;
     loopStartMs_ = 0;
     loopEndMs_ = 0;
     if (engine_ && url.isLocalFile())
@@ -128,17 +129,24 @@ void Deck::setCueMonitor(bool enabled)
 
 void Deck::toggleBeatLoop(double beats)
 {
-    if (loopActive_) {
+    if (beats <= 0.0) return;
+    // Pressing the active size again disables it; choosing another size
+    // replaces the current automatic loop instead of unexpectedly stopping it.
+    if (loopActive_ && !manualLoopInSet_ &&
+        qAbs(activeBeatLoopBeats_ - beats) < 0.001) {
         loopActive_ = false;
+        activeBeatLoopBeats_ = 0.0;
         return;
     }
-    if (!isLoaded() || duration() <= 0 || beats <= 0.0) return;
+    if (!isLoaded() || duration() <= 0) return;
     loopStartMs_ = position();
     // Temporary 120 BPM reference until real track-tempo analysis is integrated.
     const qint64 lengthMs = qMax<qint64>(125, qRound64(beats * 500.0));
     loopEndMs_ = qMin(duration(), loopStartMs_ + lengthMs);
     if (loopEndMs_ - loopStartMs_ < 100) return;
     loopActive_ = true;
+    manualLoopInSet_ = false;
+    activeBeatLoopBeats_ = beats;
 }
 
 void Deck::updateLoop()
@@ -154,6 +162,7 @@ void Deck::setLoopIn()
     loopEndMs_ = 0;
     loopActive_ = false;
     manualLoopInSet_ = true;
+    activeBeatLoopBeats_ = 0.0;
 }
 
 void Deck::setLoopOut()
@@ -164,6 +173,7 @@ void Deck::setLoopOut()
         loopEndMs_ = end;
         loopActive_ = true;
         manualLoopInSet_ = false;
+        activeBeatLoopBeats_ = 0.0;
     }
 }
 
