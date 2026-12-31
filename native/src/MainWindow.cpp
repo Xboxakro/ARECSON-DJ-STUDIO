@@ -681,6 +681,30 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     mixLayout->setContentsMargins(10, 18, 10, 12);
     mixLayout->setSpacing(8);
 
+    // Physical centre section: browser/load controls above the two channel strips.
+    // These are working shortcuts to the same deck loaders, not decorative buttons.
+    auto *browseRow = new QHBoxLayout;
+    browseRow->setSpacing(8);
+    auto *loadDeckAButton = new QPushButton("CARGAR 1");
+    auto *browseCaption = new QLabel("BROWSE");
+    auto *loadDeckBButton = new QPushButton("CARGAR 2");
+    browseCaption->setAlignment(Qt::AlignCenter);
+    browseCaption->setStyleSheet("color:#d7dce8;font-size:10px;font-weight:1000;letter-spacing:2px;");
+    for (auto *button : {loadDeckAButton, loadDeckBButton}) {
+        button->setMinimumHeight(34);
+        button->setStyleSheet("QPushButton{background:#202838;color:#edf0fa;border:1px solid #59647a;border-radius:5px;font-size:10px;font-weight:900;padding:5px 9px;} QPushButton:hover{background:#344158;border-color:#aebbd2;} QPushButton:pressed{background:#151c29;}");
+    }
+    browseRow->addWidget(loadDeckAButton, 1);
+    browseRow->addWidget(browseCaption, 1);
+    browseRow->addWidget(loadDeckBButton, 1);
+    mixLayout->addLayout(browseRow);
+    connect(loadDeckAButton, &QPushButton::clicked, this, [this] {
+        if (leftWaveform) loadTrackIntoDeck(&leftDeck, leftWaveform);
+    });
+    connect(loadDeckBButton, &QPushButton::clicked, this, [this] {
+        if (rightWaveform) loadTrackIntoDeck(&rightDeck, rightWaveform);
+    });
+
     auto *channelRow = new QHBoxLayout;
     auto buildChannelStrip = [this, channelRow](const QString &title, Deck *deck,
                                                 const QString &suffix, QSlider **channelVolume,
@@ -837,8 +861,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 
     // Keep the mixer narrow and physically central, like the Party Mix Live.
     // The two decks occupy the broad left/right wings; channel strips stay side by side.
-    mixer->setMinimumWidth(260);
-    mixer->setMaximumWidth(310);
+    mixer->setMinimumWidth(280);
+    mixer->setMaximumWidth(340);
     console->addWidget(mixer, 6);
     console->addWidget(deckB, 10);
     // Keep the performance surface uncluttered; MIDI setup lives on its own tab.
