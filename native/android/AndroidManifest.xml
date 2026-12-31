@@ -1,9 +1,12 @@
 <?xml version="1.0"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-feature android:name="android.hardware.usb.host" android:required="false"/>
+    <uses-feature android:name="android.hardware.touchscreen" android:required="true"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+
     <application
         android:name="org.qtproject.qt.android.bindings.QtApplication"
         android:label="ARECSON DJ STUDIO"
-        android:icon="@drawable/icon"
         android:extractNativeLibs="true"
         android:usesCleartextTraffic="false">
         <activity
@@ -19,7 +22,4 @@
             </intent-filter>
         </activity>
     </application>
-    <uses-feature android:name="android.hardware.usb.host" android:required="false"/>
-    <uses-feature android:android.hardware.touchscreen" android:required="true"/>
-    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
 </manifest>
