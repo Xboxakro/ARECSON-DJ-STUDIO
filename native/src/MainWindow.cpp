@@ -735,12 +735,22 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     const QStringList actionKeys = {"PLAY_A","CUE_A","PLAY_B","CUE_B","CROSSFADER","VOLUME_A","VOLUME_B","PITCH_A","PITCH_B","JOG_A","JOG_B","JOG_TOUCH_A","JOG_TOUCH_B","HOTCUE_A1","HOTCUE_A2","HOTCUE_A3","HOTCUE_A4","HOTCUE_B1","HOTCUE_B2","HOTCUE_B3","HOTCUE_B4","LEVEL_A","LEVEL_B","LOW_A","MID_A","HIGH_A","FILTER_A","LOW_B","MID_B","HIGH_B","FILTER_B","MASTER"};
     for (const QString &key : actionKeys) midiMap.insert(key, settings.value("midi/" + key).toString());
 
-    // Factory jog profile for the Party Mix MKII / Party Mix Live MIDI layout.
-    // The wheel is CC 06 on channels 1/2; the held scratch control is Note 06.
-    // User-learned assignments always take precedence over these defaults.
+    // Factory input profile for the Party Mix MKII / Party Mix Live.
+    // Note events are normalized in handleMidiMessage so press/release share
+    // the same mapping key. User-learned assignments always take precedence.
     const QPair<QString, QString> partyMixDefaults[] = {
+        {"PLAY_A", "144:0"}, {"PLAY_B", "145:0"},
+        {"CUE_A", "144:1"}, {"CUE_B", "145:1"},
         {"JOG_A", "176:6"}, {"JOG_B", "177:6"},
-        {"JOG_TOUCH_A", "144:6"}, {"JOG_TOUCH_B", "145:6"}
+        {"JOG_TOUCH_A", "144:6"}, {"JOG_TOUCH_B", "145:6"},
+        {"CROSSFADER", "191:8"},
+        {"PITCH_A", "176:9"}, {"PITCH_B", "177:9"},
+        {"MASTER", "191:10"},
+        {"VOLUME_A", "176:28"}, {"VOLUME_B", "177:28"},
+        {"HOTCUE_A1", "148:20"}, {"HOTCUE_A2", "148:21"},
+        {"HOTCUE_A3", "148:22"}, {"HOTCUE_A4", "148:23"},
+        {"HOTCUE_B1", "149:20"}, {"HOTCUE_B2", "149:21"},
+        {"HOTCUE_B3", "149:22"}, {"HOTCUE_B4", "149:23"}
     };
     for (const auto &mapping : partyMixDefaults) {
         if (midiMap.value(mapping.first).isEmpty()) {
