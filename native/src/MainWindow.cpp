@@ -361,10 +361,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         QGroupBox::title { subcontrol-origin:margin; left:11px; padding:0 5px; color:#a99bff; font-size:10px; }
         QGroupBox#deckA, QGroupBox#deckB { background:#151a27; border:2px solid #414a64; }
         QGroupBox#deckA::title, QGroupBox#deckB::title { color:#c3b9ff; }
-        QPushButton { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #343d54,stop:0.48 #252d41,stop:1 #1a2030); border:1px solid #596681; border-top-color:#74819e; border-radius:5px; padding:5px 8px; color:#f1f3fb; font-size:10px; font-weight:700; }
-        QPushButton:hover { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #46516d,stop:1 #29334b); border-color:#9c8ce4; }
-        QPushButton:pressed, QPushButton:checked { background:#171d2a; border-color:#a99bff; padding-top:9px; padding-bottom:7px; }
-        QPushButton#play { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #f07b52,stop:1 #a83e29); border-color:#ffad8e; color:#fff; }
+        QPushButton { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #59647a,stop:0.08 #3b465d,stop:0.48 #252e42,stop:0.92 #1b2232,stop:1 #111722); border:1px solid #65718a; border-top:2px solid #8490a8; border-bottom:2px solid #0a0e16; border-radius:6px; padding:5px 8px; color:#e8ecf7; font-size:10px; font-weight:700; }
+        QPushButton:hover { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #697795,stop:0.12 #46536e,stop:1 #222c40); border-top-color:#b5c0d8; border-left-color:#9c8ce4; border-right-color:#9c8ce4; }
+        QPushButton:pressed, QPushButton:checked { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #151b28,stop:1 #303a50); border:1px solid #b8aaff; border-top:1px solid #111722; border-bottom:2px solid #8e7bd4; padding-top:7px; padding-bottom:3px; color:#ffffff; }
+        QPushButton#play { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #ffb18e,stop:0.12 #f07b52,stop:0.55 #c95132,stop:1 #702b20); border:1px solid #ffb18e; border-top:2px solid #ffd0b9; border-bottom:2px solid #4d1d18; color:#fff; } QPushButton#play:checked { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #ffcfad,stop:0.18 #f07b52,stop:1 #963d28); border:2px solid #ffd2ba; color:#fff; }
         QPushButton#load { background:#303b58; }
         QLabel#track { background:#0b0e16; border:1px solid #343b52; border-radius:6px; padding:12px; color:#a99bff; }
         QLabel#activity { background:#0b0e16; border:1px solid #343b52; border-radius:6px; padding:8px; color:#a99bff; }
@@ -850,6 +850,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto *cue = new QPushButton("CUE"); cue->setIcon(style()->standardIcon(QStyle::SP_MediaSeekBackward)); cue->setIconSize(QSize(18,18));
     auto *stop = new QPushButton("DETENER"); stop->setIcon(style()->standardIcon(QStyle::SP_MediaStop)); stop->setIconSize(QSize(18,18));
     auto *cueSet = new QPushButton("FIJAR CUE");
+    cueSet->setIcon(style()->standardIcon(QStyle::SP_DialogApplyButton));
     cueSet->setIcon(style()->standardIcon(QStyle::SP_DialogSaveButton));
     cueSet->setIconSize(QSize(16,16));
     for (auto *control : {play, pause, cue, stop, cueSet}) {
@@ -920,7 +921,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     for (int i=0; i<4; ++i) {
         auto *pad = new QPushButton(QString("HOT CUE %1").arg(i+1));
         pad->setMinimumSize(48,62);
-        pad->setStyleSheet(QString("QPushButton{background:%1;border:1px solid %2;border-radius:9px;color:#fff;font-size:11px;font-weight:900;} QPushButton:pressed{background:#ff946e;}").arg(i%2==0 ? "#493d70" : "#303b58", i%2==0 ? "#8f7bd4" : "#63769e"));
+        pad->setStyleSheet(QString("QPushButton{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 %1,stop:0.12 %2,stop:0.78 %3,stop:1 #111722);border:1px solid %4;border-top:2px solid %5;border-bottom:3px solid #0a0e16;border-radius:7px;color:#f5f2ff;font-size:9px;font-weight:800;padding:5px;} QPushButton:hover{border:2px solid #c9bdff;color:white;} QPushButton:pressed{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #ffbd9d,stop:1 #a83e29);border:2px solid #ffd2ba;border-bottom:1px solid #7d3326;padding-top:7px;padding-bottom:3px;color:white;}").arg(i%2==0 ? "#a99bff" : "#8fa8d8", i%2==0 ? "#66549b" : "#435b83", i%2==0 ? "#302648" : "#202d43", i%2==0 ? "#a99bff" : "#8fa8d8", i%2==0 ? "#d5ccff" : "#c3d3f0"));
         pads->addWidget(pad, 0, i);
         connect(pad,&QPushButton::clicked,this,[deck,i,pad,currentPadMode]{
             if (*currentPadMode == "HOT CUE") {
