@@ -148,6 +148,10 @@ void AudioEngine::deviceCallback(ma_device* device, void* output, const void*, m
 
 std::size_t AudioEngine::readFrames(Stream& s, float* destination, std::size_t frames) noexcept
 {
+    if (!s.playing.load(std::memory_order_acquire)) {
+        std::fill_n(destination, frames * 2, 0.0f);
+        return 0;
+    }
     auto read = s.readFrame.load(std::memory_order_relaxed);
     const auto write = s.writeFrame.load(std::memory_order_acquire);
     const auto available = static_cast<std::size_t>(write - read);
