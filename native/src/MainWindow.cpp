@@ -92,6 +92,7 @@ public:
     }
     void setTouchCallback(std::function<void(bool)> callback) { touchCallback_ = std::move(callback); }
     void setMoveCallback(std::function<void(float)> callback) { moveCallback_ = std::move(callback); }
+    void advanceMarker(qreal degrees) { markerAngle_ += degrees; update(); }
 protected:
     void paintEvent(QPaintEvent *) override
     {
@@ -1301,6 +1302,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // Platter zone: dominant centered jog, kept completely free of labels.
     // Transport controls occupy their own horizontal bank below the platter.
     auto *jog = new JogPlatterWidget;
+    if (deck == &leftDeck) leftJogWidget = jog; else rightJogWidget = jog;
     auto *jogRow = new QHBoxLayout;
     jogRow->setContentsMargins(0, 1, 0, 1);
     jogRow->setSpacing(0);
@@ -1644,6 +1646,8 @@ void MainWindow::activateMidiAction(const QString &action, int value)
         if (delta == 0) return;
 
         const bool platterTouched = deckA ? midiJogTouchA : midiJogTouchB;
+        if (JogPlatterWidget *platter = deckA ? leftJogWidget : rightJogWidget)
+            platter->advanceMarker(delta * 2.5);
         const quint64 thisImpulse = ++sequence;
         quint64 *sequencePtr = &sequence;
         if (platterTouched) {
