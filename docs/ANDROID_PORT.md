@@ -17,16 +17,16 @@ The Android interface now switches to a vertically stacked, scrollable touch lay
 
 ## Not implemented yet
 
-- **Android USB-MIDI input is not implemented.** The current RtMidi backend is desktop-only and WinMM is Windows-only. The Android build currently reports no MIDI backend, so the Numark Party Mix Live cannot yet control the app.
-- USB device permission handling and controller hot-plug detection are not implemented.
-- Android audio-device selection and independent headphone-CUE routing have not been verified.
-- The Android APK build workflow is being validated. No successful APK artifact has yet been confirmed, and no phone/controller hardware test has been completed.
+- Android USB-MIDI input is bridged through Android's `android.media.midi` API. USB MIDI device discovery and connect/disconnect callbacks are implemented in the Java activity and forwarded to the C++ MIDI manager. This path has compiled successfully, but physical controller input still needs testing.
+- The app currently targets class-compliant USB MIDI devices; vendor-specific USB protocols are not implemented.
+- Android audio-device selection and independent headphone-CUE routing have not been verified on a real device.
+- The APK workflow builds an ARM64 package. The workflow now signs the output with Android `apksigner` (v1/v2/v3) and verifies the signature before publishing it. A phone install and hardware test are still required.
 
-Do not install or advertise this branch as a working Party Mix Live Android edition until these items are completed.
+Do not describe Party Mix Live hardware compatibility as certified until it has been tested on a real Android phone/tablet.
 
 ## Build target
 
-The workflow `.github/workflows/android-build.yml` targets Android ARM64 (arm64-v8a), Android API 23 minimum, Qt 6.8.3 and Android NDK 26.1.10909125. A successful workflow run will publish an APK artifact named `arecson-dj-studio-android-arm64`.
+The workflow `.github/workflows/android-build.yml` targets Android ARM64 (arm64-v8a), Android API 23 minimum, Qt 6.8.3 and Android NDK 26.1.10909125. A successful workflow run will publish a signed ARM64 APK artifact named `ARECSON-DJ-STUDIO-Android-APK`.
 
 ## Numark Party Mix Live compatibility
 
