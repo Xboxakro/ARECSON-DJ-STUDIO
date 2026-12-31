@@ -19,6 +19,8 @@ public:
     void setCue();
     void returnToCue();
     void setPitch(float percent);
+    void setEq(float lowDb, float midDb, float highDb);
+    void setFilter(float amount);
     void setHotCue(int slot);
     void triggerHotCue(int slot);
     qint64 position() const;
