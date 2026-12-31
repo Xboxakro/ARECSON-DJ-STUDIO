@@ -31,7 +31,10 @@ bool AudioEngine::start()
     config.periodSizeInFrames = 256;
     config.dataCallback = &AudioEngine::deviceCallback;
     config.pUserData = this;
-    if (ma_device_init(nullptr, &config, &device_) != MA_SUCCESS) {\n        config.playback.channels = 2;\n        if (ma_device_init(nullptr, &config, &device_) != MA_SUCCESS) return false;\n    }
+    if (ma_device_init(nullptr, &config, &device_) != MA_SUCCESS) {
+        config.playback.channels = 2;
+        if (ma_device_init(nullptr, &config, &device_) != MA_SUCCESS) return false;
+    }
     deviceReady_ = true;
     if (ma_device_start(&device_) != MA_SUCCESS) {
         ma_device_uninit(&device_);
@@ -130,7 +133,11 @@ void AudioEngine::setDeckPitch(int deck, float percent)
     const float bounded = std::clamp(percent, -8.0f, 8.0f);
     streams_[static_cast<std::size_t>(deck)].pitchRatio.store(1.0f + bounded / 100.0f, std::memory_order_relaxed);
 }
-void AudioEngine::setMasterGain(float gain) { mixer_.setMasterGain(gain); }\nvoid AudioEngine::setDeckCueMonitor(int deck, bool enabled)\n{\n    if (deck >= 0 && deck < 2) cueMonitor_[static_cast<std::size_t>(deck)].store(enabled, std::memory_order_relaxed);\n}
+void AudioEngine::setMasterGain(float gain) { mixer_.setMasterGain(gain); }
+void AudioEngine::setDeckCueMonitor(int deck, bool enabled)
+{
+    if (deck >= 0 && deck < 2) cueMonitor_[static_cast<std::size_t>(deck)].store(enabled, std::memory_order_relaxed);
+}
 void AudioEngine::setCrossfader(float value) { mixer_.setCrossfader(value); }
 
 void AudioEngine::deviceCallback(ma_device* device, void* output, const void*, ma_uint32 frames)
