@@ -1210,12 +1210,9 @@ void MainWindow::activateMidiAction(const QString &action, int value)
     else if (action == "JOG_A" || action == "JOG_B") {
         static quint64 jogASequence = 0;
         static quint64 jogBSequence = 0;
-        static QElapsedTimer jogAClock;
-        static QElapsedTimer jogBClock;
         const bool deckA = action == "JOG_A";
         const int deckIndex = deckA ? 0 : 1;
         quint64 &sequence = deckA ? jogASequence : jogBSequence;
-        QElapsedTimer &clock = deckA ? jogAClock : jogBClock;
         const int delta = (value == 0 || value == 64) ? 0 : (value < 64 ? value : value - 128);
         if (delta == 0) return;
 
@@ -1223,20 +1220,13 @@ void MainWindow::activateMidiAction(const QString &action, int value)
         const quint64 thisImpulse = ++sequence;
         quint64 *sequencePtr = &sequence;
         if (platterTouched) {
-            // Convert relative encoder ticks into continuous platter velocity.
-            // Party Mix resolution: 310 ticks/revolution, 33 1/3 RPM, 48 kHz.
-            const qint64 elapsedMs = clock.isValid()
-                ? qMax<qint64>(1, clock.restart())
-                : (clock.start(), qint64(10));
-            const float speed = static_cast<float>(delta * 279.0 / (elapsedMs * 48.0));
-            (deckA ? leftDeck : rightDeck).setJogRate(qBound(-8.0f, speed, 8.0f));
-            QTimer::singleShot(45, this, [this, deckA, sequencePtr, thisImpulse] {
-                if (*sequencePtr != thisImpulse) return;
-                (deckA ? leftDeck : rightDeck).setJogRate(0.0f);
-            });
+            // A touched platter is a position controller, not a speed fader:
+            // freeze normal playback and apply every signed encoder tick to
+            // the audio cursor. This enables forward AND reverse scratching.
+            (deckA ? leftDeck : rightDeck).setJogRate(0.0f);
+            (deckA ? leftDeck : rightDeck).jogStep(delta);
         } else {
-            // The non-touch-sensitive outer ring nudges playback speed; it is
-            // not allowed to engage vinyl scratch mode.
+            // The non-touch-sensitive outer ring only bends playback speed.
             engine.setJogBend(deckIndex, 1.0f + qBound(-0.15f, delta * 0.015f, 0.15f));
             QTimer::singleShot(45, this, [this, deckIndex, sequencePtr, thisImpulse] {
                 if (*sequencePtr != thisImpulse) return;
