@@ -103,6 +103,30 @@ void Deck::updateLoop()
     if (position() >= loopEndMs_) seek(loopStartMs_);
 }
 
+void Deck::setLoopIn()
+{
+    if (!isLoaded()) return;
+    loopStartMs_ = position();
+    loopEndMs_ = 0;
+    loopActive_ = false;
+}
+
+void Deck::setLoopOut()
+{
+    if (!isLoaded() || loopStartMs_ < 0) return;
+    const qint64 end = position();
+    if (end > loopStartMs_ + 50) {
+        loopEndMs_ = end;
+        loopActive_ = true;
+    }
+}
+
+void Deck::toggleLoop()
+{
+    if (loopActive_) loopActive_ = false;
+    else if (loopEndMs_ > loopStartMs_ + 50) loopActive_ = true;
+}
+
 bool Deck::loopActive() const noexcept { return loopActive_; }
 
 void Deck::setJogTouch(bool touched)
