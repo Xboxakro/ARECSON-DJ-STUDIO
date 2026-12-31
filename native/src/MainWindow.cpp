@@ -6,6 +6,7 @@
 #include <QStatusBar>
 #include <QFileInfo>
 #include <climits>
+#include <QSettings>
 
 static QString timeText(qint64 ms)
 {
@@ -80,6 +81,20 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     midiActivity = new QLabel("Connect the Numark, select its MIDI input and move one control.");
     midiActivity->setObjectName("activity");
     midiLayout->addWidget(midiActivity);
+    auto *learnRow = new QHBoxLayout;
+    const QList<QPair<QString, QString>> learnItems = {
+        {"PLAY_A", "Learn PLAY A"}, {"CUE_A", "Learn CUE A"},
+        {"PLAY_B", "Learn PLAY B"}, {"CUE_B", "Learn CUE B"},
+        {"CROSSFADER", "Learn CROSSFADER"}
+    };
+    for (const auto &item : learnItems) {
+        auto *learn = new QPushButton(item.second);
+        learnRow->addWidget(learn);
+        connect(learn, &QPushButton::clicked, this, [this, item] {
+            beginMidiLearn(item.first, item.second);
+        });
+    }
+    midiLayout->addLayout(learnRow);
     layout->addWidget(midiBox);
 
     setCentralWidget(root);
@@ -100,11 +115,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     connect(&midi, &MidiManager::inputError, this, [this](const QString &message) {
         midiActivity->setText("MIDI error: " + message);
     });
-    connect(&midi, &MidiManager::midiMessage, this, [this](int status, int data1, int data2) {
-        midiActivity->setText(QString("MIDI received   STATUS %1   DATA 1 %2   DATA 2 %3   |   HEX %4 %5 %6")
-            .arg(status).arg(data1).arg(data2)
-            .arg(status,2,16,QLatin1Char('0')).arg(data1,2,16,QLatin1Char('0')).arg(data2,2,16,QLatin1Char('0')).toUpper());
-    });
+    connect(&midi, &MidiManager::midiMessage, this, &MainWindow::handleMidiMessage);
+    QSettings settings("ARECSON", "DJ STUDIO");
+    const QStringList actionKeys = {"PLAY_A","CUE_A","PLAY_B","CUE_B","CROSSFADER"};
+    for (const QString &key : actionKeys) midiMap.insert(key, settings.value("midi/" + key).toString());
     refreshMidiDevices();
     updateMix();
     statusBar()->showMessage("Native audio engine ready. MIDI event capture is available when RtMidi is installed.");
@@ -180,6 +194,37 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     return box;
 }
 
+void MainWindow::beginMidiLearn(const QString &action, const QString &label)
+{
+    learningAction = action;
+    midiActivity->setText(label + ": press or move the desired control on your Numark Party Mix Live now.");
+}
+void MainWindow::handleMidiMessage(int status, int data1, int data2)
+{
+    const QString eventKey = QString("%1:%2").arg(status & 0xF0).arg(data1);
+    if (!learningAction.isEmpty()) {
+        midiMap.insert(learningAction, eventKey);
+        QSettings settings("ARECSON", "DJ STUDIO");
+        settings.setValue("midi/" + learningAction, eventKey);
+        midiActivity->setText("Learned " + learningAction + " = MIDI " + eventKey + ". Saved.");
+        learningAction.clear();
+    } else {
+        for (auto it = midiMap.cbegin(); it != midiMap.cend(); ++it) {
+            if (it.value() == eventKey) activateMidiAction(it.key(), data2);
+        }
+        midiActivity->setText(QString("MIDI %1   DATA 1 %2   VALUE %3")
+            .arg(status,2,16,QLatin1Char('0')).arg(data1).arg(data2).toUpper());
+    }
+}
+void MainWindow::activateMidiAction(const QString &action, int value)
+{
+    const bool pressed = value > 0;
+    if (action == "PLAY_A" && pressed) leftDeck.play();
+    else if (action == "CUE_A" && pressed) leftDeck.returnToCue();
+    else if (action == "PLAY_B" && pressed) rightDeck.play();
+    else if (action == "CUE_B" && pressed) rightDeck.returnToCue();
+    else if (action == "CROSSFADER") crossfader->setValue(qBound(0, value * 100 / 127, 100));
+}
 void MainWindow::refreshDeck(Deck *deck, QSlider *seek, QLabel *label, qint64 position)
 {
     if (!seek->isSliderDown()) seek->setValue(int(position));
