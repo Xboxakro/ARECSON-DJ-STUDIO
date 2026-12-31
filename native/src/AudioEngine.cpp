@@ -4,6 +4,8 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <fstream>
+#include <limits>
 
 AudioEngine::AudioEngine()
 {
@@ -24,13 +26,17 @@ AudioEngine::AudioEngine()
     }
     streams_[0].worker = std::thread(&AudioEngine::workerLoop, this, 0);
     streams_[1].worker = std::thread(&AudioEngine::workerLoop, this, 1);
+    recordingWorker_ = std::thread(&AudioEngine::recordingLoop, this);
 }
 
 AudioEngine::~AudioEngine()
 {
     shuttingDown_.store(true, std::memory_order_release);
     for (auto& stream : streams_) stream.wake.notify_all();
+    recordingStopRequested_.store(true, std::memory_order_release);
+    recordingWake_.notify_all();
     for (auto& stream : streams_) if (stream.worker.joinable()) stream.worker.join();
+    if (recordingWorker_.joinable()) recordingWorker_.join();
     if (deviceReady_) {
         ma_device_uninit(&device_);
         deviceReady_ = false;
@@ -38,6 +44,122 @@ AudioEngine::~AudioEngine()
     if (contextReady_) {
         ma_context_uninit(&context_);
         contextReady_ = false;
+    }
+}
+
+
+bool AudioEngine::startRecording(const std::string& path)
+{
+    if (path.empty() || recordingActive_.load(std::memory_order_acquire) ||
+        recordingRequested_.load(std::memory_order_acquire)) return false;
+    {
+        std::lock_guard<std::mutex> lock(recordingMutex_);
+        recordingPath_ = path;
+        recordingRead_.store(0, std::memory_order_relaxed);
+        recordingWrite_.store(0, std::memory_order_relaxed);
+        recordingDroppedFrames_.store(0, std::memory_order_relaxed);
+        recordingStopRequested_.store(false, std::memory_order_release);
+        recordingRequested_.store(true, std::memory_order_release);
+    }
+    recordingWake_.notify_one();
+    return true;
+}
+
+void AudioEngine::stopRecording() noexcept
+{
+    if (recordingActive_.load(std::memory_order_acquire) ||
+        recordingRequested_.load(std::memory_order_acquire)) {
+        recordingStopRequested_.store(true, std::memory_order_release);
+        recordingWake_.notify_one();
+    }
+}
+
+bool AudioEngine::isRecording() const noexcept
+{
+    return recordingActive_.load(std::memory_order_acquire);
+}
+
+static void writeLe16(std::ofstream& f, std::uint16_t v)
+{
+    const char b[2] = {static_cast<char>(v & 0xff), static_cast<char>((v >> 8) & 0xff)};
+    f.write(b, 2);
+}
+static void writeLe32(std::ofstream& f, std::uint32_t v)
+{
+    const char b[4] = {static_cast<char>(v & 0xff), static_cast<char>((v >> 8) & 0xff),
+                       static_cast<char>((v >> 16) & 0xff), static_cast<char>((v >> 24) & 0xff)};
+    f.write(b, 4);
+}
+
+void AudioEngine::writeRecordingHeader(std::ofstream& file, std::uint32_t dataBytes)
+{
+    file.seekp(0);
+    file.write("RIFF", 4); writeLe32(file, 36u + dataBytes);
+    file.write("WAVEfmt ", 8); writeLe32(file, 16);
+    writeLe16(file, 1); writeLe16(file, 2);
+    writeLe32(file, 48000); writeLe32(file, 48000u * 2u * 2u);
+    writeLe16(file, 4); writeLe16(file, 16);
+    file.write("data", 4); writeLe32(file, dataBytes);
+}
+
+void AudioEngine::recordingLoop()
+{
+    std::ofstream file;
+    std::string activePath;
+    std::array<float, 4096 * 2> samples{};
+    std::uint32_t dataBytes = 0;
+    bool fileOpen = false;
+    for (;;) {
+        if (recordingRequested_.exchange(false, std::memory_order_acq_rel)) {
+            {
+                std::lock_guard<std::mutex> lock(recordingMutex_);
+                activePath = recordingPath_;
+            }
+            file.open(activePath, std::ios::binary | std::ios::out | std::ios::trunc);
+            dataBytes = 0;
+            if (file) {
+                writeRecordingHeader(file, 0);
+                fileOpen = static_cast<bool>(file);
+                recordingActive_.store(fileOpen, std::memory_order_release);
+            }
+        }
+
+        const auto read = recordingRead_.load(std::memory_order_relaxed);
+        const auto write = recordingWrite_.load(std::memory_order_acquire);
+        const auto available = static_cast<std::size_t>(write - read);
+        if (fileOpen && available > 0) {
+            const auto count = std::min<std::size_t>(available, samples.size() / 2);
+            for (std::size_t i = 0; i < count * 2; ++i)
+                samples[i] = recordingRing_[static_cast<std::size_t>((read * 2 + i) % (RecordingRingFrames * 2))];
+            for (std::size_t i = 0; i < count * 2; ++i) {
+                const float v = std::clamp(samples[i], -1.0f, 1.0f);
+                const auto pcm = static_cast<std::int16_t>(v < 0.0f ? v * 32768.0f : v * 32767.0f);
+                writeLe16(file, static_cast<std::uint16_t>(pcm));
+            }
+            dataBytes += static_cast<std::uint32_t>(count * 4);
+            recordingRead_.store(read + count, std::memory_order_release);
+            continue;
+        }
+
+        const bool stop = recordingStopRequested_.load(std::memory_order_acquire);
+        const bool empty = recordingRead_.load(std::memory_order_relaxed) ==
+                           recordingWrite_.load(std::memory_order_acquire);
+        if (stop && empty) {
+            recordingActive_.store(false, std::memory_order_release);
+            if (fileOpen) {
+                writeRecordingHeader(file, dataBytes);
+                file.flush();
+                file.close();
+                fileOpen = false;
+            }
+            recordingStopRequested_.store(false, std::memory_order_release);
+            activePath.clear();
+        }
+        if (shuttingDown_.load(std::memory_order_acquire) &&
+            !recordingRequested_.load(std::memory_order_acquire) &&
+            !recordingActive_.load(std::memory_order_acquire)) break;
+        std::unique_lock<std::mutex> lock(recordingMutex_);
+        recordingWake_.wait_for(lock, std::chrono::milliseconds(20));
     }
 }
 
@@ -367,6 +489,21 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
         frequencyBands_[0][7].store(goertzelMagnitude(a.data(), count, 7040.0f), std::memory_order_relaxed);
         frequencyBands_[1][7].store(goertzelMagnitude(b.data(), count, 7040.0f), std::memory_order_relaxed);
         mixer_.process(a.data(), b.data(), mixed.data(), count, fourChannel ? cue.data() : nullptr, cueA, cueB);
+        if (recordingActive_.load(std::memory_order_relaxed)) {
+            const auto write = recordingWrite_.load(std::memory_order_relaxed);
+            const auto read = recordingRead_.load(std::memory_order_acquire);
+            const auto freeFrames = RecordingRingFrames - static_cast<std::size_t>(write - read);
+            const auto copyFrames = std::min(count, freeFrames);
+            for (std::size_t frame = 0; frame < copyFrames; ++frame) {
+                const auto slot = static_cast<std::size_t>((write + frame) % RecordingRingFrames) * 2;
+                recordingRing_[slot] = mixed[frame * 2];
+                recordingRing_[slot + 1] = mixed[frame * 2 + 1];
+            }
+            recordingWrite_.store(write + copyFrames, std::memory_order_release);
+            if (copyFrames < count)
+                recordingDroppedFrames_.fetch_add(count - copyFrames, std::memory_order_relaxed);
+            recordingWake_.notify_one();
+        }
         if (fourChannel) {
             for (std::size_t frame = 0; frame < count; ++frame) {
                 const auto dst = (done + frame) * 4;
