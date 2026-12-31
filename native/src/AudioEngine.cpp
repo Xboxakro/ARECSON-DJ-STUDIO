@@ -186,6 +186,17 @@ void AudioEngine::setDeckPitch(int deck, float percent)
     const float bounded = std::clamp(percent, -8.0f, 8.0f);
     streams_[static_cast<std::size_t>(deck)].pitchRatio.store(1.0f + bounded / 100.0f, std::memory_order_relaxed);
 }
+void AudioEngine::setJogTouch(int deck, bool touched)
+{
+    if (deck < 0 || deck > 1) return;
+    streams_[static_cast<std::size_t>(deck)].jogTouched.store(touched, std::memory_order_release);
+}
+void AudioEngine::setJogRate(int deck, float rate)
+{
+    if (deck < 0 || deck > 1) return;
+    streams_[static_cast<std::size_t>(deck)].jogRate.store(
+        std::clamp(rate, -8.0f, 8.0f), std::memory_order_relaxed);
+}
 void AudioEngine::setMasterGain(float gain) { mixer_.setMasterGain(gain); }
 void AudioEngine::setDeckCueMonitor(int deck, bool enabled)
 {
@@ -205,26 +216,50 @@ std::size_t AudioEngine::readFrames(Stream& s, float* destination, std::size_t f
         std::fill_n(destination, frames * 2, 0.0f);
         return 0;
     }
+
     auto read = s.readFrame.load(std::memory_order_relaxed);
     const auto write = s.writeFrame.load(std::memory_order_acquire);
-    const auto available = static_cast<std::size_t>(write - read);
-    const double ratio = static_cast<double>(s.pitchRatio.load(std::memory_order_relaxed));
+    if (write <= read) {
+        std::fill_n(destination, frames * 2, 0.0f);
+        return 0;
+    }
+
+    // Keep a short history in the ring so a touched platter can move the
+    // playback cursor in either direction without decoder seeks or locks.
+    const auto oldest = write > RingFrames ? write - RingFrames : 0;
+    double cursor = static_cast<double>(read) + s.readPhase.load(std::memory_order_relaxed);
+    cursor = std::clamp(cursor, static_cast<double>(oldest),
+                        static_cast<double>(write > 1 ? write - 1 : 0));
+
+    const bool scratching = s.jogTouched.load(std::memory_order_acquire);
+    const double ratio = scratching
+        ? static_cast<double>(s.jogRate.load(std::memory_order_relaxed))
+        : static_cast<double>(s.pitchRatio.load(std::memory_order_relaxed));
+
     std::size_t produced = 0;
-    double phase = s.readPhase.load(std::memory_order_relaxed);
     while (produced < frames) {
-        const auto index = static_cast<std::size_t>(phase);
-        if (index + 1 >= available) break;
-        const float fraction = static_cast<float>(phase - static_cast<double>(index));
-        const auto slot0 = static_cast<std::size_t>((read + index) % RingFrames) * 2;
-        const auto slot1 = static_cast<std::size_t>((read + index + 1) % RingFrames) * 2;
+        const auto index = static_cast<std::uint64_t>(std::floor(cursor));
+        if (index < oldest || index + 1 >= write) break;
+        const float fraction = static_cast<float>(cursor - static_cast<double>(index));
+        const auto slot0 = static_cast<std::size_t>(index % RingFrames) * 2;
+        const auto slot1 = static_cast<std::size_t>((index + 1) % RingFrames) * 2;
         destination[produced * 2] = s.ring[slot0] + (s.ring[slot1] - s.ring[slot0]) * fraction;
-        destination[produced * 2 + 1] = s.ring[slot0 + 1] + (s.ring[slot1 + 1] - s.ring[slot0 + 1]) * fraction;
-        phase += ratio;
+        destination[produced * 2 + 1] = s.ring[slot0 + 1] +
+            (s.ring[slot1 + 1] - s.ring[slot0 + 1]) * fraction;
+
+        if (ratio != 0.0) {
+            cursor += ratio;
+            cursor = std::clamp(cursor, static_cast<double>(oldest),
+                                static_cast<double>(write > 1 ? write - 1 : 0));
+        }
         ++produced;
     }
-    const auto consumed = static_cast<std::uint64_t>(phase);
-    s.readPhase.store(phase - static_cast<double>(consumed), std::memory_order_relaxed);
-    s.readFrame.store(read + consumed, std::memory_order_release);
+
+    const auto whole = static_cast<std::uint64_t>(std::floor(cursor));
+    s.readPhase.store(cursor - static_cast<double>(whole), std::memory_order_relaxed);
+    s.readFrame.store(whole, std::memory_order_release);
+    if (produced < frames)
+        std::fill(destination + produced * 2, destination + frames * 2, 0.0f);
     return produced;
 }
 
