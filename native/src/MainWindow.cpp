@@ -517,16 +517,36 @@ void MainWindow::beginMidiLearn(const QString &action, const QString &label)
 }
 void MainWindow::handleMidiMessage(int status, int data1, int data2)
 {
-    const QString eventKey = QString("%1:%2").arg(status).arg(data1);
+    // Normalize Note Off and Note On with velocity 0 to the same key as
+    // Note On. This gives momentary controls (notably capacitive jog touch)
+    // a reliable press/release pair across MIDI devices.
+    const int messageType = status & 0xF0;
+    const int channel = status & 0x0F;
+    const bool noteOn = messageType == 0x90 && data2 > 0;
+    const bool noteOff = messageType == 0x80 ||
+                         (messageType == 0x90 && data2 == 0);
+    const int normalizedStatus = (messageType == 0x80 || messageType == 0x90)
+        ? (0x90 | channel) : status;
+    const QString eventKey = QString("%1:%2").arg(normalizedStatus).arg(data1);
+
     if (!learningAction.isEmpty()) {
+        // Do not accidentally learn the release half of a button press.
+        // Continuous controllers (CC) can legitimately send a value of zero.
+        const bool learnable = (messageType == 0xB0) || noteOn ||
+                               (messageType != 0x80 && messageType != 0x90 && data2 > 0);
+        if (!learnable) return;
         midiMap.insert(learningAction, eventKey);
         QSettings settings("ARECSON", "DJ STUDIO");
         settings.setValue("midi/" + learningAction, eventKey);
         midiActivity->setText("Learned " + learningAction + " = MIDI " + eventKey + " (including channel). Saved.");
         learningAction.clear();
     } else {
-        for (auto it = midiMap.cbegin(); it != midiMap.cend(); ++it) {
-            if (it.value() == eventKey) activateMidiAction(it.key(), data2);
+        // Note Off is delivered as value zero so touch/release actions work.
+        // Ignore zero-velocity events for all other message types.
+        if (noteOff || noteOn || messageType == 0xB0) {
+            for (auto it = midiMap.cbegin(); it != midiMap.cend(); ++it) {
+                if (it.value() == eventKey) activateMidiAction(it.key(), noteOff ? 0 : data2);
+            }
         }
         midiActivity->setText(QString("MIDI %1   DATA 1 %2   VALUE %3")
             .arg(status,2,16,QLatin1Char('0')).arg(data1).arg(data2).toUpper());
