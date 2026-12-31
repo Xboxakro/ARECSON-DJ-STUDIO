@@ -1427,13 +1427,21 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto *cueSet = new QPushButton("FIJAR CUE");
     cueSet->setIcon(style()->standardIcon(QStyle::SP_DialogSaveButton));
     cueSet->setIconSize(QSize(15,15));
-    for (auto *control : {play, pause, cue, returnCue, stop, cueSet}) {
+    // The physical Party Mix transport is a compact vertical bank on the
+    // outside edge of each deck. Extra software transport commands stay below.
+    auto *physicalTransport = new QVBoxLayout;
+    physicalTransport->setSpacing(7);
+    for (auto *control : {play, cue, stop}) {
+        control->setMinimumSize(66, 48);
+        control->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        physicalTransport->addWidget(control);
+    }
+    for (auto *control : {pause, returnCue, cueSet}) {
         control->setMinimumWidth(0);
-        control->setMinimumHeight(30);
+        control->setMinimumHeight(26);
         control->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         transportRow->addWidget(control, 1);
     }
-    v->addLayout(transportRow);
     jog->setTouchCallback([deck](bool touched) {
         if (!touched) deck->setJogRate(0.0f);
         deck->setJogTouch(touched);
@@ -1463,27 +1471,31 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     v->addWidget(*seek);
     *timeLabel = new QLabel("00:00 / 00:00");
     v->addWidget(*timeLabel);
+    v->addLayout(transportRow);
     connect(*seek,&QSlider::sliderMoved,deck,&Deck::seek);
 
-    auto *pitchRow = new QHBoxLayout;
-    pitchRow->setSpacing(8);
+    // Pitch is drawn vertically, matching the long outer-edge pitch fader.
+    auto *pitchRow = new QVBoxLayout;
+    pitchRow->setSpacing(5);
     auto *pitchCaption = new QLabel("PITCH");
+    pitchCaption->setAlignment(Qt::AlignHCenter);
     pitchCaption->setStyleSheet("color:#c3b9ff;font-size:10px;font-weight:900;letter-spacing:1px");
     pitchRow->addWidget(pitchCaption);
-    QSlider *pitch = new QSlider(Qt::Horizontal);
+    QSlider *pitch = new QSlider(Qt::Vertical);
     pitch->setObjectName("pitchFader");
     pitch->setRange(-8, 8);
     pitch->setValue(0);
     pitch->setTickPosition(QSlider::TicksBelow);
     pitch->setTickInterval(2);
     pitch->setToolTip("Ajuste de velocidad de reproducción: −8 % a +8 %");
-    pitchRow->addWidget(pitch, 1);
+    pitch->setMinimumHeight(150);
+    pitch->setTickPosition(QSlider::TicksBothSides);
+    pitchRow->addWidget(pitch, 1, Qt::AlignHCenter);
     auto *pitchValue = new QLabel("0 %");
     pitchValue->setMinimumWidth(42);
-    pitchValue->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    pitchValue->setAlignment(Qt::AlignHCenter);
     pitchValue->setStyleSheet("color:#ffb18f;font-size:10px;font-weight:900");
     pitchRow->addWidget(pitchValue);
-    v->addLayout(pitchRow);
     if (deck == &leftDeck) leftPitch = pitch; else rightPitch = pitch;
     connect(pitch, &QSlider::valueChanged, deck, [deck](int value){ deck->setPitch(value); });
     connect(pitch, &QSlider::valueChanged, pitchValue, [pitchValue](int value) {
@@ -1510,7 +1522,6 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         });
         padModeRow->addWidget(modeButton);
     }
-    v->addLayout(padModeRow);
     auto *pads = new QGridLayout;
     // Numark Party Mix Live: four square performance pads in a 2 × 2 bank.
     pads->setSpacing(7);
@@ -1592,7 +1603,6 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         for (auto *pad : padButtons) pad->setChecked(false);
         if (*refreshPadLabels) (*refreshPadLabels)();
     });
-    v->addLayout(pads);
     auto *loopRow = new QHBoxLayout;
     const QList<QPair<QString, double>> loopSizes = {
         {"1/2", 0.5}, {"1", 1.0}, {"2", 2.0}, {"4", 4.0}, {"8", 8.0}
@@ -1612,7 +1622,26 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             }
         });
     }
-    v->addLayout(loopRow);
+    // Arrange the performance controls as a physical control surface:
+    // Deck A has transport on the left and pitch on the inner/right edge;
+    // Deck B mirrors that arrangement so pitch sits on the inner/left edge.
+    auto *performanceRow = new QHBoxLayout;
+    performanceRow->setSpacing(8);
+    auto *padBank = new QVBoxLayout;
+    padBank->setSpacing(5);
+    padBank->addLayout(padModeRow);
+    padBank->addLayout(pads, 1);
+    padBank->addLayout(loopRow);
+    if (deck == &leftDeck) {
+        performanceRow->addLayout(physicalTransport);
+        performanceRow->addLayout(padBank, 1);
+        performanceRow->addLayout(pitchRow);
+    } else {
+        performanceRow->addLayout(pitchRow);
+        performanceRow->addLayout(padBank, 1);
+        performanceRow->addLayout(physicalTransport);
+    }
+    v->addLayout(performanceRow, 1);
     return box;
 }
 
