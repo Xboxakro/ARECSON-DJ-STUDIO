@@ -300,7 +300,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto *eqBox = new QGroupBox("CHANNEL EQ  /  FILTER — ROTARY CONTROLS");
     auto *eqLayout = new QHBoxLayout(eqBox);
     eqLayout->setSpacing(12);
-    auto makeEqDial = [eqBox](const QString &name, const QString &description) {
+    auto makeEqDial = [eqBox, eqLayout](const QString &name, const QString &description) {
         auto *column = new QVBoxLayout;
         auto *label = new QLabel(name);
         label->setAlignment(Qt::AlignHCenter);
