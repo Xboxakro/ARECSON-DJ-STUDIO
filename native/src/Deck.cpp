@@ -35,6 +35,8 @@ void Deck::pause()
 void Deck::stop()
 {
     if (engine_) engine_->stop(index_);
+    playing_ = false;
+    jogWasPlaying_ = false;
     emit playbackChanged(false);
 }
 void Deck::seek(qint64 positionMs)
