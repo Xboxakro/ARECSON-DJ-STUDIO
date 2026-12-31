@@ -1671,7 +1671,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
                 deck->triggerHotCue(i);
                 pad->setText(QString::number(i+1));
                 pad->setChecked(true); // Lit when this hot cue has been stored.
-            } else if (*currentPadMode == "BUCLE AUTOMÁTICO") {
+            } else if (*currentPadMode == "BUCLE AUTO") {
                 static const double sizes[] = {1.0, 2.0, 4.0, 8.0};
                 deck->toggleBeatLoop(sizes[i]);
                 for (auto *otherPad : padButtons) otherPad->setChecked(false);
@@ -1700,7 +1700,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             if (*currentPadMode == "HOT CUE") {
                 label = QString::number(i + 1);
                 tip = QString("Guardar o disparar el punto HOT CUE %1").arg(i + 1);
-            } else if (*currentPadMode == "BUCLE AUTOMÁTICO") {
+            } else if (*currentPadMode == "BUCLE AUTO") {
                 const int beats = 1 << i;
                 label = QString::number(beats);
                 tip = QString("Activar o cambiar el bucle de %1 beat%2").arg(beats).arg(beats == 1 ? "" : "s");
