@@ -64,5 +64,6 @@ private:
     bool deviceReady_ = false;
     std::array<Stream, 2> streams_;
     AudioMixerCore mixer_{48000.0};
+    AudioMixerCore::DeckControls deckControls_[2];
     std::atomic<bool> shuttingDown_{false};
 };
