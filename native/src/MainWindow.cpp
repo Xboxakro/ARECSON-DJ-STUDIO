@@ -747,10 +747,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         };
 
         auto *level = makeKnob("LEVEL", "LEVEL");
-        // The Party Mix Live labels its two-band channel EQ TREBLE / BASS.
-        // Keep the virtual hardware faithful: the engine's MID band stays neutral.
+        // The physical Party Mix Live has a two-band EQ followed by a FILTER
+        // control on each channel. Keep the MID band neutral in the audio core.
         auto *high = makeKnob("TREBLE", "HIGH");
         auto *low = makeKnob("BASS", "LOW");
+        auto *filter = makeKnob("FILTER", "FILTER");
         stripLayout->addLayout(eqRow);
         connect(level, &QDial::valueChanged, this, [this, deck](int v) {
             if (deck == &leftDeck) leftTrim = static_cast<float>(v) / 5.0f;
@@ -763,6 +764,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         };
         connect(low, &QDial::valueChanged, this, [applyEq](int) { applyEq(); });
         connect(high, &QDial::valueChanged, this, [applyEq](int) { applyEq(); });
+        connect(filter, &QDial::valueChanged, deck, [deck](int v) {
+            // Centre (5) is neutral; left and right sweep the real low-pass/high-pass filter.
+            deck->setFilter(static_cast<float>(v - 5) / 5.0f);
+        });
 
         auto *faderLabel = new QLabel("CHANNEL");
         faderLabel->setAlignment(Qt::AlignHCenter);
