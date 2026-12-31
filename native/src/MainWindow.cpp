@@ -150,6 +150,25 @@ protected:
         p.setPen(QPen(QColor("#b9c0c6"), 1.5));
         p.setBrush(Qt::NoBrush);
         p.drawEllipse(c, r*0.285, r*0.285);
+
+        // Fine radial graduations around the centre badge, as on the
+        // Party Mix Live's printed silver Numark medallion surround.
+        p.save();
+        for (int tick = 0; tick < 72; ++tick) {
+            const qreal angle = tick * 5.0 * 3.14159265359 / 180.0;
+            const bool major = (tick % 3) == 0;
+            const qreal inner = r * (major ? 0.252 : 0.263);
+            const qreal outer = r * 0.279;
+            const QPointF a(c.x() + std::cos(angle) * inner,
+                            c.y() + std::sin(angle) * inner);
+            const QPointF b(c.x() + std::cos(angle) * outer,
+                            c.y() + std::sin(angle) * outer);
+            p.setPen(QPen(major ? QColor("#e0e4e7") : QColor("#8b949c"),
+                          major ? 1.15 : 0.7, Qt::SolidLine, Qt::FlatCap));
+            p.drawLine(a, b);
+        }
+        p.restore();
+
         p.setPen(QPen(QColor("#6e7780"), 1.0));
         p.setBrush(QColor("#11161c"));
         p.drawEllipse(c, r*0.245, r*0.245);
