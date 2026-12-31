@@ -3,7 +3,8 @@
 #include <QHBoxLayout>
 #include <QGridLayout>
 #include <QVBoxLayout>
-#include <QGroupBox>\n#include <QCheckBox>
+#include <QGroupBox>
+#include <QCheckBox>
 #include <QStatusBar>
 #include <QFileInfo>
 #include <climits>
@@ -258,7 +259,10 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     v->addLayout(pitchRow);
     if (deck == &leftDeck) leftPitch = pitch; else rightPitch = pitch;
     connect(pitch, &QSlider::valueChanged, deck, [deck](int value){ deck->setPitch(value); });
-    auto *cueMonitor = new QCheckBox("CUE TO HEADPHONES");\n    v->addWidget(cueMonitor);\n    connect(cueMonitor, &QCheckBox::toggled, deck, [deck](bool enabled){ deck->setCueMonitor(enabled); });\n    auto *pads = new QHBoxLayout;
+    auto *cueMonitor = new QCheckBox("CUE TO HEADPHONES");
+    v->addWidget(cueMonitor);
+    connect(cueMonitor, &QCheckBox::toggled, deck, [deck](bool enabled){ deck->setCueMonitor(enabled); });
+    auto *pads = new QHBoxLayout;
     for (int i=0; i<4; ++i) { auto *pad = new QPushButton(QString("HOT CUE %1").arg(i+1)); pads->addWidget(pad); connect(pad,&QPushButton::clicked,this,[deck,i]{ deck->setHotCue(i); }); }
     v->addLayout(pads);
     return box;
