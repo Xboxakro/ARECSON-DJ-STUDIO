@@ -1567,7 +1567,12 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
 
     connect(quickLoad, &QPushButton::clicked, this, [this,deck,waveform]() { loadTrackIntoDeck(deck, waveform); });
     connect(deck, &Deck::trackLoaded, *trackLabel, &QLabel::setText);
-    connect(play,&QPushButton::clicked,deck,&Deck::play);
+    // The physical green key is PLAY/PAUSE on the Party Mix Live.
+    // Its checked state follows the real deck playback state below.
+    connect(play, &QPushButton::clicked, deck, [deck](bool checked) {
+        if (checked) deck->play();
+        else deck->pause();
+    });
     connect(pause,&QPushButton::clicked,deck,&Deck::pause);
     connect(cue,&QPushButton::toggled,deck,[deck](bool enabled){ deck->setCueMonitor(enabled); });
     connect(returnCue,&QPushButton::clicked,deck,&Deck::returnToCue);
