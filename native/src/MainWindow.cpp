@@ -796,11 +796,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         {"HOTCUE_B1", "Aprender PAD B 1"}, {"HOTCUE_B2", "Aprender PAD B 2"},
         {"HOTCUE_B3", "Aprender PAD B 3"}, {"HOTCUE_B4", "Aprender PAD B 4"},
         {"LEVEL_A", "Aprender NIVEL A"}, {"LEVEL_B", "Aprender NIVEL B"},
-        {"LOW_A", "Aprender GRAVES A"},
-        {"MID_A", "Aprender MEDIOS A"}, {"HIGH_A", "Aprender AGUDOS A"}, {"FILTER_A", "Aprender FILTRO A"},
-        {"LOW_B", "Aprender GRAVES B"},
-        {"MID_B", "Aprender MEDIOS B"}, {"HIGH_B", "Aprender AGUDOS B"}, {"FILTER_B", "Aprender FILTRO B"},
-        {"MASTER", "Aprender MASTER"}
+        {"LOW_A", "Aprender GRAVES A"}, {"HIGH_A", "Aprender AGUDOS A"}, {"FILTER_A", "Aprender FILTRO A"},
+        {"LOW_B", "Aprender GRAVES B"}, {"HIGH_B", "Aprender AGUDOS B"}, {"FILTER_B", "Aprender FILTRO B"},
+        {"MASTER", "Aprender MASTER"},
+        {"CUE_MIX", "Aprender MEZCLA CUE"}, {"CUE_VOLUME", "Aprender VOLUMEN CUE"}
     };
     for (int i = 0; i < learnItems.size(); ++i) {
         const auto item = learnItems.at(i);
@@ -1644,6 +1643,8 @@ void MainWindow::activateMidiAction(const QString &action, int value)
     }
     else if (action == "CROSSFADER") crossfader->setValue(qBound(0, value * 100 / 127, 100));
     else if (action == "MASTER") masterVolume->setValue(qBound(0, value * 100 / 127, 100));
+    else if (action == "CUE_MIX") cueMix->setValue(qBound(0, value * 100 / 127, 100));
+    else if (action == "CUE_VOLUME") cueVolume->setValue(qBound(0, value * 100 / 127, 100));
     else if (action == "VOLUME_A") leftVolume->setValue(value * 100 / 127);
     else if (action == "VOLUME_B") rightVolume->setValue(value * 100 / 127);
     else if (action == "PITCH_A") leftPitch->setValue(qBound(-8, (value-64)*8/63, 8));
