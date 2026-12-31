@@ -1,39 +1,26 @@
 # ARECSON DJ STUDIO
 
-**Arecson DJ Virtual Studio** — primera versión funcional para Linux y navegadores modernos.
+**Arecson DJ Virtual Studio** — versión 0.2 para Linux Mint y navegadores modernos.
 
-## Estado de esta versión
+## Funciones implementadas
+- Dos decks de audio independientes con carga de archivos locales.
+- Play/pausa, Cue y memoria de punto Cue (Set Cue).
+- Búsqueda por posición, tiempo transcurrido y duración.
+- Loops de 4, 8 y 16 beats según el BPM introducido.
+- Volumen por deck, master y crossfader.
+- Pitch temporal de ±8% (cambia velocidad y tono).
+- Ecualizador de tres bandas y filtro low-pass/high-pass.
+- Detección MIDI Web MIDI con mapeo provisional editable en app.js.
+- Interfaz adaptable y sin dependencias externas.
 
-- Dos reproductores de audio independientes (Deck A / Deck B).
-- Carga de archivos locales de audio.
-- Play / pausa, Cue, reinicio y loops de 4, 8 y 16 beats aproximados.
-- Volumen por deck y crossfader.
-- Ganancia master y ajuste manual de BPM.
-- Detección MIDI del Numark Party Mix Live y asignación básica de controles.
-- Interfaz adaptable, sin dependencias externas.
+## Ejecutar
+Abre `index.html` en Chromium/Chrome. Para acceso MIDI, usa localhost o un contexto seguro y concede permiso MIDI. También puedes usar `./launch.sh`.
 
-> Esta versión reproduce audio por sí misma. La conexión bidireccional con VirtualDJ todavía no está implementada.
-
-## Ejecutar en Linux Mint
-
-1. Descarga el repositorio o abre `index.html` con Firefox o Chromium.
-2. Pulsa **LOAD TRACK** en cada deck y selecciona tus archivos.
-3. Para MIDI, usa Chromium, conecta la controladora y pulsa **CONNECT MIDI**.
-4. Concede el permiso MIDI cuando el navegador lo solicite.
-
-También puedes ejecutar `./launch.sh` desde una terminal.
-
-## MIDI
-
-La aplicación escucha mensajes MIDI Note On y Control Change. El mapeo inicial es provisional y se debe ajustar con los mensajes reales de la Party Mix Live. No sustituye todavía al mapeo nativo de VirtualDJ.
+## Importante
+Esta aplicación mezcla archivos de audio cargados por el usuario. No controla todavía VirtualDJ ni se ha validado el mapeo físico de la Numark Party Mix Live. El mapeo MIDI es genérico/provisional. BPM se introduce manualmente; no analiza ni sincroniza automáticamente las canciones.
 
 ## Próximas fases
-
-1. Afinar el mapeo real de la Party Mix Live.
-2. Añadir biblioteca, búsqueda, BPM/tiempo y forma de onda real.
-3. Implementar y probar integración con VirtualDJ mediante una interfaz soportada.
+1. Aprender y guardar el mapeo MIDI real de la Party Mix Live.
+2. Añadir biblioteca, análisis BPM, forma de onda y grabación del master.
+3. Implementar integración comprobable con VirtualDJ usando su interfaz documentada.
 4. Empaquetar como aplicación de escritorio para ARECSON NEXUS.
-
-## Licencia
-
-Proyecto personal ARECSON.
