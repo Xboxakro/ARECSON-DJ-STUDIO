@@ -1392,7 +1392,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     const QStringList modes = {"HOT CUE", "BUCLE AUTOMÁTICO", "BUCLE MANUAL"};
     auto *modeGroup = new QButtonGroup(box);
     modeGroup->setExclusive(true);
-    auto *currentPadMode = new QString("HOT CUE");
+    auto currentPadMode = std::make_shared<QString>("HOT CUE");
     // Updated after pad construction so the four physical-style pads always
     // show the action belonging to the selected performance mode.
     auto refreshPadLabels = std::make_shared<std::function<void()>>();
@@ -1425,6 +1425,10 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         const QString padAction = QString("HOTCUE_%1%2").arg(deck == &leftDeck ? "A" : "B").arg(i + 1);
         midiButtons.insert(padAction, pad);
         connect(pad,&QPushButton::clicked,this,[deck,i,pad,currentPadMode,padButtons]{
+            if (!deck->isLoaded()) {
+                pad->setChecked(false);
+                return;
+            }
             if (*currentPadMode == "HOT CUE") {
                 deck->triggerHotCue(i);
                 pad->setText(QString("HOT CUE %1").arg(i+1));
@@ -1600,8 +1604,6 @@ void MainWindow::activateMidiAction(const QString &action, int value)
     if (midiButtons.contains(action) && action != "CUE_A" && action != "CUE_B") {
         if (QPushButton *button = midiButtons.value(action)) {
             button->setDown(pressed);
-            if (pressed && (action.startsWith("HOTCUE_A") || action.startsWith("HOTCUE_B")))
-                button->setChecked(true);
         }
     }
     if (action == "PLAY_A" && pressed) leftDeck.play();
