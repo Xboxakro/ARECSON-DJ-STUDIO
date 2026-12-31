@@ -359,6 +359,11 @@ float AudioEngine::deckPeak(int deck) const noexcept
     return deck >= 0 && deck < 2 ? deckPeak_[static_cast<std::size_t>(deck)].load(std::memory_order_relaxed) : 0.0f;
 }
 
+float AudioEngine::masterPeak() const noexcept
+{
+    return masterPeak_.load(std::memory_order_relaxed);
+}
+
 float AudioEngine::frequencyLevel(int deck, int band) const noexcept
 {
     if (deck < 0 || deck > 1 || band < 0 || band >= 8) return 0.0f;
@@ -562,6 +567,10 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
         frequencyBands_[0][7].store(goertzelMagnitude(a.data(), count, 7040.0f), std::memory_order_relaxed);
         frequencyBands_[1][7].store(goertzelMagnitude(b.data(), count, 7040.0f), std::memory_order_relaxed);
         mixer_.process(a.data(), b.data(), mixed.data(), count, fourChannel ? cue.data() : nullptr, cueA, cueB);
+        float peakMaster = 0.0f;
+        for (std::size_t i = 0; i < count * 2; ++i)
+            peakMaster = std::max(peakMaster, std::abs(mixed[i]));
+        masterPeak_.store(peakMaster, std::memory_order_relaxed);
         // Pair the in-flight counter with the accepting flag so the writer can
         // close the WAV only after every callback that could publish audio has exited.
         recordingCallbacksInFlight_.fetch_add(1, std::memory_order_seq_cst);
