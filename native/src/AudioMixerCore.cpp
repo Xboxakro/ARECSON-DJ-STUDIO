@@ -99,25 +99,30 @@ AudioMixerCore::DeckControls AudioMixerCore::readControls(const AtomicControls &
     return c;
 }
 
-float AudioMixerCore::processDeckSample(float x, DeckDsp &d, const DeckControls &c) noexcept
+float AudioMixerCore::processDeckSample(float x, DeckDsp &d, std::size_t channel, const DeckControls &c) noexcept
 {
     if (!c.enabled) return 0.0f;
-    if (d.lastLowDb != c.lowDb) { makeLowShelf(d.low,sampleRate_,120.0,c.lowDb); d.lastLowDb=c.lowDb; }
-    if (d.lastMidDb != c.midDb) { makePeaking(d.mid,sampleRate_,1000.0,c.midDb,0.8); d.lastMidDb=c.midDb; }
-    if (d.lastHighDb != c.highDb) { makeHighShelf(d.high,sampleRate_,8000.0,c.highDb); d.lastHighDb=c.highDb; }
+    auto &low = d.low[channel];
+    auto &mid = d.mid[channel];
+    auto &high = d.high[channel];
+    auto &lowPass = d.lowPass[channel];
+    auto &highPass = d.highPass[channel];
+    if (d.lastLowDb != c.lowDb) { makeLowShelf(low,sampleRate_,120.0,c.lowDb); d.lastLowDb=c.lowDb; }
+    if (d.lastMidDb != c.midDb) { makePeaking(mid,sampleRate_,1000.0,c.midDb,0.8); d.lastMidDb=c.midDb; }
+    if (d.lastHighDb != c.highDb) { makeHighShelf(high,sampleRate_,8000.0,c.highDb); d.lastHighDb=c.highDb; }
     if (d.lastFilter != c.filter) {
         if (c.filter < -0.001f) {
             const double cutoff = 200.0 * std::pow(90.0, -static_cast<double>(c.filter));
-            makeLowPass(d.lowPass, sampleRate_, std::min(cutoff, sampleRate_ * 0.45), 0.707);
+            makeLowPass(lowPass, sampleRate_, std::min(cutoff, sampleRate_ * 0.45), 0.707);
         } else if (c.filter > 0.001f) {
             const double cutoff = 30.0 * std::pow(600.0, static_cast<double>(c.filter));
-            makeHighPass(d.highPass, sampleRate_, std::min(cutoff, sampleRate_ * 0.45), 0.707);
+            makeHighPass(highPass, sampleRate_, std::min(cutoff, sampleRate_ * 0.45), 0.707);
         }
         d.lastFilter=c.filter;
     }
-    x=d.low.run(x); x=d.mid.run(x); x=d.high.run(x);
-    if (c.filter < -0.001f) x=d.lowPass.run(x);
-    else if (c.filter > 0.001f) x=d.highPass.run(x);
+    x=low.run(x); x=mid.run(x); x=high.run(x);
+    if (c.filter < -0.001f) x=lowPass.run(x);
+    else if (c.filter > 0.001f) x=highPass.run(x);
     return x*c.gain;
 }
 
@@ -131,8 +136,8 @@ void AudioMixerCore::process(const float *a, const float *b, float *out, std::si
     const float gainA=std::cos(x*static_cast<float>(pi/2.0))*master;
     const float gainB=std::sin(x*static_cast<float>(pi/2.0))*master;
     for (std::size_t i=0; i<frames*2; ++i) {
-        const float sa=a ? processDeckSample(a[i],dsp_[0],ca) : 0.0f;
-        const float sb=b ? processDeckSample(b[i],dsp_[1],cb) : 0.0f;
+        const float sa=a ? processDeckSample(a[i],dsp_[0],i & 1U,ca) : 0.0f;
+        const float sb=b ? processDeckSample(b[i],dsp_[1],i & 1U,cb) : 0.0f;
         out[i]=clamp(sa*gainA+sb*gainB,-1.0f,1.0f);
     }
 }
