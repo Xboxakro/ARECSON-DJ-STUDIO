@@ -49,6 +49,7 @@ private:
     QComboBox *midiDevices = nullptr;
     QComboBox *midiOutputDevices = nullptr;
     QComboBox *audioOutputs = nullptr;
+    QStringList knownAudioOutputNames;
     WaveformWidget *leftWaveform = nullptr;
     WaveformWidget *rightWaveform = nullptr;
     QProgressBar *leftMeter = nullptr;
