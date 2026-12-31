@@ -201,14 +201,16 @@ void AudioEngine::recordingLoop()
                            recordingWrite_.load(std::memory_order_acquire);
         if (stop && empty) {
             recordingAccepting_.store(false, std::memory_order_release);
-            recordingActive_.store(false, std::memory_order_release);
             if (fileOpen) {
+                // Finalize the WAV header and flush/close before reporting that
+                // recording has stopped, so the UI never claims "saved" too early.
                 writeRecordingHeader(file, dataBytes);
                 file.flush();
                 if (!file) recordingFailed_.store(true, std::memory_order_release);
                 file.close();
                 fileOpen = false;
             }
+            recordingActive_.store(false, std::memory_order_release);
             recordingStopRequested_.store(false, std::memory_order_release);
             activePath.clear();
         }
