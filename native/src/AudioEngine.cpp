@@ -107,32 +107,22 @@ bool AudioEngine::loaded(int deck) const
 void AudioEngine::setDeckGain(int deck, float gain)
 {
     if (deck < 0 || deck > 1) return;
-    auto c = AudioMixerCore::DeckControls{};
-    c.gain = gain;
-    // Preserve the other EQ/filter values through the dedicated setters' cached state.
-    static std::mutex controlsMutex;
-    static AudioMixerCore::DeckControls controls[2];
-    std::lock_guard<std::mutex> lock(controlsMutex);
-    controls[deck].gain = gain;
-    mixer_.setDeckControls(deck, controls[deck]);
+    deckControls_[deck].gain = gain;
+    mixer_.setDeckControls(deck, deckControls_[deck]);
 }
 void AudioEngine::setDeckEq(int deck, float low, float mid, float high)
 {
     if (deck < 0 || deck > 1) return;
-    static std::mutex controlsMutex;
-    static AudioMixerCore::DeckControls controls[2];
-    std::lock_guard<std::mutex> lock(controlsMutex);
-    controls[deck].lowDb = low; controls[deck].midDb = mid; controls[deck].highDb = high;
-    mixer_.setDeckControls(deck, controls[deck]);
+    deckControls_[deck].lowDb = low;
+    deckControls_[deck].midDb = mid;
+    deckControls_[deck].highDb = high;
+    mixer_.setDeckControls(deck, deckControls_[deck]);
 }
 void AudioEngine::setDeckFilter(int deck, float filter)
 {
     if (deck < 0 || deck > 1) return;
-    static std::mutex controlsMutex;
-    static AudioMixerCore::DeckControls controls[2];
-    std::lock_guard<std::mutex> lock(controlsMutex);
-    controls[deck].filter = filter;
-    mixer_.setDeckControls(deck, controls[deck]);
+    deckControls_[deck].filter = filter;
+    mixer_.setDeckControls(deck, deckControls_[deck]);
 }
 void AudioEngine::setMasterGain(float gain) { mixer_.setMasterGain(gain); }
 void AudioEngine::setCrossfader(float value) { mixer_.setCrossfader(value); }
