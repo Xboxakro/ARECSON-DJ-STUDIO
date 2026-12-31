@@ -1153,13 +1153,14 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     }
     v->addLayout(padModeRow);
     auto *pads = new QGridLayout;
-    // Party Mix Live has four performance pads in one horizontal row per deck.
+    // Numark Party Mix Live: four square performance pads in a 2 × 2 bank.
     pads->setSpacing(7);
+    pads->setContentsMargins(2, 2, 2, 2);
     for (int i=0; i<4; ++i) {
         auto *pad = new QPushButton(QString("HOT CUE %1").arg(i+1));
-        pad->setMinimumSize(48,62);
+        pad->setMinimumSize(58,52);
         pad->setStyleSheet(QString("QPushButton{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 %1,stop:0.12 %2,stop:0.78 %3,stop:1 #111722);border:1px solid %4;border-top:2px solid %5;border-bottom:3px solid #0a0e16;border-radius:7px;color:#f5f2ff;font-size:9px;font-weight:800;padding:5px;} QPushButton:hover{border:2px solid #c9bdff;color:white;} QPushButton:pressed{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #ffbd9d,stop:1 #a83e29);border:2px solid #ffd2ba;border-bottom:1px solid #7d3326;padding-top:7px;padding-bottom:3px;color:white;}").arg(i%2==0 ? "#a99bff" : "#8fa8d8", i%2==0 ? "#66549b" : "#435b83", i%2==0 ? "#302648" : "#202d43", i%2==0 ? "#a99bff" : "#8fa8d8", i%2==0 ? "#d5ccff" : "#c3d3f0"));
-        pads->addWidget(pad, 0, i);
+        pads->addWidget(pad, i / 2, i % 2);
         const QString padAction = QString("HOTCUE_%1%2").arg(deck == &leftDeck ? "A" : "B").arg(i + 1);
         midiButtons.insert(padAction, pad);
         connect(pad,&QPushButton::clicked,this,[deck,i,pad,currentPadMode]{
