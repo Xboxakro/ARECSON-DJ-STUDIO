@@ -73,6 +73,15 @@ jobs:
           $exe = Join-Path $PWD "build/Release/arecson-dj.exe"
           if (!(Test-Path $exe)) { throw "Application executable not found: $exe" }
           windeployqt --release --no-translations $exe
+      - name: Smoke test Windows application startup
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD "build/Release/arecson-dj.exe"
+          $process = Start-Process -FilePath $exe -WorkingDirectory (Join-Path $PWD "build/Release") -WindowStyle Hidden -PassThru
+          Start-Sleep -Seconds 5
+          $process.Refresh()
+          if ($process.HasExited) { throw "ARECSON DJ STUDIO exited during startup (code $($process.ExitCode))." }
+          Stop-Process -Id $process.Id -Force
       - name: Package Windows application
         shell: pwsh
         run: |
