@@ -828,9 +828,25 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     connect(loopToggle, &QPushButton::clicked, this, [this, loopDeck] {
         (loopDeck->currentIndex() == 0 ? &leftDeck : &rightDeck)->toggleLoop();
     });
+    auto *manualLoopControls = new QHBoxLayout;
+    auto *loopIn = new QPushButton("MARCAR IN");
+    auto *loopOut = new QPushButton("MARCAR OUT");
+    loopIn->setToolTip("Fija el punto inicial del bucle manual en la posición actual.");
+    loopOut->setToolTip("Fija el punto final y activa el bucle manual.");
+    manualLoopControls->addWidget(loopIn);
+    manualLoopControls->addWidget(loopOut);
+    connect(loopIn, &QPushButton::clicked, this, [this, loopDeck] {
+        (loopDeck->currentIndex() == 0 ? &leftDeck : &rightDeck)->setLoopIn();
+        statusBar()->showMessage("Punto IN del bucle marcado.", 2500);
+    });
+    connect(loopOut, &QPushButton::clicked, this, [this, loopDeck] {
+        (loopDeck->currentIndex() == 0 ? &leftDeck : &rightDeck)->setLoopOut();
+        statusBar()->showMessage("Punto OUT del bucle manual aplicado si el punto IN era válido.", 3500);
+    });
     loopLayout->addWidget(loopHeading);
     loopLayout->addWidget(loopStatus);
     loopLayout->addLayout(loopControls);
+    loopLayout->addLayout(manualLoopControls);
     loopLayout->addStretch(1);
     multiView->addWidget(loopPage);
 
