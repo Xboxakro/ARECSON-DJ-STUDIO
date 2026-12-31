@@ -837,9 +837,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     midiPageLayout->addWidget(midiBox);
     midiPageLayout->addStretch(1);
     workspace->addTab(midiPage, "  AJUSTES MIDI Y AUDIO  ");
-    layout->addWidget(workspace, 1);
-
-    // Multifunction display occupies the former speaker/library zone.
+    // Multifunction display occupies the former speaker/library zone; it is placed above the deck surface below.
     auto makeInfoPage = [this](const QString &heading, QLabel **trackOut, QLabel **timeOut) {
         auto *page = new QWidget;
         auto *pageLayout = new QVBoxLayout(page);
@@ -936,7 +934,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     trackLibrary->setStyleSheet("QListWidget{background:#0b0e16;border:1px solid #343b52;border-radius:7px;color:#edf0fa;padding:4px;} QListWidget::item{padding:7px;border-bottom:1px solid #202638;} QListWidget::item:selected{background:#493d70;color:white;}");
     libraryLayout->addWidget(trackLibrary);
     multiView->addWidget(libraryPanel);
+    // The upper information/library display must sit above the physical-style decks.
     layout->addWidget(multiView, 0);
+    layout->addWidget(workspace, 1);
     setCentralWidget(root);
 
     auto persistLibrary = [trackLibrary] {
