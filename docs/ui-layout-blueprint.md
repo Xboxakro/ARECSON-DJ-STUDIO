@@ -96,3 +96,27 @@ Referencia obligatoria: diagrama Top Panel del manual oficial Numark Party Mix L
 - Los controles extra de software (por ejemplo, MID si se conserva como función adicional) deben quedar fuera de la réplica física y claramente identificados como función de pantalla, no como mando de la Numark.
 
 La referencia de aceptación es la imagen superior del manual oficial, no el wireframe anterior si ambos discrepan. El SVG maestro debe actualizarse para corregir cualquier diferencia y mostrar fielmente el panel inferior.
+
+## Iluminación y feedback bidireccional de la Party Mix Live
+
+La interfaz debe mostrar visualmente la misma acción que ocurre en la controladora física. El colorido de la Party Mix Live forma parte de la identidad visual: no reducir los controles a botones grises ni usar un único color para todos los estados.
+
+### Respuesta visual en pantalla
+- Cada control MIDI físico relevante tiene un control virtual equivalente. Al recibir su evento MIDI, el control virtual cambia inmediatamente a su estado pulsado/activo y vuelve al estado de reposo al recibir la liberación.
+- PLAY, PAUSE, CUE, SYNC, pads, selección de modo, loops y efectos muestran estados diferenciados: reposo, pulsado, activo/enclavado y no disponible.
+- Los pads usan una paleta viva inspirada en la controladora: rojo y rojo coral, naranja, violeta, azul y tonos claros de confirmación. El rojo debe tener presencia real en la interfaz, especialmente en estados de grabación/activación o pads asignados, sin convertir todos los estados en rojo.
+- La iluminación debe tener contraste y acabado de LED físico: núcleo luminoso, halo contenido y superficie/bisel visible. No mantener todos los botones iluminados permanentemente.
+- Los colores deben ser coherentes entre Deck A y Deck B, pero sus estados son independientes. El pad activo de A no ilumina el de B.
+
+### Respuesta hacia la controladora física
+- Al pulsar un control virtual, el programa intentará enviar el mensaje MIDI OUT correspondiente para actualizar el LED físico, si el modelo y su protocolo lo admiten.
+- El programa debe consultar/disponer de puerto de salida MIDI y usar el mapeo documentado del dispositivo; no asumir que todos los botones tienen LED direccionable.
+- No afirmar que un LED físico se ha encendido hasta recibir confirmación cuando el protocolo la proporcione. Si el dispositivo no admite MIDI OUT/LED feedback para un control, el software mantiene su propio estado visual y lo indica en el diagnóstico MIDI.
+- No enviar mensajes MIDI de salida a ciegas ni reutilizar números de nota/CC de entrada sin verificar el mapa de salida, para evitar acciones inesperadas.
+
+### Requisitos técnicos y de aceptación
+- Separar explícitamente MIDI IN (controladora → software) de MIDI OUT (software → controladora), con conexión, errores y actividad mostrados en PROGRAMA/AJUSTES.
+- Un único modelo de estado alimenta la interfaz y el motor; tanto ratón como MIDI actualizan ese mismo estado para evitar discrepancias.
+- Al conectar/desconectar la controladora, enumerar puertos de entrada y salida por separado y permitir seleccionar el puerto de salida si existe.
+- Probar físicamente cada botón y pad: pulsación, liberación, estado enclavado y cambio de modo. Verificar por separado si la controladora responde a órdenes de LED.
+- No simular feedback físico que el hardware no soporte. Los estados de pantalla sí deben reflejar siempre la entrada MIDI recibida.
