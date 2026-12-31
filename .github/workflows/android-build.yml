@@ -47,7 +47,7 @@ jobs:
           version: "6.8.3"
           target: android
           arch: android_arm64_v8a
-          modules: qtmultimedia
+          modules: qtmultimedia;qtnetwork
           cache: true
 
       - name: Configure Android application
