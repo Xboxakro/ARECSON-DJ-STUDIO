@@ -23,6 +23,7 @@
 #include <QKeySequence>
 #include "WaveformWidget.h"
 #include <utility>
+#include <functional>
 
 static QString timeText(qint64 ms)
 {
