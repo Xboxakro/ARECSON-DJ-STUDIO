@@ -29,4 +29,8 @@ if(TARGET PkgConfig::RTMIDI)
   target_compile_definitions(arecson-dj PRIVATE ARECSON_HAS_RTMIDI=1)
 endif()
 
+if(WIN32)
+  target_link_libraries(arecson-dj PRIVATE winmm)
+endif()
+
 install(TARGETS arecson-dj RUNTIME DESTINATION bin)
