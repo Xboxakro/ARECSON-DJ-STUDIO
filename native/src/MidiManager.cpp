@@ -117,8 +117,11 @@ bool MidiManager::openInput(int index)
         }
         const std::string name = input->getPortName(static_cast<unsigned int>(index));
         input->ignoreTypes(false, false, false);
-        input->openPort(static_cast<unsigned int>(index), "ARECSON DJ STUDIO");
+        // Register the callback before opening the port so the first hardware
+        // event cannot arrive in the small window between openPort and
+        // setCallback (notably when a controller sends its initial state).
         input->setCallback(&MidiManager::midiCallback, this);
+        input->openPort(static_cast<unsigned int>(index), "ARECSON DJ STUDIO");
         emit inputOpened(QString::fromStdString(name));
         return true;
     } catch (const RtMidiError &e) {
