@@ -575,7 +575,26 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     libraryDock->setMinimumHeight(150);
     libraryDock->setMaximumHeight(235);
 
-    auto addLibraryFiles = [this, trackLibrary] {
+    auto persistLibrary = [trackLibrary] {
+        QStringList paths;
+        for (int i = 0; i < trackLibrary->count(); ++i)
+            paths << trackLibrary->item(i)->data(Qt::UserRole).toString();
+        QSettings settings("ARECSON", "DJ STUDIO");
+        settings.setValue("musicLibrary/paths", paths);
+    };
+    // Restore the user's library between launches, skipping files that have moved or been deleted.
+    {
+        QSettings settings("ARECSON", "DJ STUDIO");
+        const QStringList savedPaths = settings.value("musicLibrary/paths").toStringList();
+        for (const QString &path : savedPaths) {
+            if (!QFileInfo::exists(path)) continue;
+            auto *item = new QListWidgetItem(QFileInfo(path).completeBaseName(), trackLibrary);
+            item->setData(Qt::UserRole, path);
+            item->setToolTip(path);
+        }
+        persistLibrary();
+    }
+    auto addLibraryFiles = [this, trackLibrary, persistLibrary] {
         const QStringList files = QFileDialog::getOpenFileNames(this, "Añadir canciones a la biblioteca", QString(),
             "Audio (*.mp3 *.wav *.flac *.ogg *.m4a *.aac);;Todos los archivos (*)");
         for (const QString &path : files) {
@@ -587,16 +606,25 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             item->setData(Qt::UserRole, path);
             item->setToolTip(path);
         }
+        persistLibrary();
     };
     connect(addTracks, &QPushButton::clicked, this, addLibraryFiles);
-    connect(removeTracks, &QPushButton::clicked, this, [trackLibrary] {
+    connect(removeTracks, &QPushButton::clicked, this, [trackLibrary, persistLibrary] {
         const auto selected = trackLibrary->selectedItems();
         for (auto *item : selected) delete trackLibrary->takeItem(trackLibrary->row(item));
+        persistLibrary();
     });
-    connect(clearTracks, &QPushButton::clicked, trackLibrary, &QListWidget::clear);
+    connect(clearTracks, &QPushButton::clicked, this, [trackLibrary, persistLibrary] {
+        trackLibrary->clear();
+        persistLibrary();
+    });
     auto loadLibraryItem = [this, trackLibrary, targetDeck] (QListWidgetItem *item) {
         if (!item) return;
         const QString path = item->data(Qt::UserRole).toString();
+        if (!QFileInfo::exists(path)) {
+            statusBar()->showMessage("El archivo ya no existe. Elimínalo de la biblioteca y vuelve a añadirlo.", 5000);
+            return;
+        }
         const bool deckA = targetDeck->currentIndex() == 0;
         Deck *deck = deckA ? &leftDeck : &rightDeck;
         WaveformWidget *waveform = deckA ? leftWaveform : rightWaveform;
