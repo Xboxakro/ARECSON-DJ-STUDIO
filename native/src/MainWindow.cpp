@@ -506,23 +506,23 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     midiLayout->addWidget(midiActivity);
     auto *learnRow = new QGridLayout;
     const QList<QPair<QString, QString>> learnItems = {
-        {"PLAY_A", "Learn PLAY A"}, {"CUE_A", "Learn CUE A"},
-        {"PLAY_B", "Learn PLAY B"}, {"CUE_B", "Learn CUE B"},
-        {"CROSSFADER", "Learn CROSSFADER"},
-        {"VOLUME_A", "Learn VOLUME A"}, {"VOLUME_B", "Learn VOLUME B"},
-        {"PITCH_A", "Learn PITCH A"}, {"PITCH_B", "Learn PITCH B"},
-        {"JOG_A", "Learn JOG A"}, {"JOG_B", "Learn JOG B"},
-        {"JOG_TOUCH_A", "Learn JOG TOUCH A"}, {"JOG_TOUCH_B", "Learn JOG TOUCH B"},
-        {"HOTCUE_A1", "Learn A PAD 1"}, {"HOTCUE_A2", "Learn A PAD 2"},
-        {"HOTCUE_A3", "Learn A PAD 3"}, {"HOTCUE_A4", "Learn A PAD 4"},
-        {"HOTCUE_B1", "Learn B PAD 1"}, {"HOTCUE_B2", "Learn B PAD 2"},
-        {"HOTCUE_B3", "Learn B PAD 3"}, {"HOTCUE_B4", "Learn B PAD 4"},
-        {"LEVEL_A", "Learn A LEVEL"}, {"LEVEL_B", "Learn B LEVEL"},
-        {"LOW_A", "Learn A LOW EQ"},
-        {"MID_A", "Learn A MID EQ"}, {"HIGH_A", "Learn A HIGH EQ"}, {"FILTER_A", "Learn A FILTER"},
-        {"LOW_B", "Learn B LOW EQ"},
-        {"MID_B", "Learn B MID EQ"}, {"HIGH_B", "Learn B HIGH EQ"}, {"FILTER_B", "Learn B FILTER"},
-        {"MASTER", "Learn MASTER"}
+        {"PLAY_A", "Aprender PLAY A"}, {"CUE_A", "Aprender CUE A"},
+        {"PLAY_B", "Aprender PLAY B"}, {"CUE_B", "Aprender CUE B"},
+        {"CROSSFADER", "Aprender CROSSFADER"},
+        {"VOLUME_A", "Aprender VOLUMEN A"}, {"VOLUME_B", "Aprender VOLUMEN B"},
+        {"PITCH_A", "Aprender PITCH A"}, {"PITCH_B", "Aprender PITCH B"},
+        {"JOG_A", "Aprender JOG A"}, {"JOG_B", "Aprender JOG B"},
+        {"JOG_TOUCH_A", "Aprender TOQUE JOG A"}, {"JOG_TOUCH_B", "Aprender TOQUE JOG B"},
+        {"HOTCUE_A1", "Aprender PAD A 1"}, {"HOTCUE_A2", "Aprender PAD A 2"},
+        {"HOTCUE_A3", "Aprender PAD A 3"}, {"HOTCUE_A4", "Aprender PAD A 4"},
+        {"HOTCUE_B1", "Aprender PAD B 1"}, {"HOTCUE_B2", "Aprender PAD B 2"},
+        {"HOTCUE_B3", "Aprender PAD B 3"}, {"HOTCUE_B4", "Aprender PAD B 4"},
+        {"LEVEL_A", "Aprender NIVEL A"}, {"LEVEL_B", "Aprender NIVEL B"},
+        {"LOW_A", "Aprender GRAVES A"},
+        {"MID_A", "Aprender MEDIOS A"}, {"HIGH_A", "Aprender AGUDOS A"}, {"FILTER_A", "Aprender FILTRO A"},
+        {"LOW_B", "Aprender GRAVES B"},
+        {"MID_B", "Aprender MEDIOS B"}, {"HIGH_B", "Aprender AGUDOS B"}, {"FILTER_B", "Aprender FILTRO B"},
+        {"MASTER", "Aprender MASTER"}
     };
     for (int i = 0; i < learnItems.size(); ++i) {
         const auto item = learnItems.at(i);
@@ -916,7 +916,7 @@ void MainWindow::handleMidiMessage(int status, int data1, int data2)
         midiMap.insert(learningAction, eventKey);
         QSettings settings("ARECSON", "DJ STUDIO");
         settings.setValue("midi/" + learningAction, eventKey);
-        midiActivity->setText("Learned " + learningAction + " = MIDI " + eventKey + " (including channel). Saved.");
+        midiActivity->setText("Asignación guardada: " + learningAction + " = MIDI " + eventKey + " (incluye canal).");
         learningAction.clear();
     } else {
         // Note Off is delivered as value zero so touch/release actions work.
