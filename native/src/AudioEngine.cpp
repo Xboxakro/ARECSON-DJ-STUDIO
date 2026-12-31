@@ -269,8 +269,11 @@ std::size_t AudioEngine::readFrames(Stream& s, float* destination, std::size_t f
     // scratch waveform at the device sample rate.
     const auto scratchDelta = scratching
         ? s.jogDeltaFrames.exchange(0, std::memory_order_relaxed) : 0;
-    const double ratio = scratching
+    const double scratchRate = scratchDelta != 0
         ? (frames > 0 ? static_cast<double>(scratchDelta) / static_cast<double>(frames) : 0.0)
+        : static_cast<double>(s.jogRate.load(std::memory_order_relaxed));
+    const double ratio = scratching
+        ? scratchRate
         : static_cast<double>(s.pitchRatio.load(std::memory_order_relaxed) * s.jogBend.load(std::memory_order_relaxed));
 
     std::size_t produced = 0;
