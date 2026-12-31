@@ -35,6 +35,8 @@ private:
     QSlider *rightVolume = nullptr;
     QSlider *masterVolume = nullptr;
     QSlider *crossfader = nullptr;
+    QSlider *cueMix = nullptr;
+    QSlider *cueVolume = nullptr;
     QSlider *leftSeek = nullptr;
     QSlider *rightSeek = nullptr;
     QSlider *leftPitch = nullptr;
