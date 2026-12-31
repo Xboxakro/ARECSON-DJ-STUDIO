@@ -165,9 +165,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         stripLayout->setContentsMargins(5, 8, 5, 6);
         stripLayout->setSpacing(5);
 
-        auto makeKnob = [strip, stripLayout, this, deck, suffix](const QString &label,
-                                                                 const QString &key,
-                                                                 const std::function<void(int)> &apply) {
+        auto makeKnob = [stripLayout, suffix, this](const QString &label, const QString &key) {
             auto *cell = new QVBoxLayout;
             auto *caption = new QLabel(label);
             caption->setAlignment(Qt::AlignHCenter);
@@ -190,26 +188,27 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             connect(dial, &QDial::valueChanged, value, [value](int v) {
                 value->setText(QString::number(v));
             });
-            connect(dial, &QDial::valueChanged, this, [apply](int v) { apply(v); });
             return dial;
         };
 
-        auto *level = makeKnob("LEVEL", "LEVEL", [deck](int v) {
-            deck->setGain(static_cast<float>(v) / 5.0f);
+        auto *level = makeKnob("LEVEL", "LEVEL");
+        auto *high = makeKnob("HIGH", "HIGH");
+        auto *low = makeKnob("LOW", "LOW");
+        auto *filter = makeKnob("FILTER", "FILTER");
+        connect(level, &QDial::valueChanged, this, [this, deck](int v) {
+            if (deck == &leftDeck) leftTrim = static_cast<float>(v) / 5.0f;
+            else rightTrim = static_cast<float>(v) / 5.0f;
+            updateMix();
         });
-        Q_UNUSED(level);
-        auto *high = makeKnob("HIGH", "HIGH", [deck](int v) {
-            deck->setEq(0, 0, (v - 5) * 3);
-        });
-        auto *low = makeKnob("LOW", "LOW", [deck](int v) {
-            deck->setEq((v - 5) * 3, 0, 0);
-        });
-        auto *filter = makeKnob("FILTER", "FILTER", [deck](int v) {
+        auto applyEq = [deck, low, high] {
+            const auto gain = [](int v) { return v <= 5 ? (v - 5) * 6 : int((v - 5) * 2.4f); };
+            deck->setEq(gain(low->value()), 0, gain(high->value()));
+        };
+        connect(low, &QDial::valueChanged, this, [applyEq](int) { applyEq(); });
+        connect(high, &QDial::valueChanged, this, [applyEq](int) { applyEq(); });
+        connect(filter, &QDial::valueChanged, this, [deck](int v) {
             deck->setFilter((v - 5) / 5.0f);
         });
-        Q_UNUSED(high);
-        Q_UNUSED(low);
-        Q_UNUSED(filter);
 
         auto *faderLabel = new QLabel("CHANNEL");
         faderLabel->setAlignment(Qt::AlignHCenter);
@@ -221,6 +220,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         fader->setMinimumHeight(105);
         stripLayout->addWidget(fader, 1, Qt::AlignHCenter);
         *channelVolume = fader;
+        connect(fader, &QSlider::valueChanged, this, [this](int) { updateMix(); });
 
         auto *meter = new QProgressBar;
         meter->setRange(0,1000);
@@ -667,8 +667,8 @@ void MainWindow::refreshDeck(Deck *deck, QSlider *seek, QLabel *label, qint64 po
 void MainWindow::updateMix()
 {
     const float x = crossfader ? crossfader->value()/100.0f : 0.5f;
-    const float a = leftVolume ? leftVolume->value()/100.0f : 0.85f;
-    const float b = rightVolume ? rightVolume->value()/100.0f : 0.85f;
+    const float a = (leftVolume ? leftVolume->value()/100.0f : 0.85f) * leftTrim;
+    const float b = (rightVolume ? rightVolume->value()/100.0f : 0.85f) * rightTrim;
     engine.setMasterGain(masterGain);
     engine.setCrossfader(x);
     leftDeck.setGain(a);
