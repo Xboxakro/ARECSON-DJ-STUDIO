@@ -51,8 +51,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     setAcceptDrops(true);
     setStyleSheet(R"(
         QMainWindow, QWidget { background:#10131b; color:#edf0fa; }
-        QGroupBox { border:1px solid #343b52; border-radius:12px; margin-top:14px; padding:16px; font-weight:700; }
-        QGroupBox::title { subcontrol-origin:margin; left:14px; padding:0 6px; color:#a99bff; }
+        QGroupBox { border:1px solid #46506b; border-radius:12px; margin-top:14px; padding:10px; font-weight:700; }
+        QGroupBox::title { subcontrol-origin:margin; left:14px; padding:0 7px; color:#a99bff; }
+        QGroupBox#deckA, QGroupBox#deckB { background:#151a27; border:2px solid #414a64; }
+        QGroupBox#deckA::title, QGroupBox#deckB::title { color:#c3b9ff; }
         QPushButton { background:#242a3d; border:1px solid #414968; border-radius:8px; padding:10px 16px; font-weight:600; }
         QPushButton:hover { background:#343b56; }
         QPushButton#play { background:#d65b36; border-color:#ff946e; }
@@ -81,39 +83,47 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     header->addWidget(hardware);
     layout->addLayout(header);
 
-    auto *decks = new QHBoxLayout;
-    decks->setSpacing(14);
-    decks->addWidget(buildDeck("DECK A", &leftDeck, &leftTrack, &leftVolume, &leftSeek, &leftTime), 1);
-    decks->addWidget(buildDeck("DECK B", &rightDeck, &rightTrack, &rightVolume, &rightSeek, &rightTime), 1);
-    layout->addLayout(decks, 1);
-
-    auto *mixer = new QGroupBox("MASTER MIXER");
+    // Three-column console: left player, physical-style centre mixer, right player.
+    // The arrangement mirrors the Party Mix Live's two-deck / central-mixer layout.
+    auto *console = new QHBoxLayout;
+    console->setSpacing(10);
+    auto *deckA = buildDeck("DECK A", &leftDeck, &leftTrack, &leftVolume, &leftSeek, &leftTime);
+    auto *deckB = buildDeck("DECK B", &rightDeck, &rightTrack, &rightVolume, &rightSeek, &rightTime);
+    console->addWidget(deckA, 10);
+    auto *mixer = new QGroupBox("CENTRAL MIXER");
     auto *mixLayout = new QHBoxLayout(mixer);
+    mixLayout->setContentsMargins(10, 18, 10, 12);
+    mixLayout->setSpacing(8);
     auto *masterBox = new QVBoxLayout;
-    auto *masterLabel = new QLabel("MASTER OUTPUT  (0–100%)");
+    auto *masterLabel = new QLabel("MASTER");
     masterLabel->setAlignment(Qt::AlignHCenter);
+    masterLabel->setStyleSheet("color:#ffb18f;font-weight:900;letter-spacing:1px");
     masterBox->addWidget(masterLabel);
     masterVolume = new QSlider(Qt::Vertical);
-    masterVolume->setRange(0,100); masterVolume->setValue(85); masterVolume->setMinimumHeight(110);
+    masterVolume->setRange(0,100); masterVolume->setValue(85); masterVolume->setMinimumHeight(130);
     masterBox->addWidget(masterVolume, 0, Qt::AlignHCenter);
+    masterBox->addWidget(new QLabel("LEVEL"), 0, Qt::AlignHCenter);
     mixLayout->addLayout(masterBox);
-    mixLayout->addStretch(1);
     auto *crossBox = new QVBoxLayout;
-    auto *crossTitle = new QLabel("CROSSFADER  —  BLEND DECK A / B");
+    auto *crossTitle = new QLabel("CROSSFADER");
     crossTitle->setAlignment(Qt::AlignHCenter);
+    crossTitle->setStyleSheet("color:#c3b9ff;font-weight:900;letter-spacing:1px");
     crossBox->addWidget(crossTitle);
     crossfader = new QSlider(Qt::Horizontal);
     crossfader->setRange(0,100);
     crossfader->setValue(50);
-    crossfader->setMaximumWidth(340);
-    crossfader->setMinimumWidth(260);
-    crossBox->addWidget(crossfader, 0, Qt::AlignHCenter);
-    auto *crossLabels = new QLabel("DECK A  ◀                       ▶  DECK B");
+    crossfader->setMinimumWidth(150);
+    crossBox->addWidget(crossfader);
+    auto *crossLabels = new QLabel("A  ◀      ▶  B");
     crossLabels->setAlignment(Qt::AlignHCenter);
+    crossLabels->setStyleSheet("color:#8992aa;font-size:10px;font-weight:800");
     crossBox->addWidget(crossLabels);
-    mixLayout->addLayout(crossBox, 0);
-    mixLayout->addStretch(1);
-    layout->addWidget(mixer);
+    mixLayout->addLayout(crossBox, 1);
+    mixer->setMinimumWidth(210);
+    mixer->setMaximumWidth(280);
+    console->addWidget(mixer, 3);
+    console->addWidget(deckB, 10);
+    layout->addLayout(console, 1);
 
     auto *midiBox = new QGroupBox("PARTY MIX LIVE — MIDI LEARN / EVENT MONITOR");
     auto *midiLayout = new QVBoxLayout(midiBox);
@@ -257,8 +267,11 @@ void MainWindow::refreshMidiDevices()
 QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLabel,
                                QSlider **volume, QSlider **seek, QLabel **timeLabel)
 {
-    auto *box = new QGroupBox(name);
+    auto *box = new QGroupBox(name == "DECK A" ? "PLAYER 1  /  LEFT DECK" : "PLAYER 2  /  RIGHT DECK");
+    box->setObjectName(name == "DECK A" ? "deckA" : "deckB");
     auto *v = new QVBoxLayout(box);
+    v->setContentsMargins(12, 14, 12, 12);
+    v->setSpacing(8);
     auto *deckTopBar = new QHBoxLayout;
     auto *deckIdentity = new QLabel(name == "DECK A" ? "A  /  PLAYER" : "B  /  PLAYER");
     deckIdentity->setStyleSheet("font-size:13px;font-weight:900;color:#c3b9ff;letter-spacing:2px");
