@@ -1537,19 +1537,19 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto *cueSet = new QPushButton("FIJAR CUE");
     cueSet->setIcon(style()->standardIcon(QStyle::SP_DialogSaveButton));
     cueSet->setIconSize(QSize(15,15));
-    // Compact vertical transport bank. Keep the actual CUE return and
-    // PLAY controls on the deck edge; headphone monitoring and utility
-    // commands remain in the secondary software row.
+    // Hardware-style transport column: PLAY, CUE return and PAUSE.
+    // SET CUE remains an additional software command in the utility row;
+    // no non-functional SYNC control is fabricated.
     auto *physicalTransport = new QVBoxLayout;
     physicalTransport->setSpacing(7);
-    for (auto *control : {play, returnCue, cueSet}) {
+    for (auto *control : {play, returnCue, pause}) {
         control->setMinimumSize(66, 48);
         control->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         physicalTransport->addWidget(control);
     }
     returnCue->setText("CUE");
     cueSet->setText("SET CUE");
-    for (auto *control : {pause, cue, stop}) {
+    for (auto *control : {cueSet, cue, stop}) {
         control->setMinimumWidth(0);
         control->setMinimumHeight(26);
         control->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
