@@ -201,7 +201,7 @@ extern "C" JNIEXPORT void JNICALL
 Java_org_arecson_dj_UsbMidiActivity_nativeOnMidiDevice(
     JNIEnv *env, jclass, jstring name, jboolean connected)
 {
-    MidiManager *self = MidiManager::androidInstance.load(std::memory_order_acquire);
+    MidiManager *self = MidiManager::instanceForAndroid();
     if (!self) return;
     QString deviceName;
     if (name) {
