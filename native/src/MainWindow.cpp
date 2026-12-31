@@ -258,9 +258,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     crossLabels->setStyleSheet("color:#8992aa;font-size:10px;font-weight:800");
     mixLayout->addWidget(crossLabels);
 
-    mixer->setMinimumWidth(330);
-    mixer->setMaximumWidth(430);
-    console->addWidget(mixer, 8);
+    // Keep the mixer narrow and physically central, like the Party Mix Live.
+    // The two decks occupy the broad left/right wings; channel strips stay side by side.
+    mixer->setMinimumWidth(260);
+    mixer->setMaximumWidth(310);
+    console->addWidget(mixer, 6);
     console->addWidget(deckB, 10);
     layout->addLayout(console, 1);
 
@@ -446,12 +448,12 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     jog->setRange(0,127);
     jog->setWrapping(true);
     jog->setNotchesVisible(true);
-    jog->setFixedSize(154,154);
-    jog->setToolTip("Drag the virtual jog wheel to nudge the playing track");
+    jog->setFixedSize(178,178);
+    jog->setToolTip("Hold and rotate the platter to scratch; release to resume playback");
     jog->setStyleSheet("QDial{background:qradialgradient(cx:0.45,cy:0.38,radius:0.72,stop:0 #454b5c,stop:0.18 #252b39,stop:0.55 #10141e,stop:0.78 #343b4b,stop:1 #090c12);color:#ff946e;} QDial::groove{background:#a99bff;}");
     jogColumn->addWidget(jogTitle);
     jogColumn->addWidget(jog,0,Qt::AlignHCenter);
-    auto *jogHint = new QLabel("TOUCH PLATTER  •  ROTATE TO SCRATCH");
+    auto *jogHint = new QLabel("JOG TOUCH  •  SCRATCH / PITCH BEND");
     jogHint->setAlignment(Qt::AlignHCenter);
     jogHint->setStyleSheet("color:#78839b;font-size:10px;font-weight:700");
     jogColumn->addWidget(jogHint);
@@ -533,12 +535,13 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     }
     v->addLayout(padModeRow);
     auto *pads = new QGridLayout;
-    pads->setSpacing(8);
+    // Party Mix Live has four performance pads in one horizontal row per deck.
+    pads->setSpacing(7);
     for (int i=0; i<4; ++i) {
         auto *pad = new QPushButton(QString("HOT CUE %1").arg(i+1));
-        pad->setMinimumHeight(54);
+        pad->setMinimumSize(48,62);
         pad->setStyleSheet(QString("QPushButton{background:%1;border:1px solid %2;border-radius:9px;color:#fff;font-size:11px;font-weight:900;} QPushButton:pressed{background:#ff946e;}").arg(i%2==0 ? "#493d70" : "#303b58", i%2==0 ? "#8f7bd4" : "#63769e"));
-        pads->addWidget(pad, i/2, i%2);
+        pads->addWidget(pad, 0, i);
         connect(pad,&QPushButton::clicked,this,[deck,i,pad,currentPadMode]{
             if (*currentPadMode == "HOT CUE") {
                 deck->triggerHotCue(i);
