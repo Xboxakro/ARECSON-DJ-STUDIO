@@ -646,8 +646,9 @@ void MainWindow::activateMidiAction(const QString &action, int value)
         if (delta != 0) {
             target->setJogRate(static_cast<float>(delta) * 0.35f);
             const quint64 thisImpulse = ++sequence;
-            QTimer::singleShot(45, this, [target, &sequence, thisImpulse] {
-                if (sequence == thisImpulse) target->setJogRate(0.0f);
+            quint64 *sequencePtr = &sequence;
+            QTimer::singleShot(45, this, [target, sequencePtr, thisImpulse] {
+                if (*sequencePtr == thisImpulse) target->setJogRate(0.0f);
             });
         }
     }
