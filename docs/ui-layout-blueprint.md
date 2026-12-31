@@ -1,0 +1,48 @@
+# ARECSON DJ STUDIO — pantalla maestra
+
+## Objetivo
+Interfaz de escritorio de dos decks con jerarquía visual compacta y lectura rápida. La superficie virtual reproduce la lógica física de la Numark Party Mix Live: deck izquierdo, mixer central y deck derecho. No se colocan rótulos ni botones encima de los platos.
+
+## Retícula de referencia
+Resolución de diseño: 1920 × 1080. La interfaz debe reducirse sin perder controles en 1600 × 900 y 1366 × 768.
+
+- Barra superior: 44 px (menús, nombre discreto, estado de MIDI/audio).
+- Zona de mezcla: espacio restante, con tres columnas.
+  - Deck A: 1 fracción flexible.
+  - Mixer central: 260–300 px en escritorio; no más del 18 % del ancho disponible.
+  - Deck B: misma anchura que Deck A.
+- Biblioteca inferior: 150–190 px, redimensionable y plegable.
+- Barra de estado: 22 px.
+
+## Composición de cada deck
+1. Cabecera compacta: A/B, título de pista, BPM, tonalidad, tiempo y botón abrir.
+2. Waveform principal: banda horizontal dedicada, sin texto superpuesto.
+3. Analizador de frecuencias y medidor: banda corta bajo waveform.
+4. Superficie de plato: jog 3D/metal con aro, centro y marcador. Ninguna etiqueta o botón invade el círculo.
+5. Transporte: PLAY, PAUSA, CUE, DETENER y FIJAR CUE en banda propia bajo o al lado del plato.
+6. Pitch: fader y lectura numérica fuera del círculo del jog.
+7. Pads y loops: bloque compacto separado, con estado LED inequívoco.
+
+## Mixer central
+Dos channel strips simétricos con LEVEL, HIGH, MID, LOW, FILTER, medidor y fader. En la base: master y crossfader. Potenciómetros con dial gráfico, indicador de posición y valor discreto. No comprimir el mixer hasta que las etiquetas sean ilegibles.
+
+## Lenguaje visual
+- Fondo grafito profundo; paneles con separación y bordes finos.
+- Controles físicos con bisel, luz superior, sombra inferior y estado presionado.
+- LED violeta/azul para estados y naranja para PLAY/alertas relevantes.
+- Tipografía de interfaz compacta: 9–11 px para etiquetas, 12–14 px para valores importantes, 16 px máximo para títulos de sección.
+- Iconos coherentes y reconocibles, siempre acompañados por texto cuando la función no sea obvia.
+- Sin bloques planos de color como sustituto de botones físicos; sin glow permanente excesivo.
+
+## Interacción y sincronización
+Cada elemento visual corresponde a una acción real. Ratón y MIDI actualizan el mismo estado visual. La selección/estado del deck, PLAY, CUE, pads, loops y conexión MIDI se reflejan en pantalla. El scratching solo se activa con el contacto del plato; el aro exterior se trata como pitch bend/nudge, no como scratch.
+
+## Criterios de aceptación
+- Nada se solapa ni se corta en las tres resoluciones de referencia.
+- Decks simétricos y mixer centrado.
+- Jog despejado y de tamaño dominante.
+- Textos compactos, con contraste y legibilidad.
+- Botones con relieve e indicadores de estado funcionales.
+- Biblioteca accesible sin tapar controles.
+- Prueba MIDI con la Party Mix Live: detección, entrada, controles, jog touch, giro y liberación.
+- No declarar terminado hasta probar audio, controles físicos y reinstalación de Windows.
