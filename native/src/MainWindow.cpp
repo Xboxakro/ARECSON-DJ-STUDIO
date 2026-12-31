@@ -128,6 +128,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         QSlider::handle:vertical { background:#a99bff; height:15px; margin:0 -5px; border-radius:7px; }
         QComboBox { background:#242a3d; border:1px solid #414968; padding:8px; border-radius:6px; }
         QDial { background:#171c29; }
+        QTabWidget::pane { border:1px solid #343d55; border-radius:10px; top:-1px; background:#10131b; }
+        QTabBar::tab { background:#1b2130; color:#8992aa; border:1px solid #343d55; padding:10px 22px; margin-right:5px; border-top-left-radius:7px; border-top-right-radius:7px; font-weight:800; }
+        QTabBar::tab:selected { background:#30304a; color:#e7e2ff; border-bottom:2px solid #a99bff; }
+        QTabBar::tab:hover { color:#ffffff; background:#292f43; }
+        QStatusBar { background:#0b0e16; color:#aeb6ca; border-top:1px solid #343b52; }
     )");
 
     auto *root = new QWidget;
@@ -264,8 +269,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     mixer->setMaximumWidth(310);
     console->addWidget(mixer, 6);
     console->addWidget(deckB, 10);
-    layout->addLayout(console, 1);
-
+    // Keep the performance surface uncluttered; MIDI setup lives on its own tab.
+    auto *workspace = new QTabWidget;
+    workspace->setDocumentMode(true);
+    workspace->setTabPosition(QTabWidget::North);
+    auto *performancePage = new QWidget;
+    performancePage->setLayout(console);
+    workspace->addTab(performancePage, "  MEZCLA  ");
     auto *midiBox = new QGroupBox("PARTY MIX LIVE — MIDI LEARN / EVENT MONITOR");
     auto *midiLayout = new QVBoxLayout(midiBox);
     auto *audioRow = new QHBoxLayout;
@@ -319,7 +329,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         });
     }
     midiLayout->addLayout(learnRow);
-    layout->addWidget(midiBox);
+    auto *midiPage = new QWidget;
+    auto *midiPageLayout = new QVBoxLayout(midiPage);
+    midiPageLayout->addWidget(midiBox);
+    midiPageLayout->addStretch(1);
+    workspace->addTab(midiPage, "  CONFIGURACIÓN MIDI  ");
+    layout->addWidget(workspace, 1);
 
     setCentralWidget(root);
     setWindowState(windowState() | Qt::WindowMaximized);
