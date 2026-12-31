@@ -69,7 +69,7 @@ class JogPlatterWidget final : public QWidget
 public:
     explicit JogPlatterWidget(QWidget *parent = nullptr) : QWidget(parent)
     {
-        setFixedSize(252, 252);
+        setFixedSize(270, 270);
         setCursor(Qt::OpenHandCursor);
         setToolTip("Arrastra el plato para hacer scratch; suelta para volver a la reproducción.");
         motionStopTimer_ = new QTimer(this);
@@ -842,36 +842,36 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     frequencyLines->setToolTip("Analizador de frecuencias en directo: 55 Hz – 7 kHz");
     v->addWidget(frequencyLines);
 
-    // The platter has its own uncluttered area. Transport buttons live in a
-    // separate side rail so no text or icons can sit on top of the wheel.
-    auto *jogRow = new QHBoxLayout;
-    jogRow->setSpacing(14);
+    // Platter zone: dominant centered jog, kept completely free of labels.
+    // Transport controls occupy their own horizontal bank below the platter.
     auto *jog = new JogPlatterWidget;
+    auto *jogRow = new QHBoxLayout;
+    jogRow->setContentsMargins(0, 5, 0, 2);
     jogRow->addStretch(1);
-    jogRow->addWidget(jog, 0, Qt::AlignVCenter);
-    auto *transportPanel = new QVBoxLayout;
-    transportPanel->setSpacing(7);
+    jogRow->addWidget(jog, 0, Qt::AlignCenter);
+    jogRow->addStretch(1);
+    v->addLayout(jogRow, 0);
+
     auto *transportTitle = new QLabel("TRANSPORTE");
-    transportTitle->setStyleSheet("color:#8992aa;font-size:10px;font-weight:900;letter-spacing:1.5px");
     transportTitle->setAlignment(Qt::AlignCenter);
-    transportPanel->addWidget(transportTitle);
-    auto *play = new QPushButton("PLAY"); play->setObjectName("play"); play->setMinimumHeight(36); play->setCheckable(true); play->setIcon(style()->standardIcon(QStyle::SP_MediaPlay)); play->setIconSize(QSize(20,20));
-    auto *pause = new QPushButton("PAUSA"); pause->setIcon(style()->standardIcon(QStyle::SP_MediaPause)); pause->setIconSize(QSize(18,18));
-    auto *cue = new QPushButton("CUE"); cue->setIcon(style()->standardIcon(QStyle::SP_MediaSeekBackward)); cue->setIconSize(QSize(18,18));
-    auto *stop = new QPushButton("DETENER"); stop->setIcon(style()->standardIcon(QStyle::SP_MediaStop)); stop->setIconSize(QSize(18,18));
+    transportTitle->setStyleSheet("color:#8992aa;font-size:9px;font-weight:900;letter-spacing:2px;padding-top:2px");
+    v->addWidget(transportTitle);
+    auto *transportRow = new QHBoxLayout;
+    transportRow->setSpacing(7);
+    auto *play = new QPushButton("PLAY"); play->setObjectName("play"); play->setMinimumHeight(38); play->setCheckable(true); play->setIcon(style()->standardIcon(QStyle::SP_MediaPlay)); play->setIconSize(QSize(19,19));
+    auto *pause = new QPushButton("PAUSA"); pause->setIcon(style()->standardIcon(QStyle::SP_MediaPause)); pause->setIconSize(QSize(17,17));
+    auto *cue = new QPushButton("CUE"); cue->setIcon(style()->standardIcon(QStyle::SP_MediaSeekBackward)); cue->setIconSize(QSize(17,17));
+    auto *stop = new QPushButton("DETENER"); stop->setIcon(style()->standardIcon(QStyle::SP_MediaStop)); stop->setIconSize(QSize(17,17));
     auto *cueSet = new QPushButton("FIJAR CUE");
-    cueSet->setIcon(style()->standardIcon(QStyle::SP_DialogApplyButton));
     cueSet->setIcon(style()->standardIcon(QStyle::SP_DialogSaveButton));
-    cueSet->setIconSize(QSize(16,16));
+    cueSet->setIconSize(QSize(15,15));
     for (auto *control : {play, pause, cue, stop, cueSet}) {
-        control->setMinimumWidth(96);
-        control->setMinimumHeight(30);
-        transportPanel->addWidget(control);
+        control->setMinimumWidth(0);
+        control->setMinimumHeight(34);
+        control->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        transportRow->addWidget(control, 1);
     }
-    transportPanel->addStretch(1);
-    jogRow->addLayout(transportPanel);
-    jogRow->addStretch(1);
-    v->addLayout(jogRow);
+    v->addLayout(transportRow);
     jog->setTouchCallback([deck](bool touched) {
         if (!touched) deck->setJogRate(0.0f);
         deck->setJogTouch(touched);
@@ -910,7 +910,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     v->addWidget(cueMonitor);
     connect(cueMonitor, &QCheckBox::toggled, deck, [deck](bool enabled){ deck->setCueMonitor(enabled); });
     auto *padModeRow = new QHBoxLayout;
-    const QStringList modes = {"HOT CUE", "BUCLE AUTOMÁTICO", "BUCLE MANUAL"};
+    const QStringList modes = {"HOT CUE", "BUCLE AUTOMÁTICO", "BUCLE MANUAL", "SAMPLER", "EFECTOS"};
     auto *modeGroup = new QButtonGroup(box);
     modeGroup->setExclusive(true);
     auto *currentPadMode = new QString("HOT CUE");
