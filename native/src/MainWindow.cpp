@@ -79,7 +79,6 @@ class JogPlatterWidget final : public QWidget
 public:
     explicit JogPlatterWidget(QWidget *parent = nullptr) : QWidget(parent)
     {
-        jogLogo_ = QPixmap(":/branding/arecson-logo.jpg");
         setFixedSize(258, 258);
         setCursor(Qt::OpenHandCursor);
         setToolTip("Arrastra el plato para hacer scratch; suelta para volver a la reproducción.");
@@ -123,7 +122,7 @@ protected:
         const qreal r = qMin(width(), height())/2.0 - 4.0;
 
         // Party Mix Live platter: black disc, bright silver perimeter and
-        // a restrained white radial index. Avoid the previous neon ARECSON styling.
+        // a small moving index on the outer edge.
         p.setPen(QPen(QColor("#080a0d"), 2.2));
         p.setBrush(QColor("#111419"));
         p.drawEllipse(c, r, r);
