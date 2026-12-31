@@ -377,6 +377,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             {"JOG_A","176:6"},{"JOG_B","177:6"},{"JOG_TOUCH_A","144:6"},{"JOG_TOUCH_B","145:6"},
             {"CROSSFADER","191:8"},{"PITCH_A","176:9"},{"PITCH_B","177:9"},{"MASTER","191:10"},
             {"VOLUME_A","176:28"},{"VOLUME_B","177:28"},
+            // Party Mix channel strip: gain, treble and bass encoders.
+            {"LEVEL_A","176:23"},{"LEVEL_B","177:23"},
+            {"HIGH_A","176:24"},{"HIGH_B","177:24"},
+            {"LOW_A","176:25"},{"LOW_B","177:25"},
             {"HOTCUE_A1","148:20"},{"HOTCUE_A2","148:21"},{"HOTCUE_A3","148:22"},{"HOTCUE_A4","148:23"},
             {"HOTCUE_B1","149:20"},{"HOTCUE_B2","149:21"},{"HOTCUE_B3","149:22"},{"HOTCUE_B4","149:23"}
         };
@@ -834,6 +838,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         {"PITCH_A", "176:9"}, {"PITCH_B", "177:9"},
         {"MASTER", "191:10"},
         {"VOLUME_A", "176:28"}, {"VOLUME_B", "177:28"},
+        // Physical channel strip controls: LEVEL/GAIN, HIGH and LOW EQ.
+        {"LEVEL_A", "176:23"}, {"LEVEL_B", "177:23"},
+        {"HIGH_A", "176:24"}, {"HIGH_B", "177:24"},
+        {"LOW_A", "176:25"}, {"LOW_B", "177:25"},
         {"HOTCUE_A1", "148:20"}, {"HOTCUE_A2", "148:21"},
         {"HOTCUE_A3", "148:22"}, {"HOTCUE_A4", "148:23"},
         {"HOTCUE_B1", "149:20"}, {"HOTCUE_B2", "149:21"},
