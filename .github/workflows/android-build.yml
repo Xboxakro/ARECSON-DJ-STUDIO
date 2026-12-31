@@ -1,0 +1,76 @@
+name: Android ARM64 build
+
+on:
+  push:
+    branches: [android]
+    paths:
+      - "native/**"
+      - "docs/ANDROID_PORT.md"
+      - ".github/workflows/android-build.yml"
+  pull_request:
+    branches: [android]
+    paths:
+      - "native/**"
+      - "docs/ANDROID_PORT.md"
+      - ".github/workflows/android-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-arm64:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK and platform
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;26.1.10909125"
+          echo "ANDROID_NDK_ROOT=$ANDROID_SDK_ROOT/ndk/26.1.10909125" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/26.1.10909125" >> "$GITHUB_ENV"
+
+      - name: Install Qt for Android ARM64
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          host: linux
+          target: android
+          arch: android_arm64_v8a
+          modules: qtmultimedia
+          cache: true
+
+      - name: Configure Android application
+        run: |
+          QT_ANDROID_PREFIX="$(dirname "$(dirname "$Qt6_DIR")")"
+          echo "Qt package directory: $Qt6_DIR"
+          echo "Qt Android prefix: $QT_ANDROID_PREFIX"
+          cmake -S native -B build-android \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_ROOT/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-23 \
+            -DQT_HOST_PATH="$QT_ANDROID_PREFIX/../gcc_64"
+
+      - name: Build Android APK
+        run: cmake --build build-android --target apk --parallel 2
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: arecson-dj-studio-android-arm64
+          path: |
+            build-android/android-build/*.apk
+            build-android/*.apk
+          if-no-files-found: error
+          retention-days: 30
