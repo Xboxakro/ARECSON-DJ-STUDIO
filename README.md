@@ -17,6 +17,10 @@ ARECSON DJ STUDIO is a two-deck DJ application built with C++20 and Qt 6. It is 
 - Saved MIDI mappings and audio output device selection.
 - Audio engine with buffered playback and DSP mixer core.
 
+## Manual para aprender a pinchar
+
+El programa incluye un acceso **GUÍA PARA APRENDER** en la barra superior. Abre una guía en español para principiantes sobre la Numark Party Mix Live: función de cada control, carga de canciones, PLAY/CUE, preescucha, mezcla de dos temas, tempo, EQ, loops, hot cues, scratch y ejercicios prácticos. El documento independiente está en `docs/party-mix-live-guide.html` y puede abrirse en cualquier navegador. La guía distingue las funciones del hardware de las que ya están verificadas en la versión actual del software.
+
 ## Download the application
 
 Open [GitHub Actions — Native C++ build and packages](https://github.com/Xboxakro/ARECSON-DJ-STUDIO/actions/workflows/native-build.yml), select the latest successful run, and find the **Artifacts** section at the bottom.
