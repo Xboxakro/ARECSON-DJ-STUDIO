@@ -48,7 +48,8 @@ jobs:
           target: android
           arch: android_arm64_v8a
           # Multimedia depends on the separately packaged Qt Network module.
-          modules: qtnetwork,qtmultimedia
+          modules: qtmultimedia
+          archives: qtbase
           cache: true
 
       - name: Configure Android application
