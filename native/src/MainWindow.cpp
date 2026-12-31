@@ -121,68 +121,55 @@ protected:
         p.setRenderHint(QPainter::Antialiasing);
         const QPointF c(width()/2.0, height()/2.0);
         const qreal r = qMin(width(), height())/2.0 - 4.0;
-        const QColor accent = touched_ ? QColor("#ff946e") : QColor("#8b80c8");
-        // Outer brushed-metal chassis and illuminated status ring.
-        p.setPen(QPen(QColor("#05070c"), 2));
-        p.setBrush(QColor("#20283a"));
+
+        // Party Mix Live platter: black disc, bright silver perimeter and
+        // a restrained white radial index. Avoid the previous neon ARECSON styling.
+        p.setPen(QPen(QColor("#080a0d"), 2.2));
+        p.setBrush(QColor("#111419"));
         p.drawEllipse(c, r, r);
-        p.setPen(QPen(QColor("#66718a"), 1.4));
-        p.setBrush(QColor("#111722"));
-        p.drawEllipse(c, r-5, r-5);
-        p.setPen(QPen(QColor("#414b61"), 1));
-        p.setBrush(QColor("#090d15"));
-        p.drawEllipse(c, r-12, r-12);
-        p.setPen(QPen(accent, touched_ ? 3.2 : 1.8));
+        p.setPen(QPen(QColor("#30363d"), 2.0));
+        p.setBrush(QColor("#080a0d"));
+        p.drawEllipse(c, r-4.0, r-4.0);
+        p.setPen(QPen(QColor("#d5d9dc"), 3.2));
+        p.setBrush(QColor("#080a0d"));
+        p.drawEllipse(c, r-10.0, r-10.0);
+
+        // The playing surface is predominantly smooth black, with a subtle
+        // inner silver detail rather than decorative vinyl grooves.
+        p.setPen(QPen(QColor("#242a30"), 1.0));
+        p.setBrush(QColor("#090c10"));
+        p.drawEllipse(c, r*0.73, r*0.73);
+        p.setPen(QPen(QColor("#b9c0c6"), 1.5));
         p.setBrush(Qt::NoBrush);
-        p.drawEllipse(c, r-15, r-15);
-        // Fine platter strobe marks.
-        for (int i=0;i<60;++i) {
-            const qreal a = i * 6.28318530718 / 60.0;
-            const qreal outer = r-20;
-            const qreal inner = outer - (i%5==0 ? 8 : 3);
-            p.setPen(QPen(i%5==0 ? QColor("#b8c0d4") : QColor("#59647b"), i%5==0 ? 1.4 : 0.8));
-            p.drawLine(QPointF(c.x()+std::cos(a)*inner,c.y()+std::sin(a)*inner),
-                       QPointF(c.x()+std::cos(a)*outer,c.y()+std::sin(a)*outer));
-        }
-        // Vinyl surface with concentric grooves and a subtle radial sheen.
-        p.setPen(Qt::NoPen);
-        p.setBrush(QColor("#171e2b"));
-        p.drawEllipse(c, r*0.76, r*0.76);
-        for (int i=0;i<9;++i) {
-            const qreal groove = r*(0.34 + i*0.047);
-            p.setPen(QPen(i%2 ? QColor("#30394b") : QColor("#414b60"), 0.8));
-            p.setBrush(Qt::NoBrush);
-            p.drawEllipse(c, groove, groove);
-        }
-        p.setPen(QPen(QColor("#5b6680"), 1.5));
-        p.setBrush(QColor("#252e41"));
-        p.drawEllipse(c, r*0.30, r*0.30);
-        p.setPen(QPen(accent, 2));
-        p.setBrush(QColor("#0d111b"));
-        p.drawEllipse(c, r*0.235, r*0.235);
-        p.setPen(QPen(QColor("#59647b"), 1));
-        p.setBrush(QColor("#1c2434"));
-        p.drawEllipse(c, r*0.18, r*0.18);
-        if (!jogLogo_.isNull()) {
-            const QRectF logoRect(c.x()-r*0.155, c.y()-r*0.105, r*0.31, r*0.21);
-            QPainterPath logoClip;
-            logoClip.addEllipse(c, r*0.175, r*0.175);
-            p.save();
-            p.setClipPath(logoClip);
-            p.drawPixmap(logoRect, jogLogo_, QRectF(jogLogo_.rect()));
-            p.restore();
-        } else {
-            p.setPen(QColor("#f0edff"));
-            p.setFont(QFont("Sans Serif", 10, QFont::Black));
-            p.drawText(QRectF(c.x()-43,c.y()-11,86,18),Qt::AlignCenter,"ARECSON");
-        }
+        p.drawEllipse(c, r*0.285, r*0.285);
+        p.setPen(QPen(QColor("#6e7780"), 1.0));
+        p.setBrush(QColor("#11161c"));
+        p.drawEllipse(c, r*0.245, r*0.245);
+        p.setPen(QPen(QColor("#d9dde0"), 1.2));
+        p.setBrush(QColor("#090c10"));
+        p.drawEllipse(c, r*0.205, r*0.205);
+
+        // Neutral centre medallion; the supplied controller photo remains
+        // the authority for the exact Numark emblem artwork.
+        p.setPen(QPen(QColor("#cfd4d8"), 1.5));
+        p.setBrush(QColor("#252c33"));
+        p.drawEllipse(c, r*0.155, r*0.155);
+        p.setPen(QPen(QColor("#edf0f2"), 1.0));
+        p.setBrush(Qt::NoBrush);
+        p.drawEllipse(c, r*0.125, r*0.125);
+        p.setPen(QPen(QColor("#e4e8eb"), 2.0, Qt::SolidLine, Qt::RoundCap));
+        p.drawLine(QPointF(c.x()-r*0.07,c.y()), QPointF(c.x()+r*0.07,c.y()));
+        p.drawLine(QPointF(c.x(),c.y()-r*0.07), QPointF(c.x(),c.y()+r*0.07));
+
         const qreal a = markerAngle_ * 3.14159265359 / 180.0;
-        p.setPen(QPen(QColor("#ff946e"), 3.2, Qt::SolidLine, Qt::RoundCap));
-        p.drawLine(QPointF(c.x()+std::cos(a)*r*0.58,c.y()+std::sin(a)*r*0.58),
+        p.setPen(QPen(QColor("#f0f2f4"), 3.0, Qt::SolidLine, Qt::RoundCap));
+        p.drawLine(QPointF(c.x()+std::cos(a)*r*0.16,c.y()+std::sin(a)*r*0.16),
                    QPointF(c.x()+std::cos(a)*r*0.91,c.y()+std::sin(a)*r*0.91));
-        p.setBrush(QColor("#ffb18f"));
-        p.setPen(Qt::NoPen);
-        p.drawEllipse(QPointF(c.x()+std::cos(a)*r*0.91,c.y()+std::sin(a)*r*0.91),3.2,3.2);
+        if (touched_) {
+            p.setPen(QPen(QColor("#ffffff"), 2.0));
+            p.setBrush(Qt::NoBrush);
+            p.drawEllipse(c, r-7.0, r-7.0);
+        }
     }
     void mousePressEvent(QMouseEvent *e) override
     {
