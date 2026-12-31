@@ -1,40 +1,46 @@
 # ARECSON DJ STUDIO — Native Edition
 
-This is the beginning of the real desktop application, separate from the earlier HTML prototype.
+Native C++ desktop application for Linux and Windows. The earlier HTML/Electron prototypes are separate and are not the product target.
 
 ## Technology
-- C++20 and Qt 6 Widgets for a native desktop interface.
-- Qt Multimedia for two independent audio decks.
-- RtMidi on Linux and the native Windows Multimedia API for MIDI input discovery and events.
-- CMake for Linux Mint and Windows builds.
+- C++20 and Qt 6 Widgets.
+- Qt Multimedia for the current two-deck playback foundation.
+- RtMidi on Linux and Windows WinMM for MIDI input.
+- CMake for cross-platform builds.
 
-## Current foundation
-- Two independent players with load, play, pause and stop.
-- Cue point set/return.
-- Position seeking and track time.
+## Implemented foundation
+- Two independent audio players with file loading, play, pause and stop.
+- Cue set/return, seeking and track time.
 - Channel levels, master level and software crossfader.
-- MIDI input discovery and live MIDI event monitor when RtMidi is installed.
-- MIDI Learn for Play/Cue on both decks, crossfader, channel levels, pitch and eight hot-cue pads.
-- Per-deck pitch control (±8%) and four software hot-cue slots.
-- Learned mappings are stored in the user's application settings and restored on next launch.
+- MIDI device discovery, event monitor and MIDI Learn.
+- Learnable Play/Cue, crossfader, channel level, pitch and eight hot-cue pad actions.
+- Per-deck pitch control (±8%) and four hot-cue slots per deck.
+- MIDI mappings persist in application settings.
 
-## Numark Party Mix Live
-The project is being tailored to the Party Mix Live. The exact button, jog, pad, LED and encoder assignments must be captured from the physical controller. MIDI Learn now supports Play/Cue, crossfader, channel levels, pitch and eight hot-cue pad actions. The first press on an unassigned hot-cue slot stores its position; subsequent presses jump to it. Mappings are saved in application settings. Jog-wheel scratching, EQ, filters, beat matching and LED feedback still require further development and hardware capture.
+## Party Mix Live status
+The application is tailored toward the Numark Party Mix Live, but its exact hardware mapping still needs to be captured and validated on the physical controller. Jog scratching, hardware LED feedback and some controller-specific functions are not implemented yet.
 
 ## Build on Linux Mint
-Install dependencies:
+Install:
 ```bash
 sudo apt update
-sudo apt install build-essential cmake qt6-base-dev qt6-multimedia-dev qtmultimedia6-dev librtmidi-dev
+sudo apt install build-essential cmake qt6-base-dev qt6-multimedia-dev librtmidi-dev
 ```
-Build:
+Build and run:
 ```bash
-cmake -S native -B build
-cmake --build build -j"$(nproc)"
+cmake -S native -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
 ./build/arecson-dj
 ```
 
-On Linux, install RtMidi with the package above. On Windows, MIDI input uses the built-in WinMM API and does not require RtMidi.
+## Windows
+Build with CMake, Qt 6.8.3 and MSVC 2022 x64. MIDI input uses the Windows Multimedia API (WinMM), so RtMidi is not required on Windows.
 
-## Status
-Early native foundation. The expanded MIDI Learn and hot-cue functions must be tested with the actual Party Mix Live. EQ, filters, jog-wheel/scratch behavior, waveform analysis, beat grids, proper master/cue audio routing and LED feedback remain planned. Physical controller validation is required.
+## Automated packages
+GitHub Actions builds both platforms. It produces a Linux x86_64 DEB and tar.gz, plus a Windows x64 ZIP containing the executable and deployed Qt runtime. Workflow artifacts are temporary CI test packages, not yet signed installers.
+
+## Audio-engine limitation — important
+The current version uses two Qt Multimedia players. This is a working starting point for playback, but it is not yet a professional shared DJ audio engine. Proper per-deck EQ, filter DSP, scratch/jog processing, beat synchronization and master/headphone cue routing must be implemented and tested before calling the application complete.
+
+## Validation
+A successful CI compile proves that the source builds; it does not prove that the Party Mix Live hardware mapping or audio behavior works. Those require physical testing on Windows and Linux.
