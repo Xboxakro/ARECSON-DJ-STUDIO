@@ -3,7 +3,7 @@ package org.arecson.dj;
 import android.content.Context;
 import android.media.midi.MidiDevice;
 import android.media.midi.MidiDeviceInfo;
-import android.media.midi.MidiInputPort;
+import android.media.midi.MidiOutputPort;
 import android.media.midi.MidiManager;
 import android.media.midi.MidiReceiver;
 import android.os.Bundle;
@@ -16,7 +16,7 @@ public class UsbMidiActivity extends QtActivity {
     private static final String TAG = "ArecsonUsbMidi";
     private MidiManager midiManager;
     private MidiDevice openedDevice;
-    private MidiInputPort inputPort;
+    private MidiOutputPort outputPort;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private static native void nativeOnMidiMessage(int status, int data1, int data2);
@@ -39,15 +39,14 @@ public class UsbMidiActivity extends QtActivity {
         MidiDeviceInfo[] devices = midiManager.getDevices();
         for (MidiDeviceInfo info : devices) {
             for (MidiDeviceInfo.PortInfo port : info.getPorts()) {
-                if (port.getType() == MidiDeviceInfo.PortInfo.TYPE_INPUT) {
+                if (port.getType() == MidiDeviceInfo.PortInfo.TYPE_OUTPUT) {
                     midiManager.openDevice(info, device -> {
                         if (device == null) return;
                         closeCurrent();
                         openedDevice = device;
-                        inputPort = device.openInputPort(port.getPortNumber());
-                        if (inputPort == null) { closeCurrent(); return; }
-                        inputPort.onFlush();
-                        inputPort.connect(new MidiReceiver() {
+                        outputPort = device.openOutputPort(port.getPortNumber());
+                        if (outputPort == null) { closeCurrent(); return; }
+                        outputPort.registerReceiver(new MidiReceiver() {
                             private int runningStatus = 0;
                             private int first = -1;
                             @Override public void onSend(byte[] data, int offset, int count,
@@ -79,9 +78,9 @@ public class UsbMidiActivity extends QtActivity {
     }
 
     private void closeCurrent() {
-        if (inputPort != null) {
-            try { inputPort.close(); } catch (Exception ignored) {}
-            inputPort = null;
+        if (outputPort != null) {
+            try { outputPort.unregisterReceiver(); outputPort.close(); } catch (Exception ignored) {}
+            outputPort = null;
         }
         if (openedDevice != null) {
             try { openedDevice.close(); } catch (Exception ignored) {}
