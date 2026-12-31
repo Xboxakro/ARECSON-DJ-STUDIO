@@ -241,6 +241,53 @@ private:
     bool touched_=false;
 };
 
+class SpeakerGrilleWidget final : public QFrame
+{
+public:
+    explicit SpeakerGrilleWidget(QWidget *parent = nullptr) : QFrame(parent)
+    {
+        setFixedSize(82, 82);
+        setAttribute(Qt::WA_TranslucentBackground, false);
+    }
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        const QRectF bounds = rect().adjusted(1.5, 1.5, -1.5, -1.5);
+        const QPointF center = bounds.center();
+        const qreal radius = qMin(bounds.width(), bounds.height()) * 0.5;
+        p.setPen(QPen(QColor("#3a4352"), 2.0));
+        p.setBrush(QColor("#0b0f16"));
+        p.drawEllipse(bounds);
+        p.setPen(QPen(QColor("#252e3d"), 1.0));
+        p.setBrush(QColor("#111722"));
+        p.drawEllipse(bounds.adjusted(4, 4, -4, -4));
+        QPainterPath grilleClip;
+        grilleClip.addEllipse(bounds.adjusted(7, 7, -7, -7));
+        p.save();
+        p.setClipPath(grilleClip);
+        // Dense, evenly spaced perforations reproduce the real speaker mesh.
+        for (int y = -8; y <= 8; ++y) {
+            for (int x = -8; x <= 8; ++x) {
+                const qreal px = center.x() + x * 4.0 + ((y & 1) ? 2.0 : 0.0);
+                const qreal py = center.y() + y * 4.0;
+                const qreal distance = std::hypot(px - center.x(), py - center.y());
+                if (distance > radius - 9.0) continue;
+                p.setPen(Qt::NoPen);
+                p.setBrush(QColor("#03060a"));
+                p.drawEllipse(QPointF(px + 0.7, py + 0.9), 1.35, 1.35);
+                p.setBrush(QColor("#3a4351"));
+                p.drawEllipse(QPointF(px, py), 1.15, 1.15);
+            }
+        }
+        p.restore();
+        p.setPen(QPen(QColor("#080b10"), 1.0));
+        p.setBrush(Qt::NoBrush);
+        p.drawEllipse(bounds.adjusted(2, 2, -2, -2));
+    }
+};
+
 class FrequencyLinesWidget final : public QWidget
 {
 public:
@@ -601,12 +648,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     diyRailLayout->setContentsMargins(34, 8, 34, 8);
     diyRailLayout->setSpacing(24);
     auto makeSpeakerGrille = [diyExpansionRail](const QString &name) {
-        auto *speaker = new QFrame(diyExpansionRail);
+        auto *speaker = new SpeakerGrilleWidget(diyExpansionRail);
         speaker->setObjectName(name);
-        speaker->setFixedSize(82, 82);
-        speaker->setStyleSheet(
-            "QFrame#" + name + "{border:2px solid #30394a;border-radius:41px;"
-            "background:qradialgradient(cx:0.5,cy:0.5,radius:0.52,fx:0.42,fy:0.38,stop:0 #080b11,stop:0.62 #121925,stop:0.88 #080b10,stop:1 #252d3b);}");
         return speaker;
     };
     auto *leftSpeaker = makeSpeakerGrille("leftSpeakerGrille");
