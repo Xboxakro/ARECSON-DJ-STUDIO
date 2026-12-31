@@ -104,6 +104,12 @@ public:
         if (playing_ && !touched_) spinTimer_->start();
         else spinTimer_->stop();
     }
+    void setHardwareTouch(bool touched) {
+        touched_ = touched;
+        if (touched_) spinTimer_->stop();
+        else if (playing_) spinTimer_->start();
+        update();
+    }
     void advanceMarker(qreal degrees) {
         markerAngle_ = std::fmod(markerAngle_ + degrees, 360.0);
         update();
@@ -1649,11 +1655,13 @@ void MainWindow::activateMidiAction(const QString &action, int value)
     else if (action == "JOG_TOUCH_A") {
         midiJogTouchA = pressed;
         leftDeck.setJogTouch(pressed);
+        if (leftJogWidget) leftJogWidget->setHardwareTouch(pressed);
         if (!pressed) { leftDeck.setJogRate(0.0f); engine.setJogBend(0, 1.0f); }
     }
     else if (action == "JOG_TOUCH_B") {
         midiJogTouchB = pressed;
         rightDeck.setJogTouch(pressed);
+        if (rightJogWidget) rightJogWidget->setHardwareTouch(pressed);
         if (!pressed) { rightDeck.setJogRate(0.0f); engine.setJogBend(1, 1.0f); }
     }
     else if (action == "JOG_A" || action == "JOG_B") {
