@@ -1,6 +1,7 @@
 #pragma once
 #include <QObject>
 #include <QStringList>
+#include <vector>
 #include <memory>
 
 #ifdef ARECSON_HAS_RTMIDI
