@@ -66,6 +66,33 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         dialog->exec();
         dialog->deleteLater();
     });
+    auto *keyboardMenu = menuBar()->addMenu("TECLADO");
+    auto addKeyboardAction = [this, keyboardMenu](const QString &label, const QKeySequence &shortcut,
+                                                   const std::function<void()> &callback) {
+        auto *action = keyboardMenu->addAction(label);
+        action->setShortcut(shortcut);
+        connect(action, &QAction::triggered, this, callback);
+    };
+    addKeyboardAction("PLAY Deck A", QKeySequence("A"), [this] { leftDeck.play(); });
+    addKeyboardAction("CUE Deck A", QKeySequence("S"), [this] { leftDeck.returnToCue(); });
+    addKeyboardAction("PLAY Deck B", QKeySequence("D"), [this] { rightDeck.play(); });
+    addKeyboardAction("CUE Deck B", QKeySequence("F"), [this] { rightDeck.returnToCue(); });
+    keyboardMenu->addSeparator();
+    addKeyboardAction("Pausa ambos decks", QKeySequence(Qt::Key_Space), [this] {
+        leftDeck.pause();
+        rightDeck.pause();
+    });
+    keyboardMenu->addSeparator();
+    addKeyboardAction("Deck A — Pad 1", QKeySequence("Q"), [this] { leftDeck.triggerHotCue(0); });
+    addKeyboardAction("Deck A — Pad 2", QKeySequence("W"), [this] { leftDeck.triggerHotCue(1); });
+    addKeyboardAction("Deck A — Pad 3", QKeySequence("E"), [this] { leftDeck.triggerHotCue(2); });
+    addKeyboardAction("Deck A — Pad 4", QKeySequence("R"), [this] { leftDeck.triggerHotCue(3); });
+    keyboardMenu->addSeparator();
+    addKeyboardAction("Deck B — Pad 1", QKeySequence("U"), [this] { rightDeck.triggerHotCue(0); });
+    addKeyboardAction("Deck B — Pad 2", QKeySequence("I"), [this] { rightDeck.triggerHotCue(1); });
+    addKeyboardAction("Deck B — Pad 3", QKeySequence("O"), [this] { rightDeck.triggerHotCue(2); });
+    addKeyboardAction("Deck B — Pad 4", QKeySequence("P"), [this] { rightDeck.triggerHotCue(3); });
+
     auto *guideAction = menuBar()->addAction("GUÍA PARA APRENDER");
     connect(guideAction, &QAction::triggered, this, [this] {
         auto *dialog = new QDialog(this);
