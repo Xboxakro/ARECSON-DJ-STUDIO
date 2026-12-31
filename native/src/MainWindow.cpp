@@ -1216,12 +1216,21 @@ void MainWindow::handleMidiMessage(int status, int data1, int data2)
         ? (0x90 | channel) : status;
     const QString eventKey = QString("%1:%2").arg(normalizedStatus).arg(data1);
 
-    // Live MIDI diagnostics: show every incoming message, even when it is not mapped.
+    // Live MIDI diagnostics: show raw status, channel, data and whether
+    // this event currently has an action assigned. This makes first-run
+    // hardware checks possible without guessing the controller's MIDI map.
     if (midiActivity) {
         const QString kind = messageType == 0xB0 ? "CC" :
                              messageType == 0x90 || messageType == 0x80 ? "NOTE" : "MIDI";
-        midiActivity->setText(QString("MIDI RECIBIDO  ·  CANAL %1  ·  %2 %3  ·  VALOR %4")
-            .arg(channel + 1).arg(kind).arg(data1).arg(data2));
+        QStringList mappedActions;
+        for (auto it = midiMap.cbegin(); it != midiMap.cend(); ++it) {
+            if (it.value() == eventKey) mappedActions << it.key();
+        }
+        const QString assignment = mappedActions.isEmpty()
+            ? "SIN ASIGNAR" : "ASIGNADO: " + mappedActions.join(", ");
+        midiActivity->setText(QString("MIDI 0x%1  ·  CANAL %2  ·  %3 %4  ·  VALOR %5  ·  %6")
+            .arg(status, 2, 16, QLatin1Char('0')).arg(channel + 1)
+            .arg(kind).arg(data1).arg(data2).arg(assignment).toUpper());
     }
 
     if (!learningAction.isEmpty()) {
