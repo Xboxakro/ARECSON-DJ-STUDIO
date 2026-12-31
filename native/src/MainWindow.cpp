@@ -714,8 +714,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         stripLayout->setContentsMargins(5, 8, 5, 6);
         stripLayout->setSpacing(5);
 
-        auto makeKnob = [stripLayout, suffix, this](const QString &label, const QString &key) {
+        // Three physical rotary controls per channel: LEVEL, TREBLE and BASS.
+        // Keep them in one horizontal row, as on the Party Mix Live faceplate.
+        auto *eqRow = new QHBoxLayout;
+        eqRow->setSpacing(2);
+        auto makeKnob = [eqRow, suffix, this](const QString &label, const QString &key) {
             auto *cell = new QVBoxLayout;
+            cell->setSpacing(1);
             auto *caption = new QLabel(label);
             caption->setAlignment(Qt::AlignHCenter);
             caption->setStyleSheet("font-size:10px;font-weight:900;color:#c3b9ff");
@@ -724,7 +729,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             dial->setValue(5);
             dial->setNotchesVisible(true);
             dial->setWrapping(false);
-            dial->setFixedSize(54,54);
+            dial->setFixedSize(42,42);
             dial->setToolTip(label);
             auto *value = new QLabel("5");
             value->setAlignment(Qt::AlignHCenter);
@@ -732,7 +737,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             cell->addWidget(caption);
             cell->addWidget(dial, 0, Qt::AlignHCenter);
             cell->addWidget(value);
-            stripLayout->addLayout(cell);
+            eqRow->addLayout(cell, 1);
             midiDials.insert(key + suffix, dial);
             connect(dial, &QDial::valueChanged, value, [value](int v) {
                 value->setText(QString::number(v));
@@ -745,7 +750,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         // Keep the virtual hardware faithful: the engine's MID band stays neutral.
         auto *high = makeKnob("TREBLE", "HIGH");
         auto *low = makeKnob("BASS", "LOW");
-        auto *filter = makeKnob("FILTER", "FILTER");
+        stripLayout->addLayout(eqRow);
         connect(level, &QDial::valueChanged, this, [this, deck](int v) {
             if (deck == &leftDeck) leftTrim = static_cast<float>(v) / 5.0f;
             else rightTrim = static_cast<float>(v) / 5.0f;
@@ -757,9 +762,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         };
         connect(low, &QDial::valueChanged, this, [applyEq](int) { applyEq(); });
         connect(high, &QDial::valueChanged, this, [applyEq](int) { applyEq(); });
-        connect(filter, &QDial::valueChanged, this, [deck](int v) {
-            deck->setFilter((v - 5) / 5.0f);
-        });
 
         auto *faderLabel = new QLabel("CHANNEL");
         faderLabel->setAlignment(Qt::AlignHCenter);
