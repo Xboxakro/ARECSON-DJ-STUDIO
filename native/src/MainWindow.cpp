@@ -20,6 +20,7 @@
 #include <QDialog>
 #include <QTextBrowser>
 #include <QPainter>
+#include <QMouseEvent>
 #include <QPolygonF>
 #include <QMenuBar>
 #include <QAction>
@@ -27,6 +28,7 @@
 #include "WaveformWidget.h"
 #include <utility>
 #include <functional>
+#include <cmath>
 
 class JogPlatterWidget final : public QWidget
 {
