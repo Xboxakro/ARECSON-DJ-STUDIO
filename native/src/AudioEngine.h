@@ -50,7 +50,7 @@ private:
     // reaching the oldest buffered sample.
     static constexpr std::size_t RingFrames = 524288;
     struct Stream {
-        std::array<float, RingFrames * 2> ring{};
+        std::vector<float> ring = std::vector<float>(RingFrames * 2, 0.0f);
         std::atomic<std::uint64_t> readFrame{0};
         std::atomic<std::uint64_t> writeFrame{0};
         std::atomic<bool> playing{false};
