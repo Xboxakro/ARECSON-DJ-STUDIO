@@ -12,6 +12,7 @@ void Deck::load(const QUrl &url)
     source_ = url;
     cuePositionMs_ = 0;
     hotCues_ = {{-1, -1, -1, -1}};
+    loopActive_ = false;
     if (engine_ && url.isLocalFile())
         engine_->load(index_, url.toLocalFile().toStdString());
     emit trackLoaded(url.isLocalFile() ? QFileInfo(url.toLocalFile()).fileName() : url.fileName());
@@ -80,6 +81,30 @@ void Deck::setCueMonitor(bool enabled)
 {
     if (engine_) engine_->setDeckCueMonitor(index_, enabled);
 }
+
+void Deck::toggleBeatLoop(double beats)
+{
+    if (loopActive_) {
+        loopActive_ = false;
+        return;
+    }
+    if (!isLoaded() || duration() <= 0 || beats <= 0.0) return;
+    loopStartMs_ = position();
+    // Temporary 120 BPM reference until real track-tempo analysis is integrated.
+    const qint64 lengthMs = qMax<qint64>(125, qRound64(beats * 500.0));
+    loopEndMs_ = qMin(duration(), loopStartMs_ + lengthMs);
+    if (loopEndMs_ - loopStartMs_ < 100) return;
+    loopActive_ = true;
+}
+
+void Deck::updateLoop()
+{
+    if (!loopActive_ || !playing_) return;
+    if (position() >= loopEndMs_) seek(loopStartMs_);
+}
+
+bool Deck::loopActive() const noexcept { return loopActive_; }
+
 void Deck::setJogTouch(bool touched)
 {
     if (!engine_ || touched == jogTouched_) return;
