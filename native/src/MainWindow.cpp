@@ -75,7 +75,7 @@ class JogPlatterWidget final : public QWidget
 public:
     explicit JogPlatterWidget(QWidget *parent = nullptr) : QWidget(parent)
     {
-        setFixedSize(210, 210);
+        setFixedSize(258, 258);
         setCursor(Qt::OpenHandCursor);
         setToolTip("Arrastra el plato para hacer scratch; suelta para volver a la reproducción.");
         motionStopTimer_ = new QTimer(this);
@@ -1008,7 +1008,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
 {
     auto *box = new QGroupBox(name == "DECK A" ? "PLATO A  /  DECK IZQUIERDO" : "PLATO B  /  DECK DERECHO");
     box->setObjectName(name == "DECK A" ? "deckA" : "deckB");
-    box->setMinimumWidth(390);
+    box->setMinimumWidth(450);
     box->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     auto *v = new QVBoxLayout(box);
     v->setContentsMargins(8, 10, 8, 8);
@@ -1037,8 +1037,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     (*trackLabel)->setWordWrap(true);
     v->addWidget(*trackLabel);
     auto *waveform = new WaveformWidget;
-    waveform->setMinimumHeight(78);
-    waveform->setMaximumHeight(96);
+    waveform->setMinimumHeight(66);
+    waveform->setMaximumHeight(78);
     v->addWidget(waveform);
     if (deck == &leftDeck) leftWaveform = waveform; else rightWaveform = waveform;
     const int analyzerDeck = deck == &leftDeck ? 0 : 1;
