@@ -44,4 +44,5 @@ private:
     float pitch_ = 0.0f;
     bool jogWasPlaying_ = false;
     bool jogTouched_ = false;
+    bool playing_ = false;
 };
