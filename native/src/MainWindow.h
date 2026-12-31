@@ -4,6 +4,7 @@
 #include <QSlider>
 #include <QPushButton>
 #include <QComboBox>
+#include <QHash>
 #include "Deck.h"
 #include "MidiManager.h"
 
@@ -17,6 +18,9 @@ private:
                        QSlider **volume, QSlider **seek, QLabel **timeLabel);
     void refreshDeck(Deck *deck, QSlider *seek, QLabel *timeLabel, qint64 position);
     void refreshMidiDevices();
+    void beginMidiLearn(const QString &action, const QString &label);
+    void handleMidiMessage(int status, int data1, int data2);
+    void activateMidiAction(const QString &action, int value);
     Deck leftDeck;
     Deck rightDeck;
     MidiManager midi;
@@ -33,5 +37,7 @@ private:
     QLabel *midiActivity = nullptr;
     QComboBox *midiDevices = nullptr;
     float masterGain = 0.85f;
+    QHash<QString, QString> midiMap;
+    QString learningAction;
     void updateMix();
 };
