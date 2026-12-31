@@ -98,6 +98,7 @@ void AudioEngine::load(int deck, const std::string& path)
     }
     s.playing.store(false, std::memory_order_release);
     s.paused.store(true, std::memory_order_release);
+    s.jogTouched.store(false, std::memory_order_release);
     s.jogDeltaFrames.store(0, std::memory_order_relaxed);
     s.jogRate.store(0.0f, std::memory_order_relaxed);
     s.isLoaded.store(false, std::memory_order_release);
