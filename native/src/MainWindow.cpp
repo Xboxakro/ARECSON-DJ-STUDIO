@@ -911,6 +911,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         addFeature("Loops, Hot Cues, efectos y herramientas de actuación.");
         addFeature("Edición PRO privada de ARECSON DJ STUDIO.");
         layout->addStretch(1);
+        auto *contact = new QLabel(
+            "CONTACTO  ·  <a href=\"mailto:arecsondjstudio@gmail.com\">arecsondjstudio@gmail.com</a>");
+        contact->setOpenExternalLinks(true);
+        contact->setTextFormat(Qt::RichText);
+        contact->setAlignment(Qt::AlignCenter);
+        contact->setStyleSheet("color:#aeb6ca;font-size:11px;padding:3px;");
+        layout->addWidget(contact);
         auto *version = new QLabel("ARECSON DJ STUDIO PRO  ·  Versión en desarrollo");
         version->setStyleSheet("color:#818aa1;font-size:10px;");
         version->setAlignment(Qt::AlignCenter);
