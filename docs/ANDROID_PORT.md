@@ -1,41 +1,41 @@
 # ARECSON DJ STUDIO for Android
 
-## Android port
+## Project status
 
-The Android edition is being developed on the dedicated `android` branch, based on the native C++ desktop audio engine. It is intended to be a real Qt/C++ Android application, not an Electron or browser wrapper.
+The dedicated `android` branch contains the first native Qt/C++ Android port work. It is not a web page or Electron wrapper. The Android target is configured for ARM64 and has a dedicated GitHub Actions APK build workflow.
 
-## Planned application features
+The Android interface now switches to a vertically stacked, scrollable touch layout on phones. The same two-deck engine and mixer UI are shared with the desktop target.
 
-- Two decks with local audio-file loading, play/pause, cue, seek and track time.
+## Current application code
+
+- Two decks with local audio-file selection, play/pause, cue, seek and track time.
 - Channel gain, three-band EQ, filter, pitch and crossfader.
-- Touch-friendly layout for phones and tablets.
-- USB-MIDI controller support, with MIDI Learn for supported controls.
-- USB audio output selection where Android exposes the device.
-- Independent headphone cue only when the connected USB audio device and Android audio stack expose a suitable multichannel output.
+- Four hot-cue slots per deck.
+- Android-specific Qt application sizing and touch-friendly scrolling.
+- miniaudio configured to use Android AAudio/OpenSL ES backends.
+- Android manifest and ARM64 build configuration.
 
-## Android platform requirements
+## Not implemented yet
 
-- Qt 6 for Android and the Android SDK/NDK.
-- Android USB host / USB OTG support on the phone or tablet.
-- USB permission handling for connected controllers.
-- Android-compatible low-latency audio using AAudio or OpenSL ES through miniaudio.
-- A dedicated Android MIDI implementation. The desktop RtMidi and Windows WinMM backends are not Android MIDI backends and must not be assumed to work on Android.
+- **Android USB-MIDI input is not implemented.** The current RtMidi backend is desktop-only and WinMM is Windows-only. The Android build currently reports no MIDI backend, so the Numark Party Mix Live cannot yet control the app.
+- USB device permission handling and controller hot-plug detection are not implemented.
+- Android audio-device selection and independent headphone-CUE routing have not been verified.
+- No APK has yet been confirmed as successfully built or tested on a phone.
+
+Do not install or advertise this branch as a working Party Mix Live Android edition until these items are completed.
+
+## Build target
+
+The workflow `.github/workflows/android-build.yml` targets Android ARM64 (arm64-v8a), Android API 23 minimum, Qt 6.8.3 and Android NDK 26.1.10909125. A successful workflow run will publish an APK artifact named `arecson-dj-studio-android-arm64`.
 
 ## Numark Party Mix Live compatibility
 
-The Party Mix Live is the intended controller, but compatibility is not yet certified. USB-MIDI detection, jog messages, touch sensing, audio device exposure, power requirements and headphone routing must all be tested on a real Android device. A powered USB-C OTG hub may be required.
+The Party Mix Live remains the target controller, but compatibility is not certified. Before calling the Android edition complete, it must be tested on a real Android phone/tablet for:
 
-A two-channel stereo output can play the mix, but cannot provide independent headphone cue. Four-channel USB audio is required for separate master and cue outputs, and Android devices do not all expose those channels.
+1. USB OTG connection, permission grant, disconnect and reconnect.
+2. MIDI detection and reliable input from buttons, knobs, faders, jog wheels and jog touch.
+3. Audio playback without dropouts.
+4. USB audio output channel count and separate master/headphone routing.
+5. Audio focus, screen rotation, backgrounding and return to the app.
 
-## Build and release status
-
-This branch is the Android port work area. No APK or AAB is published yet. Do not treat the desktop Windows/Linux packages as Android installers. An Android package will be published only after the Android target builds successfully and its basic playback and permission flow have been checked.
-
-## Hardware test checklist
-
-1. Confirm Android USB-host support and grant USB device permission.
-2. Detect the controller and receive MIDI messages reliably.
-3. Validate play, cue, faders, knobs, jog and jog-touch mapping.
-4. Play audio without dropouts at supported sample rates.
-5. Check USB audio channel count and master/headphone routing.
-6. Test disconnect/reconnect, screen rotation, backgrounding and audio focus.
+A powered USB-C OTG hub may be required. A stereo-only output cannot provide independent headphone cue; separate master and cue require a compatible multichannel USB audio device and Android audio routing support.
