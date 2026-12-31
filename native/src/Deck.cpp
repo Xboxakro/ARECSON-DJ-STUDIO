@@ -1,6 +1,7 @@
 #include "Deck.h"
 #include <QFileInfo>
 #include <algorithm>
+#include <QTimer>
 
 Deck::Deck(AudioEngine* engine, int index, QObject *parent)
     : QObject(parent), engine_(engine), index_(index)
@@ -9,6 +10,9 @@ Deck::Deck(AudioEngine* engine, int index, QObject *parent)
 
 void Deck::load(const QUrl &url)
 {
+    ++loadGeneration_;
+    pendingPlay_ = false;
+    pendingPlayAttempts_ = 0;
     source_ = url;
     cuePositionMs_ = 0;
     hotCues_ = {{-1, -1, -1, -1}};
@@ -27,20 +31,52 @@ void Deck::load(const QUrl &url)
 }
 void Deck::play()
 {
-    if (!engine_ || !isLoaded()) return;
-    if (!engine_->start()) return;
-    engine_->play(index_);
-    playing_ = true;
-    emit playbackChanged(true);
+    if (!engine_) return;
+    if (isLoaded()) {
+        if (!engine_->start()) return;
+        engine_->play(index_);
+        playing_ = true;
+        pendingPlay_ = false;
+        emit playbackChanged(true);
+        return;
+    }
+    // Loading/decoding runs on the audio worker. Queue PLAY briefly so a
+    // quick click after selecting a track is not silently discarded.
+    pendingPlay_ = true;
+    pendingPlayAttempts_ = 0;
+    tryPendingPlay(loadGeneration_);
+}
+
+void Deck::tryPendingPlay(int generation)
+{
+    if (!pendingPlay_ || generation != loadGeneration_ || !engine_) return;
+    if (isLoaded()) {
+        pendingPlay_ = false;
+        if (!engine_->start()) return;
+        engine_->play(index_);
+        playing_ = true;
+        emit playbackChanged(true);
+        return;
+    }
+    if (++pendingPlayAttempts_ >= 250) {
+        pendingPlay_ = false;
+        emit playbackChanged(false);
+        return;
+    }
+    QTimer::singleShot(40, this, [this, generation] { tryPendingPlay(generation); });
 }
 void Deck::pause()
 {
+    pendingPlay_ = false;
+    ++loadGeneration_;
     if (engine_) engine_->pause(index_);
     playing_ = false;
     emit playbackChanged(false);
 }
 void Deck::stop()
 {
+    pendingPlay_ = false;
+    ++loadGeneration_;
     if (engine_) engine_->stop(index_);
     playing_ = false;
     jogWasPlaying_ = false;
