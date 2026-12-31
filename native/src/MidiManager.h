@@ -28,6 +28,7 @@ public:
     void refresh();
     bool openInput(int index);
     bool openOutput(int index);
+    void closeOutput();
     bool sendOutputMessage(int status, int data1, int data2);
     void closeInput();
     QString lastError() const;
