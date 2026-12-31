@@ -60,6 +60,7 @@ void AudioEngine::load(int deck, const std::string& path)
         s.seekRequested = false;
     }
     s.playing.store(false, std::memory_order_release);
+    s.paused.store(true, std::memory_order_release);
     s.isLoaded.store(false, std::memory_order_release);
     s.wake.notify_one();
 }
@@ -69,6 +70,7 @@ void AudioEngine::play(int deck)
     if (deck < 0 || deck > 1) return;
     auto& s = streams_[static_cast<std::size_t>(deck)];
     if (s.isLoaded.load(std::memory_order_acquire)) {
+        s.paused.store(false, std::memory_order_release);
         s.playing.store(true, std::memory_order_release);
         s.wake.notify_one();
     }
@@ -76,7 +78,11 @@ void AudioEngine::play(int deck)
 
 void AudioEngine::pause(int deck)
 {
-    if (deck >= 0 && deck < 2) streams_[static_cast<std::size_t>(deck)].playing.store(false, std::memory_order_release);
+    if (deck >= 0 && deck < 2) {
+        auto& stream = streams_[static_cast<std::size_t>(deck)];
+        stream.paused.store(true, std::memory_order_release);
+        stream.playing.store(false, std::memory_order_release);
+    }
 }
 
 void AudioEngine::stop(int deck)
@@ -153,7 +159,7 @@ void AudioEngine::deviceCallback(ma_device* device, void* output, const void*, m
 
 std::size_t AudioEngine::readFrames(Stream& s, float* destination, std::size_t frames) noexcept
 {
-    if (!s.playing.load(std::memory_order_acquire)) {
+    if (s.paused.load(std::memory_order_acquire)) {
         std::fill_n(destination, frames * 2, 0.0f);
         return 0;
     }
