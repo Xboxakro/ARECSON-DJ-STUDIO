@@ -23,6 +23,7 @@ public:
     void setFilter(float amount);
     void setHotCue(int slot);
     void triggerHotCue(int slot);
+    void setJogTouch(bool touched);
     qint64 position() const;
     qint64 duration() const;
     bool isLoaded() const;
@@ -41,4 +42,6 @@ private:
     std::array<qint64, 4> hotCues_{{-1, -1, -1, -1}};
     float gain_ = 0.85f;
     float pitch_ = 0.0f;
+    bool jogWasPlaying_ = false;
+    bool jogTouched_ = false;
 };
