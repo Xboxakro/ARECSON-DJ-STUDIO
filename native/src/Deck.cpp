@@ -22,6 +22,7 @@ void Deck::load(const QUrl &url)
 {
     loaded = false;
     cuePositionMs = 0;
+    hotCues = {{-1, -1, -1, -1}};
     player.stop();
     player.setSource(url);
     emit trackLoaded(url.isLocalFile() ? QFileInfo(url.toLocalFile()).fileName() : url.fileName());
@@ -33,6 +34,9 @@ void Deck::seek(qint64 ms) { player.setPosition(ms); }
 void Deck::setGain(float gain) { output.setVolume(qBound(0.0f, gain, 1.0f)); }
 void Deck::setCue() { cuePositionMs = player.position(); }
 void Deck::returnToCue() { player.pause(); player.setPosition(cuePositionMs); }
+void Deck::setPitch(float percent) { player.setPlaybackRate(qBound(0.92, 1.0 + percent / 100.0, 1.08)); }
+void Deck::setHotCue(int slot) { if (slot >= 0 && slot < 4) hotCues[static_cast<size_t>(slot)] = player.position(); }
+void Deck::triggerHotCue(int slot) { if (slot >= 0 && slot < 4 && hotCues[static_cast<size_t>(slot)] >= 0) { player.setPosition(hotCues[static_cast<size_t>(slot)]); player.play(); } }
 qint64 Deck::position() const { return player.position(); }
 qint64 Deck::duration() const { return player.duration(); }
 bool Deck::isLoaded() const { return loaded || !player.source().isEmpty(); }
