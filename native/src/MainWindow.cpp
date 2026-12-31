@@ -902,6 +902,16 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     }
     refreshAudioDevices();
     refreshMidiDevices();
+
+    // Poll MIDI port names without closing active handles. Rebuild and reopen
+    // the selected controller only when the operating system reports a change.
+    auto *midiHotplugTimer = new QTimer(this);
+    connect(midiHotplugTimer, &QTimer::timeout, this, [this] {
+        if (midi.checkForDeviceChanges())
+            refreshMidiDevices();
+    });
+    midiHotplugTimer->start(1500);
+
     updateMix();
     statusBar()->showMessage(engine.hasIndependentCueOutput()
         ? "Listo — salida de 4 canales detectada. Selecciona la Numark como salida de audio del sistema para la preescucha."
