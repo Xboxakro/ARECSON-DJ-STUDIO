@@ -59,6 +59,7 @@ bool AudioEngine::startRecording(const std::string& path)
         recordingRead_.store(0, std::memory_order_relaxed);
         recordingWrite_.store(0, std::memory_order_relaxed);
         recordingDroppedFrames_.store(0, std::memory_order_relaxed);
+        recordingLimitReached_.store(false, std::memory_order_relaxed);
         recordingStopRequested_.store(false, std::memory_order_release);
         recordingAccepting_.store(false, std::memory_order_release);
         recordingFailed_.store(false, std::memory_order_release);
@@ -91,6 +92,11 @@ bool AudioEngine::recordingFailed() const noexcept
 std::uint64_t AudioEngine::recordingDroppedFrames() const noexcept
 {
     return recordingDroppedFrames_.load(std::memory_order_relaxed);
+}
+
+bool AudioEngine::recordingLimitReached() const noexcept
+{
+    return recordingLimitReached_.load(std::memory_order_acquire);
 }
 
 static void writeLe16(std::ofstream& f, std::uint16_t v)
@@ -153,8 +159,17 @@ void AudioEngine::recordingLoop()
         const auto read = recordingRead_.load(std::memory_order_relaxed);
         const auto write = recordingWrite_.load(std::memory_order_acquire);
         const auto available = static_cast<std::size_t>(write - read);
-        if (fileOpen && available > 0) {
-            const auto count = std::min<std::size_t>(available, samples.size() / 2);
+        // Classic RIFF/WAV uses 32-bit chunk sizes. Stop cleanly before either
+        // RIFF or data size can overflow (about 6 h 12 min at 48 kHz stereo/16-bit).
+        constexpr std::uint32_t maxDataBytes = (UINT32_MAX - 36u) & ~3u;
+        if (fileOpen && dataBytes >= maxDataBytes) {
+            recordingAccepting_.store(false, std::memory_order_release);
+            recordingStopRequested_.store(true, std::memory_order_release);
+            recordingLimitReached_.store(true, std::memory_order_release);
+            recordingRead_.store(write, std::memory_order_release);
+        } else if (fileOpen && available > 0) {
+            const auto remainingFrames = static_cast<std::size_t>((maxDataBytes - dataBytes) / 4u);
+            const auto count = std::min({available, samples.size() / 2, remainingFrames});
             for (std::size_t i = 0; i < count * 2; ++i)
                 samples[i] = recordingRing_[static_cast<std::size_t>((read * 2 + i) % (RecordingRingFrames * 2))];
             for (std::size_t i = 0; i < count * 2; ++i) {
@@ -164,11 +179,20 @@ void AudioEngine::recordingLoop()
             }
             dataBytes += static_cast<std::uint32_t>(count * 4);
             recordingRead_.store(read + count, std::memory_order_release);
+            if (dataBytes >= maxDataBytes) {
+                recordingAccepting_.store(false, std::memory_order_release);
+                recordingStopRequested_.store(true, std::memory_order_release);
+                recordingLimitReached_.store(true, std::memory_order_release);
+            }
             if (!file) {
                 recordingFailed_.store(true, std::memory_order_release);
                 recordingAccepting_.store(false, std::memory_order_release);
                 recordingStopRequested_.store(true, std::memory_order_release);
             }
+            continue;
+        } else if (fileOpen && recordingLimitReached_.load(std::memory_order_acquire) && available > 0) {
+            // Discard any final callback frames that raced with the size-limit stop.
+            recordingRead_.store(write, std::memory_order_release);
             continue;
         }
 
