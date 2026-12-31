@@ -1034,6 +1034,14 @@ void MainWindow::handleMidiMessage(int status, int data1, int data2)
         ? (0x90 | channel) : status;
     const QString eventKey = QString("%1:%2").arg(normalizedStatus).arg(data1);
 
+    // Live MIDI diagnostics: show every incoming message, even when it is not mapped.
+    if (midiActivity) {
+        const QString kind = messageType == 0xB0 ? "CC" :
+                             messageType == 0x90 || messageType == 0x80 ? "NOTE" : "MIDI";
+        midiActivity->setText(QString("MIDI RECIBIDO  ·  CANAL %1  ·  %2 %3  ·  VALOR %4")
+            .arg(channel + 1).arg(kind).arg(data1).arg(data2));
+    }
+
     if (!learningAction.isEmpty()) {
         // Do not accidentally learn the release half of a button press.
         // Continuous controllers (CC) can legitimately send a value of zero.
