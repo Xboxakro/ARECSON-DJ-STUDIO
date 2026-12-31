@@ -31,7 +31,7 @@ public class UsbMidiActivity extends QtActivity {
                 @Override public void onDeviceAdded(MidiDeviceInfo info) { connectFirstInput(); }
                 @Override public void onDeviceRemoved(MidiDeviceInfo info) { connectFirstInput(); }
             }, handler);
-            connectFirstInput();
+            handler.postDelayed(this::connectFirstInput, 1800);
         }
     }
 
@@ -80,6 +80,7 @@ public class UsbMidiActivity extends QtActivity {
     }
 
     private void closeCurrent() {
+        final boolean wasConnected = openedDevice != null;
         if (outputPort != null) {
             try { if (midiReceiver != null) outputPort.unregisterReceiver(midiReceiver); outputPort.close(); } catch (Exception ignored) {}
             outputPort = null;
@@ -89,7 +90,7 @@ public class UsbMidiActivity extends QtActivity {
             try { openedDevice.close(); } catch (Exception ignored) {}
             openedDevice = null;
         }
-        nativeOnMidiDevice("USB MIDI", false);
+        if (wasConnected) nativeOnMidiDevice("USB MIDI", false);
     }
 
     @Override protected void onDestroy() {
