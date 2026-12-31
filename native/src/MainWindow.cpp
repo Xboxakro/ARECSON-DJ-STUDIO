@@ -9,6 +9,7 @@
 #include <climits>
 #include <QSettings>
 #include <QTimer>
+#include <utility>
 
 static QString timeText(qint64 ms)
 {
