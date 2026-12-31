@@ -126,7 +126,8 @@ float AudioMixerCore::processDeckSample(float x, DeckDsp &d, std::size_t channel
     return x*c.gain;
 }
 
-void AudioMixerCore::process(const float *a, const float *b, float *out, std::size_t frames,\n                             float *cueOutput, bool cueDeckA, bool cueDeckB) noexcept
+void AudioMixerCore::process(const float *a, const float *b, float *out, std::size_t frames,
+                             float *cueOutput, bool cueDeckA, bool cueDeckB) noexcept
 {
     if (!out) return;
     const auto ca=readControls(controls_[0]), cb=readControls(controls_[1]);
@@ -138,6 +139,7 @@ void AudioMixerCore::process(const float *a, const float *b, float *out, std::si
     for (std::size_t i=0; i<frames*2; ++i) {
         const float sa=a ? processDeckSample(a[i],dsp_[0],i & 1U,ca) : 0.0f;
         const float sb=b ? processDeckSample(b[i],dsp_[1],i & 1U,cb) : 0.0f;
-        out[i]=clamp(sa*gainA+sb*gainB,-1.0f,1.0f);\n        if (cueOutput) cueOutput[i] = clamp((cueDeckA ? sa : 0.0f) + (cueDeckB ? sb : 0.0f), -1.0f, 1.0f);
+        out[i]=clamp(sa*gainA+sb*gainB,-1.0f,1.0f);
+        if (cueOutput) cueOutput[i] = clamp((cueDeckA ? sa : 0.0f) + (cueDeckB ? sb : 0.0f), -1.0f, 1.0f);
     }
 }
