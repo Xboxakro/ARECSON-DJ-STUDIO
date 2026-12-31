@@ -13,6 +13,8 @@
 #include "Deck.h"
 #include "MidiManager.h"
 
+class JogPlatterWidget;
+
 class MainWindow final : public QMainWindow
 {
     Q_OBJECT
@@ -52,6 +54,8 @@ private:
     QStringList knownAudioOutputNames;
     WaveformWidget *leftWaveform = nullptr;
     WaveformWidget *rightWaveform = nullptr;
+    JogPlatterWidget *leftJogWidget = nullptr;
+    JogPlatterWidget *rightJogWidget = nullptr;
     QProgressBar *leftMeter = nullptr;
     QProgressBar *rightMeter = nullptr;
     float masterGain = 0.85f;
