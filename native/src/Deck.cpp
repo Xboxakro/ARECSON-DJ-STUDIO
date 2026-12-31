@@ -141,15 +141,15 @@ void Deck::setJogTouch(bool touched)
 {
     if (!engine_ || touched == jogTouched_) return;
     jogTouched_ = touched;
-    if (touched) {
-        jogWasPlaying_ = playing_;
-        engine_->pause(index_);
-    } else if (jogWasPlaying_) {
-        engine_->play(index_);
-    }
-    if (touched) playing_ = false;
-    else if (jogWasPlaying_) playing_ = true;
-    emit playbackChanged(playing_);
+    // Keep the stream running: the audio callback freezes the platter cursor
+    // at zero jog rate and follows signed jog motion while touch is active.
+    engine_->setJogTouch(index_, touched);
+    if (!touched) engine_->setJogRate(index_, 0.0f);
+}
+void Deck::setJogRate(float rate)
+{
+    if (engine_ && jogTouched_)
+        engine_->setJogRate(index_, std::clamp(rate, -8.0f, 8.0f));
 }
 qint64 Deck::position() const
 {
