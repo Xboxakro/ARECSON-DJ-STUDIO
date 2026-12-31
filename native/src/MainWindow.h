@@ -18,6 +18,7 @@ private:
                        QSlider **volume, QSlider **seek, QLabel **timeLabel);
     void refreshDeck(Deck *deck, QSlider *seek, QLabel *timeLabel, qint64 position);
     void refreshMidiDevices();
+    void refreshAudioDevices();
     void beginMidiLearn(const QString &action, const QString &label);
     void handleMidiMessage(int status, int data1, int data2);
     void activateMidiAction(const QString &action, int value);
@@ -39,6 +40,7 @@ private:
     QLabel *rightTime = nullptr;
     QLabel *midiActivity = nullptr;
     QComboBox *midiDevices = nullptr;
+    QComboBox *audioOutputs = nullptr;
     float masterGain = 0.85f;
     QHash<QString, QString> midiMap;
     QString learningAction;
