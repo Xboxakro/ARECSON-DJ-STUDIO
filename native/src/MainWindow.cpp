@@ -176,46 +176,30 @@ protected:
         p.setBrush(QColor("#090c10"));
         p.drawEllipse(c, r*0.205, r*0.205);
 
-        // Numark-style centre medallion, traced from the supplied Party Mix
-        // Live photo: silver ring, three curved blades and the fixed radial
-        // stripe that runs from the badge toward the top of the platter.
+        // Original ARECSON centre badge: no borrowed manufacturer emblem.
+        // The supplied project logo is cropped and fitted inside the platter hub.
         p.setPen(QPen(QColor("#cfd4d8"), 1.5));
-        p.setBrush(QColor("#252c33"));
+        p.setBrush(QColor("#111820"));
         p.drawEllipse(c, r*0.155, r*0.155);
         p.setPen(QPen(QColor("#edf0f2"), 1.0));
         p.setBrush(Qt::NoBrush);
         p.drawEllipse(c, r*0.125, r*0.125);
 
-        p.save();
-        p.setPen(QPen(QColor("#d9dde0"), 2.7, Qt::SolidLine, Qt::RoundCap));
-        p.drawLine(QPointF(c.x(), c.y()-r*0.155),
-                   QPointF(c.x(), c.y()-r*0.715));
-        p.setPen(QPen(QColor("#5b646d"), 0.9, Qt::SolidLine, Qt::RoundCap));
-        p.drawLine(QPointF(c.x()+1.8, c.y()-r*0.155),
-                   QPointF(c.x()+1.8, c.y()-r*0.715));
-
-        const qreal emblemScale = r*0.115;
-        QPainterPath blade;
-        blade.moveTo(0.02, -0.10);
-        blade.cubicTo(-0.18, -0.25, -0.76, -0.62, -0.88, -0.29);
-        blade.cubicTo(-0.99,  0.02, -0.55,  0.18, -0.25,  0.13);
-        blade.cubicTo(-0.08,  0.10, -0.03, -0.01, 0.02, -0.10);
-        blade.closeSubpath();
-        p.translate(c);
-        p.scale(emblemScale, emblemScale);
-        p.setPen(Qt::NoPen);
-        p.setBrush(QColor("#e2e5e7"));
-        for (int i=0; i<3; ++i) {
-            p.save();
-            p.rotate(i*120.0);
-            p.drawPath(blade);
-            p.restore();
+        static const QPixmap arecsonLogoSource(":/branding/arecson-logo.jpg");
+        if (!arecsonLogoSource.isNull()) {
+            const QPixmap logoCrop = arecsonLogoSource.copy(
+                0, 320, arecsonLogoSource.width(), 380);
+            const QPixmap badgeLogo = logoCrop.scaled(
+                QSize(34, 13), Qt::KeepAspectRatio, Qt::SmoothTransformation);
+            p.drawPixmap(QPointF(c.x() - badgeLogo.width()/2.0,
+                                 c.y() - badgeLogo.height()/2.0), badgeLogo);
+        } else {
+            p.setPen(QColor("#f0f2f3"));
+            p.setFont(QFont("Segoe UI", 6, QFont::Bold));
+            p.drawText(QRectF(c.x()-17, c.y()-7, 34, 14),
+                       Qt::AlignCenter, "ARECSON");
         }
-        p.setBrush(QColor("#252c33"));
-        p.drawEllipse(QPointF(0,0), 0.105, 0.105);
-        p.restore();
-        // A small moving perimeter index remains separate from the fixed
-        // Numark platter artwork.
+        // The moving perimeter index is independent of the fixed ARECSON badge.
         const qreal a = markerAngle_ * 3.14159265359 / 180.0;
         const QPointF indexPoint(c.x()+std::cos(a)*r*0.91,
                                  c.y()+std::sin(a)*r*0.91);
