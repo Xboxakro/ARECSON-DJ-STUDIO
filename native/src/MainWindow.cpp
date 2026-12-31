@@ -367,7 +367,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     brand->setStyleSheet("font-size:27px;font-weight:900;color:#c3b9ff;letter-spacing:3px;padding:8px 0");
     header->addWidget(brand);
     header->addStretch();
-    auto *hardware = new QLabel("DUAL DECK  /  CENTRAL MIXER  /  MIDI STATUS BELOW");
+    auto *hardware = new QLabel("DOBLE DECK  /  MEZCLADOR CENTRAL  /  ESTADO MIDI");
     hardware->setStyleSheet("color:#8992aa;font-size:12px;font-weight:700;letter-spacing:1px");
     header->addWidget(hardware);
     layout->addLayout(header);
@@ -379,7 +379,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *deckA = buildDeck("DECK A", &leftDeck, &leftTrack, &leftVolume, &leftSeek, &leftTime);
     auto *deckB = buildDeck("DECK B", &rightDeck, &rightTrack, &rightVolume, &rightSeek, &rightTime);
     console->addWidget(deckA, 10);
-    auto *mixer = new QGroupBox("CENTRAL MIXER");
+    auto *mixer = new QGroupBox("MEZCLADOR CENTRAL");
     auto *mixLayout = new QVBoxLayout(mixer);
     mixLayout->setContentsMargins(10, 18, 10, 12);
     mixLayout->setSpacing(8);
@@ -466,7 +466,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     buildChannelStrip("DECK B", &rightDeck, "_B", &rightVolume, &rightMeter);
     mixLayout->addLayout(channelRow, 1);
 
-    auto *masterLabel = new QLabel("MASTER OUTPUT");
+    auto *masterLabel = new QLabel("SALIDA MASTER");
     masterLabel->setAlignment(Qt::AlignHCenter);
     masterLabel->setStyleSheet("color:#ffb18f;font-weight:900;letter-spacing:1px");
     mixLayout->addWidget(masterLabel);
@@ -501,7 +501,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *performancePage = new QWidget;
     performancePage->setLayout(console);
     workspace->addTab(performancePage, "  MEZCLA  ");
-    auto *midiBox = new QGroupBox("PARTY MIX LIVE — MIDI LEARN / EVENT MONITOR");
+    auto *midiBox = new QGroupBox("PARTY MIX LIVE — ASIGNACIÓN MIDI / MONITOR DE EVENTOS");
     auto *midiLayout = new QVBoxLayout(midiBox);
     auto *audioRow = new QHBoxLayout;
     audioOutputs = new QComboBox;
@@ -674,11 +674,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         if (index >= 0) midi.openInput(index);
     });
     connect(&midi, &MidiManager::inputOpened, this, [this](const QString &name) {
-        midiActivity->setText("Recibiendo MIDI: " + name + " — move a knob, fader, jog or pad.");
-        statusBar()->showMessage("MIDI input connected: " + name);
+        midiActivity->setText("Recibiendo MIDI: " + name + " — mueve un potenciómetro, fader, jog o pad.");
+        statusBar()->showMessage("Entrada MIDI conectada: " + name);
     });
     connect(&midi, &MidiManager::inputError, this, [this](const QString &message) {
-        midiActivity->setText("MIDI error: " + message);
+        midiActivity->setText("Error MIDI: " + message);
     });
     connect(&midi, &MidiManager::midiMessage, this, &MainWindow::handleMidiMessage);
     auto *positionTimer = new QTimer(this);
@@ -706,8 +706,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     refreshMidiDevices();
     updateMix();
     statusBar()->showMessage(engine.hasIndependentCueOutput()
-        ? "Ready — 4-channel output detected. Set the Numark as the system audio output for headphone CUE."
-        : "Ready — stereo output only. Headphone CUE needs a 4-channel USB audio device; select the Numark as system output.");
+        ? "Listo — salida de 4 canales detectada. Selecciona la Numark como salida de audio del sistema para la preescucha."
+        : "Listo — solo salida estéreo. La preescucha necesita un dispositivo USB de 4 canales; selecciona la Numark como salida del sistema.");
 }
 
 void MainWindow::refreshAudioDevices()
@@ -718,7 +718,7 @@ void MainWindow::refreshAudioDevices()
     const auto devices = engine.outputDevices();
     for (const auto &device : devices) {
         QString label = QString::fromStdString(device.name);
-        if (device.isDefault) label += " (system default)";
+        if (device.isDefault) label += " (predeterminada del sistema)";
         audioOutputs->addItem(label);
     }
     audioOutputs->blockSignals(false);
@@ -755,7 +755,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     v->setContentsMargins(12, 14, 12, 12);
     v->setSpacing(8);
     auto *deckTopBar = new QHBoxLayout;
-    auto *deckIdentity = new QLabel(name == "DECK A" ? "A  /  PLAYER" : "B  /  PLAYER");
+    auto *deckIdentity = new QLabel(name == "DECK A" ? "A  /  REPRODUCTOR" : "B  /  REPRODUCTOR");
     deckIdentity->setStyleSheet("font-size:13px;font-weight:900;color:#c3b9ff;letter-spacing:2px");
     auto *bpmDisplay = new QLabel("JOG  •  CUE  •  HOT CUE");
     bpmDisplay->setStyleSheet("font-size:11px;font-weight:800;color:#ffb18f;background:#0b0e16;border:1px solid #343b52;border-radius:5px;padding:7px");
@@ -811,9 +811,9 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     connect(deck, &Deck::trackLoaded, *trackLabel, &QLabel::setText);
     auto *controls = new QHBoxLayout;
     auto *play = new QPushButton("▶  PLAY"); play->setObjectName("play"); play->setMinimumHeight(54); play->setCheckable(true);
-    auto *pause = new QPushButton("Ⅱ  PAUSE");
+    auto *pause = new QPushButton("Ⅱ  PAUSA");
     auto *cue = new QPushButton("CUE");
-    auto *stop = new QPushButton("STOP");
+    auto *stop = new QPushButton("DETENER");
     controls->addWidget(play); controls->addWidget(pause); controls->addWidget(cue); controls->addWidget(stop);
     v->addLayout(controls);
     connect(play,&QPushButton::clicked,deck,&Deck::play);
@@ -824,9 +824,9 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // regardless of whether PLAY/PAUSE came from mouse or physical MIDI.
     connect(deck, &Deck::playbackChanged, play, [play](bool playing) {
         play->setChecked(playing);
-        play->setText(playing ? "▶  PLAYING" : "▶  PLAY");
+        play->setText(playing ? "▶  REPRODUCIENDO" : "▶  PLAY");
     });
-    auto *cueSet = new QPushButton("SET CUE HERE");
+    auto *cueSet = new QPushButton("FIJAR CUE AQUÍ");
     v->addWidget(cueSet);
     connect(cueSet,&QPushButton::clicked,deck,&Deck::setCue);
 
@@ -844,11 +844,11 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     v->addLayout(pitchRow);
     if (deck == &leftDeck) leftPitch = pitch; else rightPitch = pitch;
     connect(pitch, &QSlider::valueChanged, deck, [deck](int value){ deck->setPitch(value); });
-    auto *cueMonitor = new QCheckBox("CUE TO HEADPHONES");
+    auto *cueMonitor = new QCheckBox("PREESCUCHA EN AURICULARES");
     v->addWidget(cueMonitor);
     connect(cueMonitor, &QCheckBox::toggled, deck, [deck](bool enabled){ deck->setCueMonitor(enabled); });
     auto *padModeRow = new QHBoxLayout;
-    const QStringList modes = {"HOT CUE", "AUTO LOOP", "MANUAL LOOP"};
+    const QStringList modes = {"HOT CUE", "BUCLE AUTOMÁTICO", "BUCLE MANUAL"};
     auto *modeGroup = new QButtonGroup(box);
     modeGroup->setExclusive(true);
     auto *currentPadMode = new QString("HOT CUE");
@@ -875,7 +875,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             if (*currentPadMode == "HOT CUE") {
                 deck->triggerHotCue(i);
                 pad->setText(QString("HOT CUE %1").arg(i+1));
-            } else if (*currentPadMode == "AUTO LOOP") {
+            } else if (*currentPadMode == "BUCLE AUTOMÁTICO") {
                 static const double sizes[] = {1.0, 2.0, 4.0, 8.0};
                 deck->toggleBeatLoop(sizes[i]);
             } else {
