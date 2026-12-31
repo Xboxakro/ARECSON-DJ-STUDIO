@@ -1,5 +1,6 @@
 #include "MidiManager.h"
 #include <QMetaObject>
+#include <vector>
 #include <QPointer>
 #ifdef ARECSON_HAS_RTMIDI
 #include <RtMidi.h>
@@ -31,6 +32,7 @@ void MidiManager::refreshInputs()
     errorText = "RtMidi support was not included in this build.";
 #endif
 }
+void MidiManager::refresh() { closeInput(); refreshInputs(); }
 QStringList MidiManager::availableInputs() const { return inputs; }
 bool MidiManager::isAvailable() const { return backendAvailable; }
 QString MidiManager::lastError() const { return errorText; }
