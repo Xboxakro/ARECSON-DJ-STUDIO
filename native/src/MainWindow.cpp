@@ -34,7 +34,7 @@ static QString timeText(qint64 ms)
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine, 0), rightDeck(&engine, 1)
 {
-    setWindowTitle("ARECSON DJ STUDIO — Native Edition");
+    setWindowTitle("ARECSON DJ STUDIO");
     auto *songsMenu = menuBar()->addMenu("CANCIONES");
     auto *openDeckA = songsMenu->addAction("Abrir canción en DECK A…");
     openDeckA->setShortcut(QKeySequence("Ctrl+1"));
@@ -139,7 +139,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     brand->setStyleSheet("font-size:27px;font-weight:900;color:#c3b9ff;letter-spacing:3px;padding:8px 0");
     header->addWidget(brand);
     header->addStretch();
-    auto *hardware = new QLabel("2 DECKS  /  3-BAND EQ  /  MIDI READY");
+    auto *hardware = new QLabel("DUAL DECK  /  CENTRAL MIXER  /  MIDI STATUS BELOW");
     hardware->setStyleSheet("color:#8992aa;font-size:12px;font-weight:700;letter-spacing:1px");
     header->addWidget(hardware);
     layout->addLayout(header);
@@ -151,7 +151,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *deckA = buildDeck("DECK A", &leftDeck, &leftTrack, &leftVolume, &leftSeek, &leftTime);
     auto *deckB = buildDeck("DECK B", &rightDeck, &rightTrack, &rightVolume, &rightSeek, &rightTime);
     console->addWidget(deckA, 10);
-    auto *mixer = new QGroupBox("CENTRAL MIXER");
+    auto *mixer = new QGroupBox("MIXER");
     auto *mixLayout = new QHBoxLayout(mixer);
     mixLayout->setContentsMargins(10, 18, 10, 12);
     mixLayout->setSpacing(8);
@@ -336,7 +336,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto *deckTopBar = new QHBoxLayout;
     auto *deckIdentity = new QLabel(name == "DECK A" ? "A  /  PLAYER" : "B  /  PLAYER");
     deckIdentity->setStyleSheet("font-size:13px;font-weight:900;color:#c3b9ff;letter-spacing:2px");
-    auto *bpmDisplay = new QLabel("BPM  --.-     KEY  --     SYNC  OFF");
+    auto *bpmDisplay = new QLabel("JOG  •  CUE  •  HOT CUE");
     bpmDisplay->setStyleSheet("font-size:11px;font-weight:800;color:#ffb18f;background:#0b0e16;border:1px solid #343b52;border-radius:5px;padding:7px");
     auto *quickLoad = new QPushButton("＋  OPEN");
     quickLoad->setObjectName("load");
@@ -351,19 +351,16 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     (*trackLabel)->setMinimumHeight(64);
     (*trackLabel)->setWordWrap(true);
     v->addWidget(*trackLabel);
-    auto *load = new QPushButton("LOAD TRACK");
-    load->setObjectName("load");
-    v->addWidget(load);
     auto *waveform = new WaveformWidget;
-    waveform->setMinimumHeight(145);
-    waveform->setMaximumHeight(175);
+    waveform->setMinimumHeight(150);
+    waveform->setMaximumHeight(190);
     v->addWidget(waveform);
     if (deck == &leftDeck) leftWaveform = waveform; else rightWaveform = waveform;
 
     // Interactive jog wheel with relative track nudging.
     auto *jogRow = new QHBoxLayout;
     auto *jogColumn = new QVBoxLayout;
-    auto *jogTitle = new QLabel(deck == &leftDeck ? "JOG WHEEL  /  DECK A" : "JOG WHEEL  /  DECK B");
+    auto *jogTitle = new QLabel(deck == &leftDeck ? "PLATTER  /  DECK A" : "PLATTER  /  DECK B");
     jogTitle->setAlignment(Qt::AlignHCenter);
     jogTitle->setStyleSheet("color:#aeb6ca;font-size:11px;font-weight:800;letter-spacing:1px");
     auto *jog = new QDial;
@@ -375,7 +372,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     jog->setStyleSheet("QDial{background:qradialgradient(cx:0.45,cy:0.38,radius:0.72,stop:0 #454b5c,stop:0.18 #252b39,stop:0.55 #10141e,stop:0.78 #343b4b,stop:1 #090c12);color:#ff946e;} QDial::groove{background:#a99bff;}");
     jogColumn->addWidget(jogTitle);
     jogColumn->addWidget(jog,0,Qt::AlignHCenter);
-    auto *jogHint = new QLabel("TOUCH / SCRUB");
+    auto *jogHint = new QLabel("TOUCH PLATTER  •  ROTATE TO SCRATCH");
     jogHint->setAlignment(Qt::AlignHCenter);
     jogHint->setStyleSheet("color:#78839b;font-size:10px;font-weight:700");
     jogColumn->addWidget(jogHint);
@@ -400,7 +397,6 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             deck->setJogRate(static_cast<float>(delta) * 0.35f);
     });
 
-    connect(load, &QPushButton::clicked, this, [this,deck,waveform]() { loadTrackIntoDeck(deck, waveform); });
     connect(quickLoad, &QPushButton::clicked, this, [this,deck,waveform]() { loadTrackIntoDeck(deck, waveform); });
     connect(deck, &Deck::trackLoaded, *trackLabel, &QLabel::setText);
     auto *controls = new QHBoxLayout;
