@@ -984,7 +984,11 @@ void MainWindow::activateMidiAction(const QString &action, int value)
         static quint64 jogBSequence = 0;
         const bool deckA = action == "JOG_A";
         quint64 &sequence = deckA ? jogASequence : jogBSequence;
-        const int delta = value > 64 ? value - 128 : value;
+        // Two's-complement relative MIDI encoders commonly use 1..63
+        // for forward and 65..127 for reverse. Both 0 and 64 are neutral;
+        // treating 64 as +64 creates a violent false jog impulse.
+        const int delta = (value == 0 || value == 64)
+            ? 0 : (value > 64 ? value - 128 : value);
         Deck *target = deckA ? &leftDeck : &rightDeck;
         if (delta != 0) {
             // Some mappings expose the encoder but not a separate touch message.
