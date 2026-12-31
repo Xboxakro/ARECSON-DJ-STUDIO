@@ -861,6 +861,34 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     const QStringList actionKeys = {"PLAY_A","CUE_A","PLAY_B","CUE_B","CROSSFADER","VOLUME_A","VOLUME_B","PITCH_A","PITCH_B","JOG_A","JOG_B","JOG_TOUCH_A","JOG_TOUCH_B","HOTCUE_A1","HOTCUE_A2","HOTCUE_A3","HOTCUE_A4","HOTCUE_B1","HOTCUE_B2","HOTCUE_B3","HOTCUE_B4","LEVEL_A","LEVEL_B","LOW_A","MID_A","HIGH_A","FILTER_A","LOW_B","MID_B","HIGH_B","FILTER_B","MASTER"};
     for (const QString &key : actionKeys) midiMap.insert(key, settings.value("midi/" + key).toString());
 
+    // One-time cleanup of the guessed Party Mix profile shipped by earlier
+    // development builds. Remove only entries that still exactly match those
+    // guessed values; keep any different user-learned assignments untouched.
+    const QPair<QString, QString> legacyGuesses[] = {
+        {"PLAY_A","144:0"},{"PLAY_B","145:0"},{"CUE_A","144:1"},{"CUE_B","145:1"},
+        {"JOG_A","176:6"},{"JOG_B","177:6"},{"JOG_TOUCH_A","144:6"},{"JOG_TOUCH_B","145:6"},
+        {"CROSSFADER","191:8"},{"PITCH_A","176:9"},{"PITCH_B","177:9"},{"MASTER","191:10"},
+        {"VOLUME_A","176:28"},{"VOLUME_B","177:28"},
+        {"LEVEL_A","176:23"},{"LEVEL_B","177:23"},{"HIGH_A","176:24"},{"HIGH_B","177:24"},
+        {"LOW_A","176:25"},{"LOW_B","177:25"},
+        {"HOTCUE_A1","148:20"},{"HOTCUE_A2","148:21"},{"HOTCUE_A3","148:22"},{"HOTCUE_A4","148:23"},
+        {"HOTCUE_B1","149:20"},{"HOTCUE_B2","149:21"},{"HOTCUE_B3","149:22"},{"HOTCUE_B4","149:23"}
+    };
+    bool removedLegacyGuess = false;
+    for (const auto &guess : legacyGuesses) {
+        const QString key = "midi/" + guess.first;
+        if (settings.value(key).toString() == guess.second) {
+            settings.remove(key);
+            midiMap.remove(guess.first);
+            removedLegacyGuess = true;
+        }
+    }
+    if (removedLegacyGuess) {
+        settings.sync();
+        if (midiActivity)
+            midiActivity->setText("MAPEO MIDI ANTIGUO ELIMINADO · APRENDE LOS CONTROLES REALES");
+    }
+
     // No factory MIDI map is assumed: learn each control from the connected hardware.
     refreshAudioDevices();
     refreshMidiDevices();
