@@ -93,6 +93,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         {"VOLUME_A", "Learn VOLUME A"}, {"VOLUME_B", "Learn VOLUME B"},
         {"PITCH_A", "Learn PITCH A"}, {"PITCH_B", "Learn PITCH B"},
         {"JOG_A", "Learn JOG A"}, {"JOG_B", "Learn JOG B"},
+        {"JOG_TOUCH_A", "Learn JOG TOUCH A"}, {"JOG_TOUCH_B", "Learn JOG TOUCH B"},
         {"HOTCUE_A1", "Learn A PAD 1"}, {"HOTCUE_A2", "Learn A PAD 2"},
         {"HOTCUE_A3", "Learn A PAD 3"}, {"HOTCUE_A4", "Learn A PAD 4"},
         {"HOTCUE_B1", "Learn B PAD 1"}, {"HOTCUE_B2", "Learn B PAD 2"},
@@ -141,7 +142,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     });
     positionTimer->start(40);
     QSettings settings("ARECSON", "DJ STUDIO");
-    const QStringList actionKeys = {"PLAY_A","CUE_A","PLAY_B","CUE_B","CROSSFADER","VOLUME_A","VOLUME_B","PITCH_A","PITCH_B","JOG_A","JOG_B","HOTCUE_A1","HOTCUE_A2","HOTCUE_A3","HOTCUE_A4","HOTCUE_B1","HOTCUE_B2","HOTCUE_B3","HOTCUE_B4"};
+    const QStringList actionKeys = {"PLAY_A","CUE_A","PLAY_B","CUE_B","CROSSFADER","VOLUME_A","VOLUME_B","PITCH_A","PITCH_B","JOG_A","JOG_B","JOG_TOUCH_A","JOG_TOUCH_B","HOTCUE_A1","HOTCUE_A2","HOTCUE_A3","HOTCUE_A4","HOTCUE_B1","HOTCUE_B2","HOTCUE_B3","HOTCUE_B4"};
     for (const QString &key : actionKeys) midiMap.insert(key, settings.value("midi/" + key).toString());
     refreshMidiDevices();
     updateMix();
@@ -297,6 +298,8 @@ void MainWindow::activateMidiAction(const QString &action, int value)
     else if (action == "VOLUME_B") rightVolume->setValue(value * 100 / 127);
     else if (action == "PITCH_A") leftPitch->setValue(qBound(-8, (value-64)*8/63, 8));
     else if (action == "PITCH_B") rightPitch->setValue(qBound(-8, (value-64)*8/63, 8));
+    else if (action == "JOG_TOUCH_A") leftDeck.setJogTouch(pressed);
+    else if (action == "JOG_TOUCH_B") rightDeck.setJogTouch(pressed);
     else if (action == "JOG_A" || action == "JOG_B") {
         // Relative MIDI jog: values 1..63 move forward, 65..127 move backward.
         const int delta = value > 64 ? value - 128 : value;
