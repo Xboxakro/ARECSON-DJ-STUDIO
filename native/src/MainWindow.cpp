@@ -53,7 +53,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     brand->setStyleSheet("font-size:27px;font-weight:900;color:#c3b9ff;letter-spacing:3px;padding:8px 0");
     header->addWidget(brand);
     header->addStretch();
-    auto *hardware = new QLabel("2 DECKS  /  3-BAND EQ  /  MIDI READY");\n    hardware->setStyleSheet("color:#8992aa;font-size:12px;font-weight:700;letter-spacing:1px");\n    header->addWidget(hardware);
+    auto *hardware = new QLabel("2 DECKS  /  3-BAND EQ  /  MIDI READY");
+    hardware->setStyleSheet("color:#8992aa;font-size:12px;font-weight:700;letter-spacing:1px");
+    header->addWidget(hardware);
     layout->addLayout(header);
 
     auto *decks = new QHBoxLayout;
