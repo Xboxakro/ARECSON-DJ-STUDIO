@@ -28,6 +28,96 @@
 #include <utility>
 #include <functional>
 
+class JogPlatterWidget final : public QWidget
+{
+public:
+    explicit JogPlatterWidget(QWidget *parent = nullptr) : QWidget(parent)
+    {
+        setFixedSize(184, 184);
+        setCursor(Qt::OpenHandCursor);
+        setToolTip("Arrastra el plato para hacer scratch; suelta para volver a la reproducción.");
+    }
+    void setTouchCallback(std::function<void(bool)> callback) { touchCallback_ = std::move(callback); }
+    void setMoveCallback(std::function<void(float)> callback) { moveCallback_ = std::move(callback); }
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        const QPointF c(width()/2.0, height()/2.0);
+        const qreal r = qMin(width(), height())/2.0 - 4.0;
+        p.setPen(QPen(QColor(touched_ ? "#ff946e" : "#59627a"), touched_ ? 3.0 : 2.0));
+        p.setBrush(QColor("#090c13"));
+        p.drawEllipse(c, r, r);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor("#252c3b"));
+        p.drawEllipse(c, r-7, r-7);
+        p.setPen(QPen(QColor("#78839b"), 1));
+        for (int i=0;i<48;++i) {
+            const qreal a = i * 6.28318530718 / 48.0;
+            const qreal outer = r-11;
+            const qreal inner = outer - (i%4==0 ? 9 : 4);
+            p.drawLine(QPointF(c.x()+std::cos(a)*inner,c.y()+std::sin(a)*inner),
+                       QPointF(c.x()+std::cos(a)*outer,c.y()+std::sin(a)*outer));
+        }
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor("#111722"));
+        p.drawEllipse(c, r*0.70, r*0.70);
+        p.setPen(QPen(QColor("#414b61"), 2));
+        p.setBrush(QColor("#20283a"));
+        p.drawEllipse(c, r*0.48, r*0.48);
+        p.setPen(QPen(QColor("#a99bff"), 2));
+        p.setBrush(QColor("#0d111b"));
+        p.drawEllipse(c, r*0.28, r*0.28);
+        p.setPen(QColor("#e9e6ff"));
+        p.setFont(QFont("Sans Serif", 10, QFont::Black));
+        p.drawText(QRectF(c.x()-45,c.y()-12,90,20),Qt::AlignCenter,"ARECSON");
+        p.setPen(QColor(touched_ ? "#ffb18f" : "#8992aa"));
+        p.setFont(QFont("Sans Serif", 7, QFont::Bold));
+        p.drawText(QRectF(c.x()-35,c.y()+10,70,14),Qt::AlignCenter,touched_ ? "SCRATCH" : "JOG WHEEL");
+        const qreal a = markerAngle_ * 3.14159265359 / 180.0;
+        p.setPen(QPen(QColor("#ff946e"), 3, Qt::SolidLine, Qt::RoundCap));
+        p.drawLine(QPointF(c.x()+std::cos(a)*r*0.57,c.y()+std::sin(a)*r*0.57),
+                   QPointF(c.x()+std::cos(a)*r*0.88,c.y()+std::sin(a)*r*0.88));
+    }
+    void mousePressEvent(QMouseEvent *e) override
+    {
+        if (e->button()!=Qt::LeftButton) return;
+        touched_=true; lastAngle_=angleAt(e->position()); setCursor(Qt::ClosedHandCursor);
+        if(touchCallback_) touchCallback_(true);
+        update(); e->accept();
+    }
+    void mouseMoveEvent(QMouseEvent *e) override
+    {
+        if(!touched_) return;
+        const qreal a=angleAt(e->position());
+        qreal delta=a-lastAngle_;
+        while(delta>180) delta-=360;
+        while(delta<-180) delta+=360;
+        lastAngle_=a; markerAngle_+=delta;
+        if(moveCallback_ && qAbs(delta)>0.01) moveCallback_(static_cast<float>(delta)*0.35f);
+        update(); e->accept();
+    }
+    void mouseReleaseEvent(QMouseEvent *e) override
+    {
+        if(e->button()!=Qt::LeftButton || !touched_) return;
+        touched_=false; setCursor(Qt::OpenHandCursor);
+        if(touchCallback_) touchCallback_(false);
+        update(); e->accept();
+    }
+private:
+    qreal angleAt(const QPointF &point) const
+    {
+        const QPointF d=point-QPointF(width()/2.0,height()/2.0);
+        return std::atan2(d.y(),d.x())*180.0/3.14159265359;
+    }
+    std::function<void(bool)> touchCallback_;
+    std::function<void(float)> moveCallback_;
+    qreal lastAngle_=0;
+    qreal markerAngle_=-90;
+    bool touched_=false;
+};
+
 class FrequencyLinesWidget final : public QWidget
 {
 public:
@@ -494,22 +584,16 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     frequencyLines->setToolTip("Analizador de frecuencias en directo: 55 Hz – 7 kHz");
     v->addWidget(frequencyLines);
 
-    // Interactive jog wheel with relative track nudging.
+    // Large touch-sensitive platter: drag direction and speed drive the scratch engine.
     auto *jogRow = new QHBoxLayout;
     auto *jogColumn = new QVBoxLayout;
     auto *jogTitle = new QLabel(deck == &leftDeck ? "PLATTER  /  DECK A" : "PLATTER  /  DECK B");
     jogTitle->setAlignment(Qt::AlignHCenter);
     jogTitle->setStyleSheet("color:#aeb6ca;font-size:11px;font-weight:800;letter-spacing:1px");
-    auto *jog = new QDial;
-    jog->setRange(0,127);
-    jog->setWrapping(true);
-    jog->setNotchesVisible(true);
-    jog->setFixedSize(178,178);
-    jog->setToolTip("Hold and rotate the platter to scratch; release to resume playback");
-    jog->setStyleSheet("QDial{background:qradialgradient(cx:0.45,cy:0.38,radius:0.72,stop:0 #454b5c,stop:0.18 #252b39,stop:0.55 #10141e,stop:0.78 #343b4b,stop:1 #090c12);color:#ff946e;} QDial::groove{background:#a99bff;}");
+    auto *jog = new JogPlatterWidget;
     jogColumn->addWidget(jogTitle);
     jogColumn->addWidget(jog,0,Qt::AlignHCenter);
-    auto *jogHint = new QLabel("JOG TOUCH  •  SCRATCH / PITCH BEND");
+    auto *jogHint = new QLabel("TOCA Y ARRASTRA  •  SCRATCH EN DIRECTO");
     jogHint->setAlignment(Qt::AlignHCenter);
     jogHint->setStyleSheet("color:#78839b;font-size:10px;font-weight:700");
     jogColumn->addWidget(jogHint);
@@ -517,22 +601,11 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     jogRow->addLayout(jogColumn);
     jogRow->addStretch(1);
     v->addLayout(jogRow);
-    auto *lastJogValue = new int(0);
-    connect(jog, &QAbstractSlider::sliderPressed, this, [deck] {
-        deck->setJogTouch(true);
+    jog->setTouchCallback([deck](bool touched) {
+        if (!touched) deck->setJogRate(0.0f);
+        deck->setJogTouch(touched);
     });
-    connect(jog, &QAbstractSlider::sliderReleased, this, [deck] {
-        deck->setJogRate(0.0f);
-        deck->setJogTouch(false);
-    });
-    connect(jog, &QDial::valueChanged, this, [deck,lastJogValue](int value) {
-        int delta = value - *lastJogValue;
-        if (delta > 63) delta -= 128;
-        if (delta < -63) delta += 128;
-        *lastJogValue = value;
-        if (delta != 0)
-            deck->setJogRate(static_cast<float>(delta) * 0.35f);
-    });
+    jog->setMoveCallback([deck](float rate) { deck->setJogRate(rate); });
 
     connect(quickLoad, &QPushButton::clicked, this, [this,deck,waveform]() { loadTrackIntoDeck(deck, waveform); });
     connect(deck, &Deck::trackLoaded, *trackLabel, &QLabel::setText);
