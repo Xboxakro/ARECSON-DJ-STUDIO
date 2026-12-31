@@ -28,6 +28,7 @@ public:
     bool startRecording(const std::string& path);
     void stopRecording() noexcept;
     bool isRecording() const noexcept;
+    bool recordingFailed() const noexcept;
     void load(int deck, const std::string& path);
     void play(int deck);
     void pause(int deck);
@@ -111,6 +112,7 @@ private:
     std::atomic<std::uint64_t> recordingRead_{0};
     std::atomic<bool> recordingRequested_{false};
     std::atomic<bool> recordingActive_{false};
+    std::atomic<bool> recordingFailed_{false};
     std::atomic<bool> recordingAccepting_{false};
     std::atomic<bool> recordingStopRequested_{false};
     std::atomic<std::uint64_t> recordingDroppedFrames_{0};
