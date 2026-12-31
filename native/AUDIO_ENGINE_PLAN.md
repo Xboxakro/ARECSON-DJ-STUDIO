@@ -40,3 +40,14 @@ DSP foundation added on branch audio-engine:
 - Next: add offline decoding/buffer transport, connect a single audio output callback, add DSP tests, and validate both CI builds.
 
 Important: sample rate must be configured before the audio callback starts. Do not call setSampleRate concurrently with process().
+
+## Backend dependency decision (research checked 2026-12-31)
+
+Selected candidate: miniaudio v0.11.26, to be pinned to an immutable tag/commit when vendored or fetched.
+- Official project documentation describes a low-level device callback suitable for a single output device and application-owned mixing.
+- Built-in file decoders include WAV, MP3 and FLAC; other formats can use custom decoders.
+- Desktop backends include WASAPI on Windows and ALSA, PulseAudio and JACK on Linux.
+- The project offers public-domain or MIT No Attribution licensing.
+- Official sources: https://miniaud.io/docs/manual/index.html and https://github.com/mackron/miniaudio/blob/master/LICENSE
+
+Integration rule: keep decoding and file access off the device callback. Decode on worker threads into bounded/preallocated buffers; the callback only consumes available PCM, calls AudioMixerCore, and writes silence for underruns. Do not fetch an unpinned moving branch in release builds.
