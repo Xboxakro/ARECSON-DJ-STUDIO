@@ -5,6 +5,7 @@
 #include <QVBoxLayout>
 #include <QGroupBox>
 #include <QCheckBox>
+#include <QButtonGroup>
 #include <QStatusBar>
 #include <QFileInfo>
 #include <QMimeData>
