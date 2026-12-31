@@ -1,17 +1,15 @@
 #pragma once
 
 #include <QObject>
-#include <QMediaPlayer>
-#include <QAudioOutput>
 #include <QUrl>
 #include <array>
+#include "AudioEngine.h"
 
 class Deck final : public QObject
 {
     Q_OBJECT
 public:
-    explicit Deck(QObject *parent = nullptr);
-
+    explicit Deck(AudioEngine* engine, int index, QObject *parent = nullptr);
     void load(const QUrl &url);
     void play();
     void pause();
@@ -23,7 +21,6 @@ public:
     void setPitch(float percent);
     void setHotCue(int slot);
     void triggerHotCue(int slot);
-
     qint64 position() const;
     qint64 duration() const;
     bool isLoaded() const;
@@ -35,9 +32,11 @@ signals:
     void trackLoaded(const QString &name);
 
 private:
-    QMediaPlayer player;
-    QAudioOutput output;
-    qint64 cuePositionMs = 0;
-    std::array<qint64, 4> hotCues{{-1, -1, -1, -1}};
-    bool loaded = false;
+    AudioEngine* engine_;
+    int index_;
+    QUrl source_;
+    qint64 cuePositionMs_ = 0;
+    std::array<qint64, 4> hotCues_{{-1, -1, -1, -1}};
+    float gain_ = 0.85f;
+    float pitch_ = 0.0f;
 };
