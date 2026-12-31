@@ -1098,13 +1098,16 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto *play = new QPushButton("PLAY"); play->setObjectName("play"); play->setMinimumHeight(32); play->setCheckable(true); play->setIcon(style()->standardIcon(QStyle::SP_MediaPlay)); play->setIconSize(QSize(19,19));
     play->setStyleSheet("QPushButton{background:#10291d;color:#75ff9a;border:1px solid #20d568;border-radius:5px;font-weight:900;} QPushButton:checked{background:#19c85b;color:#07150c;border:2px solid #8dffad;}");
     auto *pause = new QPushButton("PAUSA"); pause->setIcon(style()->standardIcon(QStyle::SP_MediaPause)); pause->setIconSize(QSize(17,17));
-    auto *cue = new QPushButton("CUE"); cue->setIcon(style()->standardIcon(QStyle::SP_MediaSeekBackward)); cue->setIconSize(QSize(17,17));
-    cue->setStyleSheet("QPushButton{background:#321526;color:#ff6da8;border:1px solid #f0448a;border-radius:5px;font-weight:900;} QPushButton:pressed{background:#f0448a;color:#180711;}");
+    auto *cue = new QPushButton("CUE AURICULARES"); cue->setCheckable(true); cue->setIcon(style()->standardIcon(QStyle::SP_MediaSeekBackward)); cue->setIconSize(QSize(17,17));
+    cue->setToolTip("Activa o desactiva la preescucha de este deck en auriculares");
+    cue->setStyleSheet("QPushButton{background:#241522;color:#ff8cbd;border:1px solid #8e3b68;border-radius:5px;font-weight:900;} QPushButton:checked{background:#ed4b91;color:#190711;border:2px solid #ffb5d5;} QPushButton:pressed{background:#f0448a;color:#180711;}");
+    auto *returnCue = new QPushButton("VOLVER A CUE");
+    returnCue->setToolTip("Detiene el deck y vuelve al punto CUE guardado");
     auto *stop = new QPushButton("DETENER"); stop->setIcon(style()->standardIcon(QStyle::SP_MediaStop)); stop->setIconSize(QSize(17,17));
     auto *cueSet = new QPushButton("FIJAR CUE");
     cueSet->setIcon(style()->standardIcon(QStyle::SP_DialogSaveButton));
     cueSet->setIconSize(QSize(15,15));
-    for (auto *control : {play, pause, cue, stop, cueSet}) {
+    for (auto *control : {play, pause, cue, returnCue, stop, cueSet}) {
         control->setMinimumWidth(0);
         control->setMinimumHeight(30);
         control->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
@@ -1121,7 +1124,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     connect(deck, &Deck::trackLoaded, *trackLabel, &QLabel::setText);
     connect(play,&QPushButton::clicked,deck,&Deck::play);
     connect(pause,&QPushButton::clicked,deck,&Deck::pause);
-    connect(cue,&QPushButton::clicked,deck,&Deck::returnToCue);
+    connect(cue,&QPushButton::toggled,deck,[deck](bool enabled){ deck->setCueMonitor(enabled); });
+    connect(returnCue,&QPushButton::clicked,deck,&Deck::returnToCue);
     midiButtons.insert(deck == &leftDeck ? "PLAY_A" : "PLAY_B", play);
     midiButtons.insert(deck == &leftDeck ? "CUE_A" : "CUE_B", cue);
     connect(stop,&QPushButton::clicked,deck,&Deck::stop);
@@ -1164,9 +1168,6 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     connect(pitch, &QSlider::valueChanged, pitchValue, [pitchValue](int value) {
         pitchValue->setText(QString("%1%2 %").arg(value > 0 ? "+" : "").arg(value));
     });
-    auto *cueMonitor = new QCheckBox("PREESCUCHA EN AURICULARES");
-    v->addWidget(cueMonitor);
-    connect(cueMonitor, &QCheckBox::toggled, deck, [deck](bool enabled){ deck->setCueMonitor(enabled); });
     auto *padModeRow = new QHBoxLayout;
     const QStringList modes = {"HOT CUE", "BUCLE AUTOMÁTICO", "BUCLE MANUAL"};
     auto *modeGroup = new QButtonGroup(box);
@@ -1298,13 +1299,17 @@ void MainWindow::activateMidiAction(const QString &action, int value)
 {
     const bool pressed = value > 0;
     // Mirror physical MIDI press/release on the matching software control.
-    if (midiButtons.contains(action)) {
+    if (midiButtons.contains(action) && action != "CUE_A" && action != "CUE_B") {
         if (QPushButton *button = midiButtons.value(action)) button->setDown(pressed);
     }
     if (action == "PLAY_A" && pressed) leftDeck.play();
-    else if (action == "CUE_A" && pressed) leftDeck.returnToCue();
+    else if (action == "CUE_A" && pressed) {
+        if (QPushButton *button = midiButtons.value(action)) button->setChecked(!button->isChecked());
+    }
     else if (action == "PLAY_B" && pressed) rightDeck.play();
-    else if (action == "CUE_B" && pressed) rightDeck.returnToCue();
+    else if (action == "CUE_B" && pressed) {
+        if (QPushButton *button = midiButtons.value(action)) button->setChecked(!button->isChecked());
+    }
     else if (action == "CROSSFADER") crossfader->setValue(qBound(0, value * 100 / 127, 100));
     else if (action == "MASTER") masterVolume->setValue(qBound(0, value * 100 / 127, 100));
     else if (action == "VOLUME_A") leftVolume->setValue(value * 100 / 127);
