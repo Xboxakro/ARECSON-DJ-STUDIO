@@ -1687,9 +1687,9 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             }
         });
     }
-    // Arrange the performance controls as a physical control surface:
-    // Deck A has transport on the left and pitch on the inner/right edge;
-    // Deck B mirrors that arrangement so pitch sits on the inner/left edge.
+    // Match the physical Party Mix Live deck wings: pitch faders sit on
+    // the OUTER edges; the four-pad bank and transport sit toward the mixer.
+    // The right deck mirrors the left deck's physical arrangement.
     auto *performanceRow = new QHBoxLayout;
     performanceRow->setSpacing(8);
     auto *padBank = new QVBoxLayout;
@@ -1698,13 +1698,13 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     padBank->addLayout(pads, 1);
     padBank->addLayout(loopRow);
     if (deck == &leftDeck) {
-        performanceRow->addLayout(physicalTransport);
-        performanceRow->addLayout(padBank, 1);
         performanceRow->addLayout(pitchRow);
+        performanceRow->addLayout(padBank, 1);
+        performanceRow->addLayout(physicalTransport);
     } else {
-        performanceRow->addLayout(pitchRow);
-        performanceRow->addLayout(padBank, 1);
         performanceRow->addLayout(physicalTransport);
+        performanceRow->addLayout(padBank, 1);
+        performanceRow->addLayout(pitchRow);
     }
     v->addLayout(performanceRow, 1);
     return box;
