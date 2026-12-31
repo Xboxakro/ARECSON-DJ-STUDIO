@@ -5,6 +5,8 @@
 #include <QPushButton>
 #include <QComboBox>
 #include <QHash>
+#include <QProgressBar>
+#include "WaveformWidget.h"
 #include "Deck.h"
 #include "MidiManager.h"
 
@@ -41,6 +43,10 @@ private:
     QLabel *midiActivity = nullptr;
     QComboBox *midiDevices = nullptr;
     QComboBox *audioOutputs = nullptr;
+    WaveformWidget *leftWaveform = nullptr;
+    WaveformWidget *rightWaveform = nullptr;
+    QProgressBar *leftMeter = nullptr;
+    QProgressBar *rightMeter = nullptr;
     float masterGain = 0.85f;
     QHash<QString, QString> midiMap;
     QString learningAction;
