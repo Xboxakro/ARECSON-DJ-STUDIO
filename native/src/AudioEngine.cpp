@@ -203,6 +203,16 @@ void AudioEngine::setJogRate(int deck, float rate)
     streams_[static_cast<std::size_t>(deck)].jogRate.store(
         std::clamp(rate, -8.0f, 8.0f), std::memory_order_relaxed);
 }
+
+void AudioEngine::jogStep(int deck, int encoderDelta)
+{
+    if (deck < 0 || deck > 1 || encoderDelta == 0) return;
+    // The Party Mix mapping uses 310 encoder ticks per vinyl revolution.
+    // At 33 1/3 RPM and 48 kHz, one tick is about 279 audio frames.
+    constexpr std::int64_t framesPerTick = 279;
+    streams_[static_cast<std::size_t>(deck)].jogDeltaFrames.fetch_add(
+        static_cast<std::int64_t>(encoderDelta) * framesPerTick, std::memory_order_relaxed);
+}
 void AudioEngine::setMasterGain(float gain) { mixer_.setMasterGain(gain); }
 void AudioEngine::setDeckCueMonitor(int deck, bool enabled)
 {
@@ -242,6 +252,12 @@ std::size_t AudioEngine::readFrames(Stream& s, float* destination, std::size_t f
                         static_cast<double>(newestInterpolable));
 
     const bool scratching = s.jogTouched.load(std::memory_order_acquire);
+    if (scratching) {
+        const auto step = s.jogDeltaFrames.exchange(0, std::memory_order_relaxed);
+        cursor += static_cast<double>(step);
+        cursor = std::clamp(cursor, static_cast<double>(oldest),
+                            static_cast<double>(newestInterpolable));
+    }
     const double ratio = scratching
         ? static_cast<double>(s.jogRate.load(std::memory_order_relaxed))
         : static_cast<double>(s.pitchRatio.load(std::memory_order_relaxed));
