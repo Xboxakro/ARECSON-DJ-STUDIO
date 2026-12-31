@@ -11,6 +11,7 @@
 #include <QSettings>
 #include <QTimer>
 #include <QProgressBar>
+#include <QDial>
 #include "WaveformWidget.h"
 #include <utility>
 
@@ -40,7 +41,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         QSlider::handle:horizontal { background:#a99bff; width:15px; margin:-5px 0; border-radius:7px; }
         QSlider::groove:vertical { width:6px; background:#343b52; border-radius:3px; }
         QSlider::handle:vertical { background:#a99bff; height:15px; margin:0 -5px; border-radius:7px; }
-        QComboBox { background:#242a3d; border:1px solid #414968; padding:8px; border-radius:6px; }
+        QComboBox { background:#242a3d; border:1px solid #414968; padding:8px; border-radius:6px; }\n        QDial { background:#171c29; }
     )");
 
     auto *root = new QWidget;
@@ -49,10 +50,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     layout->setSpacing(12);
     auto *header = new QHBoxLayout;
     auto *brand = new QLabel("ARECSON  /  DJ STUDIO");
-    brand->setStyleSheet("font-size:22px;font-weight:900;color:#a99bff;letter-spacing:2px");
+    brand->setStyleSheet("font-size:27px;font-weight:900;color:#c3b9ff;letter-spacing:3px;padding:8px 0");
     header->addWidget(brand);
     header->addStretch();
-    header->addWidget(new QLabel("NATIVE EDITION  •  NUMARK PARTY MIX LIVE"));
+    auto *hardware = new QLabel("2 DECKS  /  3-BAND EQ  /  MIDI READY");\n    hardware->setStyleSheet("color:#8992aa;font-size:12px;font-weight:700;letter-spacing:1px");\n    header->addWidget(hardware);
     layout->addLayout(header);
 
     auto *decks = new QHBoxLayout;
@@ -247,7 +248,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     });
     connect(deck, &Deck::trackLoaded, *trackLabel, &QLabel::setText);
     auto *controls = new QHBoxLayout;
-    auto *play = new QPushButton("▶  PLAY"); play->setObjectName("play");
+    auto *play = new QPushButton("▶  PLAY"); play->setObjectName("play"); play->setMinimumHeight(54);
     auto *pause = new QPushButton("Ⅱ  PAUSE");
     auto *cue = new QPushButton("CUE");
     auto *stop = new QPushButton("STOP");
@@ -280,41 +281,45 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     if (deck == &leftDeck) leftMeter = meter; else rightMeter = meter;
     v->addLayout(volRow);
     connect(*volume,&QSlider::valueChanged,this,[this](int){ updateMix(); });
-    auto *eqBox = new QGroupBox("3-BAND EQ / FILTER");
-    auto *eqLayout = new QGridLayout(eqBox);
-    auto makeEqSlider = [eqBox](const QString &name, int initial) {
-        auto *row = new QHBoxLayout;
+    auto *eqBox = new QGroupBox("CHANNEL EQ  /  FILTER");
+    auto *eqLayout = new QHBoxLayout(eqBox);
+    eqLayout->setSpacing(14);
+    auto makeEqDial = [eqBox](const QString &name, int minimum, int maximum, int initial) {
+        auto *column = new QVBoxLayout;
         auto *label = new QLabel(name);
-        auto *slider = new QSlider(Qt::Horizontal);
-        slider->setRange(-24, 12);
-        slider->setValue(initial);
-        row->addWidget(label);
-        row->addWidget(slider, 1);
-        return std::pair<QHBoxLayout*, QSlider*>(row, slider);
+        label->setAlignment(Qt::AlignHCenter);
+        label->setStyleSheet("font-size:11px;font-weight:800;color:#aeb6ca;letter-spacing:1px");
+        auto *dial = new QDial;
+        dial->setRange(minimum, maximum);
+        dial->setValue(initial);
+        dial->setNotchesVisible(true);
+        dial->setWrapping(false);
+        dial->setFixedSize(76,76);
+        dial->setStyleSheet("QDial{background:#171c29;color:#c3b9ff;} QDial::groove{background:#343b52;}");
+        auto *value = new QLabel(QString::number(initial));
+        value->setAlignment(Qt::AlignHCenter);
+        value->setStyleSheet("color:#f2f3fa;font-weight:700");
+        QObject::connect(dial, &QDial::valueChanged, value, [value](int v){ value->setText(QString::number(v)); });
+        column->addWidget(label);
+        column->addWidget(dial,0,Qt::AlignHCenter);
+        column->addWidget(value);
+        eqLayout->addLayout(column,1);
+        return dial;
     };
-    auto low = makeEqSlider("LOW", 0);
-    auto mid = makeEqSlider("MID", 0);
-    auto high = makeEqSlider("HIGH", 0);
-    eqLayout->addLayout(low.first, 0, 0);
-    eqLayout->addLayout(mid.first, 1, 0);
-    eqLayout->addLayout(high.first, 2, 0);
-    auto *filterRow = new QHBoxLayout;
-    filterRow->addWidget(new QLabel("FILTER  LP ◀  ▶ HP"));
-    auto *filter = new QSlider(Qt::Horizontal);
-    filter->setRange(-100, 100);
-    filter->setValue(0);
-    filterRow->addWidget(filter, 1);
-    eqLayout->addLayout(filterRow, 3, 0);
-    v->addWidget(eqBox);
-    auto applyEq = [deck, lowSlider=low.second, midSlider=mid.second, highSlider=high.second] {
-        deck->setEq(lowSlider->value(), midSlider->value(), highSlider->value());
+    auto *low = makeEqDial("LOW", -24, 12, 0);
+    auto *mid = makeEqDial("MID", -24, 12, 0);
+    auto *high = makeEqDial("HIGH", -24, 12, 0);
+    auto *filter = makeEqDial("FILTER", -100, 100, 0);
+    auto applyEq = [deck, low, mid, high] {
+        deck->setEq(low->value(), mid->value(), high->value());
     };
-    connect(low.second, &QSlider::valueChanged, this, [applyEq](int){ applyEq(); });
-    connect(mid.second, &QSlider::valueChanged, this, [applyEq](int){ applyEq(); });
-    connect(high.second, &QSlider::valueChanged, this, [applyEq](int){ applyEq(); });
-    connect(filter, &QSlider::valueChanged, this, [deck](int value) {
+    connect(low, &QDial::valueChanged, this, [applyEq](int){ applyEq(); });
+    connect(mid, &QDial::valueChanged, this, [applyEq](int){ applyEq(); });
+    connect(high, &QDial::valueChanged, this, [applyEq](int){ applyEq(); });
+    connect(filter, &QDial::valueChanged, this, [deck](int value) {
         deck->setFilter(value / 100.0f);
     });
+    v->addWidget(eqBox);
     auto *pitchRow = new QHBoxLayout;
     pitchRow->addWidget(new QLabel("PITCH ±8%"));
     QSlider *pitch = new QSlider(Qt::Horizontal);
