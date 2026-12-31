@@ -3,6 +3,9 @@
 #include <QStringList>
 #include <vector>
 #include <memory>
+#ifdef Q_OS_ANDROID
+#include <atomic>
+#endif
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -38,6 +41,9 @@ private:
     QStringList inputs;
     bool backendAvailable = false;
     QString errorText;
+#ifdef Q_OS_ANDROID
+    static std::atomic<MidiManager*> androidInstance;
+#endif
 #ifdef ARECSON_HAS_RTMIDI
     std::unique_ptr<RtMidiIn> input;
     static void midiCallback(double deltaTime, std::vector<unsigned char> *message, void *userData);
