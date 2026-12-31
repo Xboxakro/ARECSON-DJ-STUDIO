@@ -7,6 +7,7 @@
 #include <QPushButton>
 #include <QComboBox>
 #include <QHash>
+#include <QDial>
 #include <QProgressBar>
 #include "WaveformWidget.h"
 #include "Deck.h"
@@ -51,6 +52,7 @@ private:
     QProgressBar *rightMeter = nullptr;
     float masterGain = 0.85f;
     QHash<QString, QString> midiMap;
+    QHash<QString, QDial*> midiDials;
     QString learningAction;
     void updateMix();
     void loadTrackIntoDeck(Deck *deck, WaveformWidget *waveform);
