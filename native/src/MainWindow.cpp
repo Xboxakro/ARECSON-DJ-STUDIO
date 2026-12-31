@@ -42,6 +42,7 @@
 #include <utility>
 #include <functional>
 #include <cmath>
+#include <memory>
 
 
 class TrackLibraryWidget final : public QListWidget
@@ -1394,7 +1395,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto *currentPadMode = new QString("HOT CUE");
     // Updated after pad construction so the four physical-style pads always
     // show the action belonging to the selected performance mode.
-    std::function<void()> refreshPadLabels;
+    auto refreshPadLabels = std::make_shared<std::function<void()>>();
     for (const QString &mode : modes) {
         auto *modeButton = new QPushButton(mode);
         modeButton->setMinimumHeight(30);
@@ -1402,9 +1403,9 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         modeButton->setCheckable(true);
         modeGroup->addButton(modeButton);
         if (mode == "HOT CUE") modeButton->setChecked(true);
-        connect(modeButton, &QPushButton::clicked, this, [currentPadMode, mode, &refreshPadLabels] {
+        connect(modeButton, &QPushButton::clicked, this, [currentPadMode, mode, refreshPadLabels] {
             *currentPadMode = mode;
-            if (refreshPadLabels) refreshPadLabels();
+            if (*refreshPadLabels) (*refreshPadLabels)();
         });
         padModeRow->addWidget(modeButton);
     }
@@ -1448,7 +1449,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     }
     // Keep pad legends honest: no pad should say HOT CUE while it is
     // actually setting a loop point or selecting a beat loop.
-    refreshPadLabels = [padButtons, currentPadMode] {
+    *refreshPadLabels = [padButtons, currentPadMode] {
         for (int i = 0; i < padButtons.size(); ++i) {
             QString label;
             QString tip;
@@ -1478,12 +1479,12 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             if (*currentPadMode != "HOT CUE") padButtons.at(i)->setChecked(false);
         }
     };
-    refreshPadLabels();
+    (*refreshPadLabels)();
 
     // A newly loaded track clears its hot-cue memory, so clear the pad LEDs too.
     connect(deck, &Deck::trackLoaded, box, [padButtons, refreshPadLabels](const QString &) {
         for (auto *pad : padButtons) pad->setChecked(false);
-        refreshPadLabels();
+        if (*refreshPadLabels) (*refreshPadLabels)();
     });
     v->addLayout(pads);
     auto *loopRow = new QHBoxLayout;
