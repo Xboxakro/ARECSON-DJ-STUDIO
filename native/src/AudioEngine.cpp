@@ -155,6 +155,11 @@ bool AudioEngine::loaded(int deck) const
     return deck >= 0 && deck < 2 && streams_[static_cast<std::size_t>(deck)].isLoaded.load(std::memory_order_acquire);
 }
 
+float AudioEngine::deckPeak(int deck) const noexcept
+{
+    return deck >= 0 && deck < 2 ? deckPeak_[static_cast<std::size_t>(deck)].load(std::memory_order_relaxed) : 0.0f;
+}
+
 void AudioEngine::setDeckGain(int deck, float gain)
 {
     if (deck < 0 || deck > 1) return;
@@ -240,6 +245,13 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
         const auto count = std::min<std::size_t>(chunkFrames, frames - done);
         const auto gotA = readFrames(streams_[0], a.data(), count);
         const auto gotB = readFrames(streams_[1], b.data(), count);
+        float peakA = 0.0f, peakB = 0.0f;
+        for (std::size_t i = 0; i < count * 2; ++i) {
+            peakA = std::max(peakA, std::abs(a[i]));
+            peakB = std::max(peakB, std::abs(b[i]));
+        }
+        deckPeak_[0].store(peakA, std::memory_order_relaxed);
+        deckPeak_[1].store(peakB, std::memory_order_relaxed);
         if (gotA < count) std::fill(a.begin() + static_cast<std::ptrdiff_t>(gotA * 2), a.begin() + static_cast<std::ptrdiff_t>(count * 2), 0.0f);
         if (gotB < count) std::fill(b.begin() + static_cast<std::ptrdiff_t>(gotB * 2), b.begin() + static_cast<std::ptrdiff_t>(count * 2), 0.0f);
         mixer_.process(a.data(), b.data(), mixed.data(), count, fourChannel ? cue.data() : nullptr, cueA, cueB);
