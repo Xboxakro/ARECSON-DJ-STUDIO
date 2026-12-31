@@ -1,5 +1,6 @@
 #include "MainWindow.h"
 #include <QFileDialog>
+#include <QDateTime>
 #include <QDir>
 #include <QHBoxLayout>
 #include <QGridLayout>
@@ -245,6 +246,30 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 {
     setWindowTitle("ARECSON DJ STUDIO");
     auto *programMenu = menuBar()->addMenu("PROGRAMA");
+    auto *recordAction = programMenu->addAction("Grabar sesión en WAV…");
+    connect(recordAction, &QAction::triggered, this, [this] {
+        if (engine.isRecording()) {
+            engine.stopRecording();
+            statusBar()->showMessage("Finalizando grabación WAV…", 5000);
+            return;
+        }
+        const QString suggested = QDir::homePath() + "/ARECSON_Sesion_" +
+            QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss") + ".wav";
+        const QString path = QFileDialog::getSaveFileName(this, "Guardar grabación de la sesión",
+            suggested, "Audio WAV estéreo (*.wav)");
+        if (path.isEmpty()) return;
+        if (!engine.startRecording(path.toStdString())) {
+            QMessageBox::warning(this, "Grabación", "No se pudo iniciar la grabación. Comprueba si ya hay una sesión grabándose.");
+            return;
+        }
+        statusBar()->showMessage("Preparando grabación WAV estéreo…", 5000);
+    });
+    auto *stopRecordAction = programMenu->addAction("Detener grabación");
+    connect(stopRecordAction, &QAction::triggered, this, [this] {
+        engine.stopRecording();
+        statusBar()->showMessage("Finalizando y guardando la grabación…", 5000);
+    });
+    programMenu->addSeparator();
     auto *exitAction = programMenu->addAction("Salir");
     exitAction->setShortcut(QKeySequence("Alt+F4"));
     connect(exitAction, &QAction::triggered, this, &QWidget::close);
