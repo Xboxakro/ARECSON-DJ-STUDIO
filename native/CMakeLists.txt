@@ -36,6 +36,8 @@ qt_add_executable(arecson-dj
   src/miniaudio_impl.cpp
   src/MainWindow.cpp
   src/MainWindow.h
+  src/WaveformWidget.cpp
+  src/WaveformWidget.h
   src/Deck.cpp
   src/Deck.h
   src/MidiManager.cpp
