@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <vector>
 
 namespace {
 void requireNear(float actual, float expected, const char *message)
@@ -11,6 +12,29 @@ void requireNear(float actual, float expected, const char *message)
         std::cerr << message << ": expected " << expected << ", got " << actual << '\n';
         std::exit(EXIT_FAILURE);
     }
+}
+
+float renderSineRms(AudioMixerCore &mixer, double frequency, std::size_t frames)
+{
+    constexpr double pi = 3.14159265358979323846;
+    constexpr double sampleRate = 48000.0;
+    std::vector<float> input(frames * 2);
+    std::vector<float> other(frames * 2, 0.0f);
+    std::vector<float> output(frames * 2);
+    for (std::size_t i = 0; i < frames; ++i) {
+        const float sample = static_cast<float>(0.25 * std::sin(2.0 * pi * frequency * i / sampleRate));
+        input[i * 2] = sample;
+        input[i * 2 + 1] = sample;
+    }
+    mixer.process(input.data(), other.data(), output.data(), frames);
+    // Ignore the initial transient and measure the remaining signal.
+    double sum = 0.0;
+    std::size_t count = 0;
+    for (std::size_t i = frames / 2; i < frames; ++i) {
+        sum += static_cast<double>(output[i * 2]) * output[i * 2];
+        ++count;
+    }
+    return static_cast<float>(std::sqrt(sum / count));
 }
 }
 
@@ -60,6 +84,57 @@ int main()
     mixer.process(a2, b2, output5, 1);
     requireNear(output5[0], 0.0f, "Disabled deck left");
     requireNear(output5[1], 0.0f, "Disabled deck right");
+
+    // Low EQ must attenuate bass while leaving a high tone substantially intact.
+    AudioMixerCore lowEq(48000.0);
+    lowEq.setMasterGain(1.0f);
+    lowEq.setCrossfader(0.0f);
+    AudioMixerCore::DeckControls lowCut;
+    lowCut.lowDb = -18.0f;
+    lowEq.setDeckControls(0, lowCut);
+    const float lowTone = renderSineRms(lowEq, 60.0, 48000);
+    AudioMixerCore lowReference(48000.0);
+    lowReference.setMasterGain(1.0f);
+    lowReference.setCrossfader(0.0f);
+    const float lowDry = renderSineRms(lowReference, 60.0, 48000);
+    if (!(lowTone < lowDry * 0.45f)) {
+        std::cerr << "Low EQ did not sufficiently attenuate bass\n";
+        return EXIT_FAILURE;
+    }
+
+    // High EQ must attenuate treble.
+    AudioMixerCore highEq(48000.0);
+    highEq.setMasterGain(1.0f);
+    highEq.setCrossfader(0.0f);
+    AudioMixerCore::DeckControls highCut;
+    highCut.highDb = -18.0f;
+    highEq.setDeckControls(0, highCut);
+    const float highTone = renderSineRms(highEq, 12000.0, 48000);
+    AudioMixerCore highReference(48000.0);
+    highReference.setMasterGain(1.0f);
+    highReference.setCrossfader(0.0f);
+    const float highDry = renderSineRms(highReference, 12000.0, 48000);
+    if (!(highTone < highDry * 0.45f)) {
+        std::cerr << "High EQ did not sufficiently attenuate treble\n";
+        return EXIT_FAILURE;
+    }
+
+    // Fully negative filter setting must act as a low-pass.
+    AudioMixerCore filtered(48000.0);
+    filtered.setMasterGain(1.0f);
+    filtered.setCrossfader(0.0f);
+    AudioMixerCore::DeckControls filterControls;
+    filterControls.filter = -1.0f;
+    filtered.setDeckControls(0, filterControls);
+    const float filteredTone = renderSineRms(filtered, 8000.0, 48000);
+    AudioMixerCore filterReference(48000.0);
+    filterReference.setMasterGain(1.0f);
+    filterReference.setCrossfader(0.0f);
+    const float filterDry = renderSineRms(filterReference, 8000.0, 48000);
+    if (!(filteredTone < filterDry * 0.15f)) {
+        std::cerr << "Low-pass filter did not sufficiently attenuate high frequencies\n";
+        return EXIT_FAILURE;
+    }
 
     std::cout << "AudioMixerCore tests passed\n";
     return EXIT_SUCCESS;
