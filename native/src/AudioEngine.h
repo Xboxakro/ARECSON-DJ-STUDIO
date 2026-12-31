@@ -42,7 +42,7 @@ private:
         std::atomic<std::uint64_t> writeFrame{0};
         std::atomic<bool> playing{false};
         std::atomic<float> pitchRatio{1.0f};
-        double readPhase = 0.0;
+        std::atomic<double> readPhase{0.0};
         std::atomic<bool> isLoaded{false};
         std::atomic<double> position{0.0};
         std::atomic<double> duration{0.0};
