@@ -725,7 +725,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             caption->setAlignment(Qt::AlignHCenter);
             caption->setStyleSheet("font-size:10px;font-weight:900;color:#c3b9ff");
             auto *dial = new QDial;
-            dial->setRange(1,10);
+            // Zero is a real endpoint for LEVEL and both EQ bands; 5 is unity/flat.
+            dial->setRange(0,10);
             dial->setValue(5);
             dial->setNotchesVisible(true);
             dial->setWrapping(false);
