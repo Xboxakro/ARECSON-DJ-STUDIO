@@ -199,8 +199,9 @@ void AudioEngine::recordingLoop()
         const bool stop = recordingStopRequested_.load(std::memory_order_acquire);
         const bool empty = recordingRead_.load(std::memory_order_relaxed) ==
                            recordingWrite_.load(std::memory_order_acquire);
-        if (stop && empty) {
-            recordingAccepting_.store(false, std::memory_order_release);
+        if (stop && empty &&
+            recordingCallbacksInFlight_.load(std::memory_order_seq_cst) == 0) {
+            recordingAccepting_.store(false, std::memory_order_seq_cst);
             if (fileOpen) {
                 // Finalize the WAV header and flush/close before reporting that
                 // recording has stopped, so the UI never claims "saved" too early.
@@ -548,7 +549,10 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
         frequencyBands_[0][7].store(goertzelMagnitude(a.data(), count, 7040.0f), std::memory_order_relaxed);
         frequencyBands_[1][7].store(goertzelMagnitude(b.data(), count, 7040.0f), std::memory_order_relaxed);
         mixer_.process(a.data(), b.data(), mixed.data(), count, fourChannel ? cue.data() : nullptr, cueA, cueB);
-        if (recordingAccepting_.load(std::memory_order_relaxed)) {
+        // Pair the in-flight counter with the accepting flag so the writer can
+        // close the WAV only after every callback that could publish audio has exited.
+        recordingCallbacksInFlight_.fetch_add(1, std::memory_order_seq_cst);
+        if (recordingAccepting_.load(std::memory_order_seq_cst)) {
             const auto write = recordingWrite_.load(std::memory_order_relaxed);
             const auto read = recordingRead_.load(std::memory_order_acquire);
             const auto freeFrames = RecordingRingFrames - static_cast<std::size_t>(write - read);
@@ -562,6 +566,7 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
             if (copyFrames < count)
                 recordingDroppedFrames_.fetch_add(count - copyFrames, std::memory_order_relaxed);
         }
+        recordingCallbacksInFlight_.fetch_sub(1, std::memory_order_seq_cst);
         if (fourChannel) {
             for (std::size_t frame = 0; frame < count; ++frame) {
                 const auto dst = (done + frame) * 4;
