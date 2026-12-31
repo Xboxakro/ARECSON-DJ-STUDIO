@@ -12,6 +12,7 @@
 #include <QUrl>
 #include <QStyle>
 #include <climits>
+#include <algorithm>
 #include <QSettings>
 #include <QTimer>
 #include <QProgressBar>
@@ -31,7 +32,7 @@ class FrequencyLinesWidget final : public QWidget
 {
 public:
     explicit FrequencyLinesWidget(std::function<float(int)> source, QWidget *parent = nullptr)
-        : QWidget(parent), source_(std::move(source)) { setMinimumHeight(64); setMaximumHeight(76); }
+        : QWidget(parent), source_(std::move(source)) { setMinimumHeight(64); setMaximumHeight(76); auto *timer = new QTimer(this); connect(timer, &QTimer::timeout, this, qOverload<>(&FrequencyLinesWidget::update)); timer->start(33); }
 protected:
     void paintEvent(QPaintEvent *) override
     {
@@ -402,7 +403,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         if (rightWaveform) rightWaveform->setPosition(rightPosition, rightDeck.duration());
         if (leftMeter) leftMeter->setValue(int(engine.deckPeak(0) * 1000.0f));
         if (rightMeter) rightMeter->setValue(int(engine.deckPeak(1) * 1000.0f));
-        for (auto *analyzer : findChildren<FrequencyLinesWidget*>()) analyzer->update();
         const qint64 leftDuration = leftDeck.duration();
         const qint64 rightDuration = rightDeck.duration();
         if (leftSeek->maximum() != leftDuration) leftSeek->setRange(0, int(qMin<qint64>(leftDuration, INT_MAX)));
