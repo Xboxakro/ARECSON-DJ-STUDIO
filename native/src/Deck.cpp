@@ -21,11 +21,14 @@ void Deck::load(const QUrl &url)
     emit trackLoaded(url.isLocalFile() ? QFileInfo(url.toLocalFile()).fileName() : url.fileName());
     emit positionChanged(0);
     emit durationChanged(0);
+    playing_ = false;
+    jogWasPlaying_ = false;
+    emit playbackChanged(false);
 }
 void Deck::play()
 {
-    if (!engine_) return;
-    engine_->start();
+    if (!engine_ || !isLoaded()) return;
+    if (!engine_->start()) return;
     engine_->play(index_);
     playing_ = true;
     emit playbackChanged(true);
@@ -146,6 +149,7 @@ void Deck::setJogTouch(bool touched)
     }
     if (touched) playing_ = false;
     else if (jogWasPlaying_) playing_ = true;
+    emit playbackChanged(playing_);
 }
 qint64 Deck::position() const
 {
