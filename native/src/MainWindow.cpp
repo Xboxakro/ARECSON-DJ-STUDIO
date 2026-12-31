@@ -16,6 +16,10 @@
 #include <QTimer>
 #include <QProgressBar>
 #include <QDial>
+#include <QDialog>
+#include <QTextBrowser>
+#include <QMenuBar>
+#include <QAction>
 #include "WaveformWidget.h"
 #include <utility>
 
@@ -29,6 +33,19 @@ static QString timeText(qint64 ms)
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine, 0), rightDeck(&engine, 1)
 {
     setWindowTitle("ARECSON DJ STUDIO — Native Edition");
+    auto *guideAction = menuBar()->addAction("GUÍA PARA APRENDER");
+    connect(guideAction, &QAction::triggered, this, [this] {
+        auto *dialog = new QDialog(this);
+        dialog->setWindowTitle("ARECSON DJ STUDIO — Manual de iniciación");
+        dialog->resize(980, 760);
+        auto *dialogLayout = new QVBoxLayout(dialog);
+        auto *browser = new QTextBrowser(dialog);
+        browser->setOpenExternalLinks(true);
+        browser->setSource(QUrl("qrc:/guide/index.html"));
+        dialogLayout->addWidget(browser);
+        dialog->exec();
+        dialog->deleteLater();
+    });
     resize(1440, 900);
     setMinimumSize(1024, 680);
     setAcceptDrops(true);
