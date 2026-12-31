@@ -217,7 +217,6 @@ private:
         const QPointF d=point-QPointF(width()/2.0,height()/2.0);
         return std::atan2(d.y(),d.x())*180.0/3.14159265359;
     }
-    QPixmap jogLogo_;
     std::function<void(bool)> touchCallback_;
     std::function<void(float)> moveCallback_;
     qreal lastAngle_=0;
