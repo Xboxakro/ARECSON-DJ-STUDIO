@@ -28,9 +28,10 @@ jobs:
         run: cmake -S native -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build
         run: cmake --build build --parallel 2
+      - name: Test DSP core
+        run: ctest --test-dir build --output-on-failure
       - name: Create install package
         run: |
-          cmake --install build --prefix /usr --config Release --strip
           cd build
           cpack -G DEB
           mkdir -p package
@@ -64,6 +65,8 @@ jobs:
         run: cmake -S native -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build
         run: cmake --build build --config Release --parallel 2
+      - name: Test DSP core
+        run: ctest --test-dir build -C Release --output-on-failure
       - name: Deploy Qt runtime
         shell: pwsh
         run: |
