@@ -18,12 +18,46 @@
 #include <QDial>
 #include <QDialog>
 #include <QTextBrowser>
+#include <QPainter>
+#include <QPolygonF>
 #include <QMenuBar>
 #include <QAction>
 #include <QKeySequence>
 #include "WaveformWidget.h"
 #include <utility>
 #include <functional>
+
+class FrequencyLinesWidget final : public QWidget
+{
+public:
+    explicit FrequencyLinesWidget(std::function<float(int)> source, QWidget *parent = nullptr)
+        : QWidget(parent), source_(std::move(source)) { setMinimumHeight(64); setMaximumHeight(76); }
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this); p.setRenderHint(QPainter::Antialiasing);
+        p.fillRect(rect(), QColor("#090d16"));
+        const QRectF area = rect().adjusted(10, 7, -10, -17);
+        p.setPen(QPen(QColor("#263149"), 1));
+        for (int i=1;i<4;++i) p.drawLine(QPointF(area.left(),area.top()+area.height()*i/4.0), QPointF(area.right(),area.top()+area.height()*i/4.0));
+        const int bands=8; QPolygonF line;
+        for(int i=0;i<bands;++i){
+            const float level=std::clamp(source_(i),0.0f,1.0f);
+            const qreal x=area.left()+area.width()*i/(bands-1);
+            const qreal y=area.bottom()-level*area.height();
+            line << QPointF(x,y);
+            p.setPen(Qt::NoPen); p.setBrush(QColor("#a99bff"));
+            p.drawEllipse(QPointF(x,y),2.8,2.8);
+        }
+        p.setPen(QPen(QColor("#ff946e"),2.2)); p.setBrush(Qt::NoBrush); p.drawPolyline(line);
+        p.setPen(QColor("#8992aa")); p.setFont(QFont("Sans Serif",8,QFont::DemiBold));
+        p.drawText(QRectF(8,height()-16,width()-16,13),Qt::AlignLeft,"55 Hz");
+        p.drawText(QRectF(8,height()-16,width()-16,13),Qt::AlignHCenter,"440 Hz");
+        p.drawText(QRectF(8,height()-16,width()-16,13),Qt::AlignRight,"7 kHz");
+    }
+private:
+    std::function<float(int)> source_;
+};
 
 static QString timeText(qint64 ms)
 {
@@ -368,6 +402,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         if (rightWaveform) rightWaveform->setPosition(rightPosition, rightDeck.duration());
         if (leftMeter) leftMeter->setValue(int(engine.deckPeak(0) * 1000.0f));
         if (rightMeter) rightMeter->setValue(int(engine.deckPeak(1) * 1000.0f));
+        for (auto *analyzer : findChildren<FrequencyLinesWidget*>()) analyzer->update();
         const qint64 leftDuration = leftDeck.duration();
         const qint64 rightDuration = rightDeck.duration();
         if (leftSeek->maximum() != leftDuration) leftSeek->setRange(0, int(qMin<qint64>(leftDuration, INT_MAX)));
@@ -452,6 +487,12 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     waveform->setMaximumHeight(190);
     v->addWidget(waveform);
     if (deck == &leftDeck) leftWaveform = waveform; else rightWaveform = waveform;
+    const int analyzerDeck = deck == &leftDeck ? 0 : 1;
+    auto *frequencyLines = new FrequencyLinesWidget([this, analyzerDeck](int band) {
+        return engine.frequencyLevel(analyzerDeck, band);
+    });
+    frequencyLines->setToolTip("Analizador de frecuencias en directo: 55 Hz – 7 kHz");
+    v->addWidget(frequencyLines);
 
     // Interactive jog wheel with relative track nudging.
     auto *jogRow = new QHBoxLayout;
