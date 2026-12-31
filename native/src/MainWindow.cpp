@@ -25,10 +25,43 @@
 #include <QMenuBar>
 #include <QAction>
 #include <QKeySequence>
+#include <QListWidget>
+#include <QDockWidget>
+#include <QDrag>
 #include "WaveformWidget.h"
 #include <utility>
 #include <functional>
 #include <cmath>
+
+
+class TrackLibraryWidget final : public QListWidget
+{
+public:
+    explicit TrackLibraryWidget(QWidget *parent = nullptr) : QListWidget(parent)
+    {
+        setSelectionMode(QAbstractItemView::ExtendedSelection);
+        setDragEnabled(true);
+        setDragDropMode(QAbstractItemView::DragOnly);
+        setDefaultDropAction(Qt::CopyAction);
+        setAlternatingRowColors(true);
+        setToolTip("Arrastra una o varias canciones desde aquí hasta el DECK A o el DECK B.");
+    }
+protected:
+    void startDrag(Qt::DropActions) override
+    {
+        QList<QUrl> urls;
+        for (auto *item : selectedItems()) {
+            const QString path = item->data(Qt::UserRole).toString();
+            if (!path.isEmpty()) urls.push_back(QUrl::fromLocalFile(path));
+        }
+        if (urls.isEmpty()) return;
+        auto *mime = new QMimeData;
+        mime->setUrls(urls);
+        auto *drag = new QDrag(this);
+        drag->setMimeData(mime);
+        drag->exec(Qt::CopyAction);
+    }
+};
 
 class JogPlatterWidget final : public QWidget
 {
@@ -509,6 +542,75 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     layout->addWidget(workspace, 1);
 
     setCentralWidget(root);
+
+    // Bottom music library: browse once, then drag tracks to either deck.
+    auto *libraryDock = new QDockWidget("BIBLIOTECA MUSICAL", this);
+    libraryDock->setObjectName("musicLibraryDock");
+    libraryDock->setAllowedAreas(Qt::BottomDockWidgetArea);
+    libraryDock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
+    auto *libraryPanel = new QWidget(libraryDock);
+    auto *libraryLayout = new QVBoxLayout(libraryPanel);
+    libraryLayout->setContentsMargins(8, 6, 8, 8);
+    auto *libraryToolbar = new QHBoxLayout;
+    auto *addTracks = new QPushButton("+ AÑADIR CANCIONES");
+    auto *removeTracks = new QPushButton("QUITAR SELECCIÓN");
+    auto *clearTracks = new QPushButton("VACIAR LISTA");
+    auto *targetDeck = new QComboBox;
+    targetDeck->addItems({"DECK A", "DECK B"});
+    auto *loadSelected = new QPushButton("CARGAR SELECCIÓN");
+    libraryToolbar->addWidget(addTracks);
+    libraryToolbar->addWidget(removeTracks);
+    libraryToolbar->addWidget(clearTracks);
+    libraryToolbar->addStretch(1);
+    libraryToolbar->addWidget(new QLabel("Destino:"));
+    libraryToolbar->addWidget(targetDeck);
+    libraryToolbar->addWidget(loadSelected);
+    libraryLayout->addLayout(libraryToolbar);
+    auto *trackLibrary = new TrackLibraryWidget(libraryPanel);
+    trackLibrary->setMinimumHeight(92);
+    trackLibrary->setStyleSheet("QListWidget{background:#0b0e16;border:1px solid #343b52;border-radius:7px;color:#edf0fa;padding:4px;} QListWidget::item{padding:7px;border-bottom:1px solid #202638;} QListWidget::item:selected{background:#493d70;color:white;}");
+    libraryLayout->addWidget(trackLibrary);
+    libraryDock->setWidget(libraryPanel);
+    addDockWidget(Qt::BottomDockWidgetArea, libraryDock);
+    libraryDock->setMinimumHeight(150);
+    libraryDock->setMaximumHeight(235);
+
+    auto addLibraryFiles = [this, trackLibrary] {
+        const QStringList files = QFileDialog::getOpenFileNames(this, "Añadir canciones a la biblioteca", QString(),
+            "Audio (*.mp3 *.wav *.flac *.ogg *.m4a *.aac);;Todos los archivos (*)");
+        for (const QString &path : files) {
+            bool exists = false;
+            for (int i = 0; i < trackLibrary->count(); ++i)
+                if (trackLibrary->item(i)->data(Qt::UserRole).toString() == path) { exists = true; break; }
+            if (exists) continue;
+            auto *item = new QListWidgetItem(QFileInfo(path).completeBaseName(), trackLibrary);
+            item->setData(Qt::UserRole, path);
+            item->setToolTip(path);
+        }
+    };
+    connect(addTracks, &QPushButton::clicked, this, addLibraryFiles);
+    connect(removeTracks, &QPushButton::clicked, this, [trackLibrary] {
+        const auto selected = trackLibrary->selectedItems();
+        for (auto *item : selected) delete trackLibrary->takeItem(trackLibrary->row(item));
+    });
+    connect(clearTracks, &QPushButton::clicked, trackLibrary, &QListWidget::clear);
+    auto loadLibraryItem = [this, trackLibrary, targetDeck] (QListWidgetItem *item) {
+        if (!item) return;
+        const QString path = item->data(Qt::UserRole).toString();
+        const bool deckA = targetDeck->currentIndex() == 0;
+        Deck *deck = deckA ? &leftDeck : &rightDeck;
+        WaveformWidget *waveform = deckA ? leftWaveform : rightWaveform;
+        if (waveform) waveform->loadFile(path);
+        deck->load(QUrl::fromLocalFile(path));
+        statusBar()->showMessage(QString("Cargado en %1: %2").arg(deckA ? "DECK A" : "DECK B", QFileInfo(path).fileName()), 4000);
+    };
+    connect(loadSelected, &QPushButton::clicked, this, [trackLibrary, loadLibraryItem] {
+        loadLibraryItem(trackLibrary->currentItem());
+    });
+    connect(trackLibrary, &QListWidget::itemDoubleClicked, this, [loadLibraryItem](QListWidgetItem *item) {
+        loadLibraryItem(item);
+    });
+
     setWindowState(windowState() | Qt::WindowMaximized);
     connect(masterVolume, &QSlider::valueChanged, this, [this](int v){ masterGain = v / 100.0f; updateMix(); });
     connect(crossfader, &QSlider::valueChanged, this, [this](int){ updateMix(); });
