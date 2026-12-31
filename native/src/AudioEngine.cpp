@@ -303,6 +303,10 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
         const auto count = std::min<std::size_t>(chunkFrames, frames - done);
         const auto gotA = readFrames(streams_[0], a.data(), count);
         const auto gotB = readFrames(streams_[1], b.data(), count);
+        // Clear any unfilled frames before measuring meters or spectrum so
+        // stale samples from the previous callback cannot create false peaks.
+        if (gotA < count) std::fill(a.begin() + static_cast<std::ptrdiff_t>(gotA * 2), a.begin() + static_cast<std::ptrdiff_t>(count * 2), 0.0f);
+        if (gotB < count) std::fill(b.begin() + static_cast<std::ptrdiff_t>(gotB * 2), b.begin() + static_cast<std::ptrdiff_t>(count * 2), 0.0f);
         float peakA = 0.0f, peakB = 0.0f;
         for (std::size_t i = 0; i < count * 2; ++i) {
             peakA = std::max(peakA, std::abs(a[i]));
@@ -310,8 +314,6 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
         }
         deckPeak_[0].store(peakA, std::memory_order_relaxed);
         deckPeak_[1].store(peakB, std::memory_order_relaxed);
-        if (gotA < count) std::fill(a.begin() + static_cast<std::ptrdiff_t>(gotA * 2), a.begin() + static_cast<std::ptrdiff_t>(count * 2), 0.0f);
-        if (gotB < count) std::fill(b.begin() + static_cast<std::ptrdiff_t>(gotB * 2), b.begin() + static_cast<std::ptrdiff_t>(count * 2), 0.0f);
         frequencyBands_[0][0].store(goertzelMagnitude(a.data(), count, 55.0f), std::memory_order_relaxed);
         frequencyBands_[1][0].store(goertzelMagnitude(b.data(), count, 55.0f), std::memory_order_relaxed);
         frequencyBands_[0][1].store(goertzelMagnitude(a.data(), count, 110.0f), std::memory_order_relaxed);
