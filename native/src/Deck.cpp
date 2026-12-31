@@ -23,11 +23,13 @@ void Deck::play()
     if (!engine_) return;
     engine_->start();
     engine_->play(index_);
+    playing_ = true;
     emit playbackChanged(true);
 }
 void Deck::pause()
 {
     if (engine_) engine_->pause(index_);
+    playing_ = false;
     emit playbackChanged(false);
 }
 void Deck::stop()
@@ -77,11 +79,13 @@ void Deck::setJogTouch(bool touched)
     if (!engine_ || touched == jogTouched_) return;
     jogTouched_ = touched;
     if (touched) {
-        jogWasPlaying_ = engine_->loaded(index_);
+        jogWasPlaying_ = playing_;
         engine_->pause(index_);
     } else if (jogWasPlaying_) {
         engine_->play(index_);
     }
+    if (touched) playing_ = false;
+    else if (jogWasPlaying_) playing_ = true;
 }
 qint64 Deck::position() const
 {
