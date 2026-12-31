@@ -73,8 +73,12 @@ void CALLBACK MidiManager::winMidiCallback(HMIDIIN, UINT message, DWORD_PTR inst
     const int status = packed & 0xFF;
     const int data1 = (packed >> 8) & 0x7F;
     const int data2 = (packed >> 16) & 0x7F;
-    QMetaObject::invokeMethod(self, [self, status, data1, data2] {
-        emit self->midiMessage(status, data1, data2);
+    // The WinMM callback runs on a backend-owned thread. Guard the queued
+    // delivery so shutdown cannot leave a stale MidiManager pointer behind.
+    QPointer<MidiManager> guard(self);
+    QMetaObject::invokeMethod(self, [guard, status, data1, data2] {
+        if (!guard) return;
+        emit guard->midiMessage(status, data1, data2);
     }, Qt::QueuedConnection);
 }
 #endif
