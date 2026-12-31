@@ -21,6 +21,7 @@ private:
     void beginMidiLearn(const QString &action, const QString &label);
     void handleMidiMessage(int status, int data1, int data2);
     void activateMidiAction(const QString &action, int value);
+    AudioEngine engine;
     Deck leftDeck;
     Deck rightDeck;
     MidiManager midi;
