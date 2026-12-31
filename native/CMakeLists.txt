@@ -39,6 +39,7 @@ qt_add_executable(arecson-dj
   src/MidiManager.h
 )
 
+target_include_directories(arecson-dj PRIVATE ${miniaudio_SOURCE_DIR})
 target_link_libraries(arecson-dj PRIVATE Qt6::Widgets Qt6::Multimedia)
 if(TARGET PkgConfig::RTMIDI)
   target_link_libraries(arecson-dj PRIVATE PkgConfig::RTMIDI)
