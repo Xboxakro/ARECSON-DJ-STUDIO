@@ -32,15 +32,16 @@ AudioEngine::AudioEngine()
 AudioEngine::~AudioEngine()
 {
     shuttingDown_.store(true, std::memory_order_release);
-    for (auto& stream : streams_) stream.wake.notify_all();
-    recordingStopRequested_.store(true, std::memory_order_release);
-    recordingWake_.notify_all();
-    for (auto& stream : streams_) if (stream.worker.joinable()) stream.worker.join();
-    if (recordingWorker_.joinable()) recordingWorker_.join();
     if (deviceReady_) {
         ma_device_uninit(&device_);
         deviceReady_ = false;
     }
+    for (auto& stream : streams_) stream.wake.notify_all();
+    recordingAccepting_.store(false, std::memory_order_release);
+    recordingStopRequested_.store(true, std::memory_order_release);
+    recordingWake_.notify_all();
+    for (auto& stream : streams_) if (stream.worker.joinable()) stream.worker.join();
+    if (recordingWorker_.joinable()) recordingWorker_.join();
     if (contextReady_) {
         ma_context_uninit(&context_);
         contextReady_ = false;
@@ -59,6 +60,7 @@ bool AudioEngine::startRecording(const std::string& path)
         recordingWrite_.store(0, std::memory_order_relaxed);
         recordingDroppedFrames_.store(0, std::memory_order_relaxed);
         recordingStopRequested_.store(false, std::memory_order_release);
+        recordingAccepting_.store(false, std::memory_order_release);
         recordingRequested_.store(true, std::memory_order_release);
     }
     recordingWake_.notify_one();
@@ -69,6 +71,7 @@ void AudioEngine::stopRecording() noexcept
 {
     if (recordingActive_.load(std::memory_order_acquire) ||
         recordingRequested_.load(std::memory_order_acquire)) {
+        recordingAccepting_.store(false, std::memory_order_release);
         recordingStopRequested_.store(true, std::memory_order_release);
         recordingWake_.notify_one();
     }
@@ -121,6 +124,7 @@ void AudioEngine::recordingLoop()
                 writeRecordingHeader(file, 0);
                 fileOpen = static_cast<bool>(file);
                 recordingActive_.store(fileOpen, std::memory_order_release);
+                recordingAccepting_.store(fileOpen && !recordingStopRequested_.load(std::memory_order_acquire), std::memory_order_release);
             }
         }
 
@@ -145,6 +149,7 @@ void AudioEngine::recordingLoop()
         const bool empty = recordingRead_.load(std::memory_order_relaxed) ==
                            recordingWrite_.load(std::memory_order_acquire);
         if (stop && empty) {
+            recordingAccepting_.store(false, std::memory_order_release);
             recordingActive_.store(false, std::memory_order_release);
             if (fileOpen) {
                 writeRecordingHeader(file, dataBytes);
@@ -489,7 +494,7 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
         frequencyBands_[0][7].store(goertzelMagnitude(a.data(), count, 7040.0f), std::memory_order_relaxed);
         frequencyBands_[1][7].store(goertzelMagnitude(b.data(), count, 7040.0f), std::memory_order_relaxed);
         mixer_.process(a.data(), b.data(), mixed.data(), count, fourChannel ? cue.data() : nullptr, cueA, cueB);
-        if (recordingActive_.load(std::memory_order_relaxed)) {
+        if (recordingAccepting_.load(std::memory_order_relaxed)) {
             const auto write = recordingWrite_.load(std::memory_order_relaxed);
             const auto read = recordingRead_.load(std::memory_order_acquire);
             const auto freeFrames = RecordingRingFrames - static_cast<std::size_t>(write - read);
