@@ -109,15 +109,17 @@ void Deck::setLoopIn()
     loopStartMs_ = position();
     loopEndMs_ = 0;
     loopActive_ = false;
+    manualLoopInSet_ = true;
 }
 
 void Deck::setLoopOut()
 {
-    if (!isLoaded() || loopStartMs_ < 0) return;
+    if (!isLoaded() || !manualLoopInSet_) return;
     const qint64 end = position();
     if (end > loopStartMs_ + 50) {
         loopEndMs_ = end;
         loopActive_ = true;
+        manualLoopInSet_ = false;
     }
 }
 
