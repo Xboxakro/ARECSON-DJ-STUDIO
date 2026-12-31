@@ -54,8 +54,13 @@ void MidiManager::midiCallback(double, std::vector<unsigned char> *message, void
     const int status = message->at(0);
     const int data1 = message->size() > 1 ? message->at(1) : 0;
     const int data2 = message->size() > 2 ? message->at(2) : 0;
-    QMetaObject::invokeMethod(self, [self, status, data1, data2] {
-        emit self->midiMessage(status, data1, data2);
+    // The MIDI callback runs on a backend-owned thread. Use the QObject as
+    // the queued-call context and guard the captured pointer so a late event
+    // cannot dereference MidiManager while the input is being closed.
+    QPointer<MidiManager> guard(self);
+    QMetaObject::invokeMethod(self, [guard, status, data1, data2] {
+        if (!guard) return;
+        emit guard->midiMessage(status, data1, data2);
     }, Qt::QueuedConnection);
 }
 #endif
