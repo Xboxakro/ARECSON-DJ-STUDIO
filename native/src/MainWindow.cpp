@@ -792,13 +792,32 @@ void MainWindow::refreshMidiDevices()
     midiDevices->clear();
     const QStringList devices = midi.availableInputs();
     midiDevices->addItems(devices);
-    if (devices.isEmpty()) midiDevices->addItem("No se detecta entrada MIDI");
+    if (devices.isEmpty()) {
+        midiDevices->addItem("No se detecta entrada MIDI");
+        midiActivity->setText(midi.isAvailable()
+            ? "No hay entradas MIDI disponibles. Comprueba el USB de la Numark."
+            : "El backend MIDI no está disponible en esta compilación.");
+        midiDevices->blockSignals(false);
+        return;
+    }
+
+    // Prefer the actual Party Mix/Numark input instead of blindly opening
+    // device zero (which may be a virtual port or another controller).
+    int preferredIndex = 0;
+    for (int i = 0; i < devices.size(); ++i) {
+        const QString candidate = devices.at(i);
+        if (candidate.contains("Party Mix", Qt::CaseInsensitive) ||
+            candidate.contains("Numark", Qt::CaseInsensitive)) {
+            preferredIndex = i;
+            break;
+        }
+    }
+    midiDevices->setCurrentIndex(preferredIndex);
     midiDevices->blockSignals(false);
-    if (!devices.isEmpty()) {
-        midiDevices->setCurrentIndex(0);
-        midi.openInput(0);
-    } else {
-        midiActivity->setText("No se detecta MIDI. Comprueba el cable USB y la conexión de la controladora.");
+
+    if (!midi.openInput(preferredIndex)) {
+        midiActivity->setText("No se pudo abrir " + devices.at(preferredIndex) +
+                              ": " + midi.lastError());
     }
 }
 
