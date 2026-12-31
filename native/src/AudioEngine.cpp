@@ -21,6 +21,11 @@ AudioEngine::~AudioEngine()
     }
 }
 
+bool AudioEngine::hasIndependentCueOutput() const noexcept
+{
+    return deviceReady_ && device_.playback.channels >= 4;
+}
+
 bool AudioEngine::start()
 {
     if (deviceReady_) return true;
