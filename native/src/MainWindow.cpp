@@ -1028,12 +1028,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         static bool recordingWasActive = false;
         static bool recordingFailureWasPresent = false;
         static bool recordingDropWarningWasPresent = false;
+        static bool recordingLimitWarningWasPresent = false;
         const bool recordingNow = engine.isRecording();
         const bool recordingFailureNow = engine.recordingFailed();
         const auto droppedRecordingFrames = engine.recordingDroppedFrames();
+        const bool recordingLimitNow = engine.recordingLimitReached();
         if (recordingNow && !recordingWasActive) {
             recordingClock.start();
             recordingDropWarningWasPresent = false;
+            recordingLimitWarningWasPresent = false;
             statusBar()->showMessage("GRABANDO SESIÓN · WAV estéreo 48 kHz / 16 bits", 3000);
         } else if (!recordingNow && recordingWasActive && !recordingFailureNow) {
             statusBar()->showMessage("Grabación WAV finalizada y guardada.", 6000);
@@ -1056,6 +1059,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         if (recordingNow && droppedRecordingFrames > 0 && !recordingDropWarningWasPresent) {
             statusBar()->showMessage("ADVERTENCIA: se han perdido muestras de audio en la grabación. La sesión puede tener cortes.", 12000);
             recordingDropWarningWasPresent = true;
+        }
+        if (recordingLimitNow && !recordingLimitWarningWasPresent) {
+            statusBar()->showMessage("LÍMITE WAV alcanzado: la grabación se ha detenido y guardado correctamente.", 12000);
+            recordingLimitWarningWasPresent = true;
         }
         if (!recordingNow && recordingFailureNow && !recordingFailureWasPresent) {
             statusBar()->showMessage("ERROR: no se pudo completar la grabación WAV. Comprueba la ruta y el espacio disponible.", 10000);
