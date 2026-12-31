@@ -65,11 +65,18 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     masterBox->addWidget(masterVolume, 0, Qt::AlignHCenter);
     mixLayout->addLayout(masterBox);
     auto *crossBox = new QVBoxLayout;
-    crossBox->addWidget(new QLabel("CROSSFADER"));
+    auto *crossTitle = new QLabel("CROSSFADER");
+    crossTitle->setAlignment(Qt::AlignHCenter);
+    crossBox->addWidget(crossTitle);
     crossfader = new QSlider(Qt::Horizontal);
-    crossfader->setRange(0,100); crossfader->setValue(50);
-    crossBox->addWidget(crossfader);
-    crossBox->addWidget(new QLabel("A  ◀                                  ▶  B"));
+    crossfader->setRange(0,100);
+    crossfader->setValue(50);
+    crossfader->setMaximumWidth(420);
+    crossfader->setMinimumWidth(180);
+    crossBox->addWidget(crossfader, 0, Qt::AlignHCenter);
+    auto *crossLabels = new QLabel("A  ◀                                  ▶  B");
+    crossLabels->setAlignment(Qt::AlignHCenter);
+    crossBox->addWidget(crossLabels);
     mixLayout->addLayout(crossBox, 1);
     layout->addWidget(mixer);
 
