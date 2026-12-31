@@ -22,36 +22,39 @@ static QString timeText(qint64 ms)
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine, 0), rightDeck(&engine, 1)
 {
     setWindowTitle("ARECSON DJ STUDIO — Native Edition");
-    resize(1180, 760);
-    setMinimumSize(900, 620);
+    resize(1440, 900);
+    setMinimumSize(1024, 680);
     setStyleSheet(R"(
-        QMainWindow, QWidget { background:#10141d; color:#e8edf7; }
-        QGroupBox { border:1px solid #30394b; border-radius:12px; margin-top:14px; padding:16px; font-weight:700; }
-        QGroupBox::title { subcontrol-origin:margin; left:14px; padding:0 6px; color:#58d6c8; }
-        QPushButton { background:#202a3a; border:1px solid #3b4960; border-radius:8px; padding:10px 16px; font-weight:600; }
-        QPushButton:hover { background:#2b3a50; }
-        QPushButton#play { background:#087f78; border-color:#18b8a9; }
-        QPushButton#load { background:#263c58; }
-        QLabel#track { background:#080c13; border:1px solid #293449; border-radius:6px; padding:12px; color:#58d6c8; }
-        QLabel#activity { background:#080c13; border:1px solid #293449; border-radius:6px; padding:8px; color:#58d6c8; }
-        QSlider::groove:horizontal { height:6px; background:#30394b; border-radius:3px; }
-        QSlider::handle:horizontal { background:#58d6c8; width:15px; margin:-5px 0; border-radius:7px; }
-        QSlider::groove:vertical { width:6px; background:#30394b; border-radius:3px; }
-        QSlider::handle:vertical { background:#58d6c8; height:15px; margin:0 -5px; border-radius:7px; }
-        QComboBox { background:#202a3a; border:1px solid #3b4960; padding:8px; border-radius:6px; }
+        QMainWindow, QWidget { background:#10131b; color:#edf0fa; }
+        QGroupBox { border:1px solid #343b52; border-radius:12px; margin-top:14px; padding:16px; font-weight:700; }
+        QGroupBox::title { subcontrol-origin:margin; left:14px; padding:0 6px; color:#a99bff; }
+        QPushButton { background:#242a3d; border:1px solid #414968; border-radius:8px; padding:10px 16px; font-weight:600; }
+        QPushButton:hover { background:#343b56; }
+        QPushButton#play { background:#d65b36; border-color:#ff946e; }
+        QPushButton#load { background:#303b58; }
+        QLabel#track { background:#0b0e16; border:1px solid #343b52; border-radius:6px; padding:12px; color:#a99bff; }
+        QLabel#activity { background:#0b0e16; border:1px solid #343b52; border-radius:6px; padding:8px; color:#a99bff; }
+        QSlider::groove:horizontal { height:6px; background:#343b52; border-radius:3px; }
+        QSlider::handle:horizontal { background:#a99bff; width:15px; margin:-5px 0; border-radius:7px; }
+        QSlider::groove:vertical { width:6px; background:#343b52; border-radius:3px; }
+        QSlider::handle:vertical { background:#a99bff; height:15px; margin:0 -5px; border-radius:7px; }
+        QComboBox { background:#242a3d; border:1px solid #414968; padding:8px; border-radius:6px; }
     )");
 
     auto *root = new QWidget;
     auto *layout = new QVBoxLayout(root);
+    layout->setContentsMargins(18, 14, 18, 14);
+    layout->setSpacing(12);
     auto *header = new QHBoxLayout;
     auto *brand = new QLabel("ARECSON  /  DJ STUDIO");
-    brand->setStyleSheet("font-size:22px;font-weight:900;color:#58d6c8;letter-spacing:2px");
+    brand->setStyleSheet("font-size:22px;font-weight:900;color:#a99bff;letter-spacing:2px");
     header->addWidget(brand);
     header->addStretch();
     header->addWidget(new QLabel("NATIVE EDITION  •  NUMARK PARTY MIX LIVE"));
     layout->addLayout(header);
 
     auto *decks = new QHBoxLayout;
+    decks->setSpacing(14);
     decks->addWidget(buildDeck("DECK A", &leftDeck, &leftTrack, &leftVolume, &leftSeek, &leftTime), 1);
     decks->addWidget(buildDeck("DECK B", &rightDeck, &rightTrack, &rightVolume, &rightSeek, &rightTime), 1);
     layout->addLayout(decks, 1);
@@ -64,6 +67,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     masterVolume->setRange(0,100); masterVolume->setValue(85); masterVolume->setMinimumHeight(110);
     masterBox->addWidget(masterVolume, 0, Qt::AlignHCenter);
     mixLayout->addLayout(masterBox);
+    mixLayout->addStretch(1);
     auto *crossBox = new QVBoxLayout;
     auto *crossTitle = new QLabel("CROSSFADER");
     crossTitle->setAlignment(Qt::AlignHCenter);
@@ -71,13 +75,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     crossfader = new QSlider(Qt::Horizontal);
     crossfader->setRange(0,100);
     crossfader->setValue(50);
-    crossfader->setMaximumWidth(420);
-    crossfader->setMinimumWidth(180);
+    crossfader->setMaximumWidth(340);
+    crossfader->setMinimumWidth(260);
     crossBox->addWidget(crossfader, 0, Qt::AlignHCenter);
     auto *crossLabels = new QLabel("A  ◀                                  ▶  B");
     crossLabels->setAlignment(Qt::AlignHCenter);
     crossBox->addWidget(crossLabels);
-    mixLayout->addLayout(crossBox, 1);
+    mixLayout->addLayout(crossBox, 0);
+    mixLayout->addStretch(1);
     layout->addWidget(mixer);
 
     auto *midiBox = new QGroupBox("PARTY MIX LIVE — MIDI LEARN / EVENT MONITOR");
@@ -121,7 +126,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     for (int i = 0; i < learnItems.size(); ++i) {
         const auto item = learnItems.at(i);
         auto *learn = new QPushButton(item.second);
-        learnRow->addWidget(learn, i / 5, i % 5);
+        learnRow->addWidget(learn, i / 4, i % 4);
         connect(learn, &QPushButton::clicked, this, [this, item] {
             beginMidiLearn(item.first, item.second);
         });
@@ -130,6 +135,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     layout->addWidget(midiBox);
 
     setCentralWidget(root);
+    setWindowState(windowState() | Qt::WindowMaximized);
     connect(masterVolume, &QSlider::valueChanged, this, [this](int v){ masterGain = v / 100.0f; updateMix(); });
     connect(crossfader, &QSlider::valueChanged, this, [this](int){ updateMix(); });
     connect(&leftDeck, &Deck::positionChanged, this, [this](qint64 p){ refreshDeck(&leftDeck,leftSeek,leftTime,p); });
