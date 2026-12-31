@@ -121,7 +121,7 @@ protected:
         const QPointF c(width()/2.0, height()/2.0);
         const qreal r = qMin(width(), height())/2.0 - 4.0;
 
-        // Party Mix Live platter: black disc, bright silver perimeter and
+        // ARECSON platter: black disc, restrained silver perimeter and
         // a small moving index on the outer edge.
         p.setPen(QPen(QColor("#080a0d"), 2.2));
         p.setBrush(QColor("#111419"));
@@ -151,8 +151,7 @@ protected:
         p.setBrush(Qt::NoBrush);
         p.drawEllipse(c, r*0.285, r*0.285);
 
-        // Fine radial graduations around the centre badge, as on the
-        // Party Mix Live's printed silver Numark medallion surround.
+        // Fine original radial graduations around the centre badge.
         p.save();
         for (int tick = 0; tick < 72; ++tick) {
             const qreal angle = tick * 5.0 * 3.14159265359 / 180.0;
@@ -185,21 +184,26 @@ protected:
         p.setBrush(Qt::NoBrush);
         p.drawEllipse(c, r*0.125, r*0.125);
 
+        // The original ARECSON mark belongs to the record surface and
+        // rotates with the platter while the deck is playing.
         static const QPixmap arecsonLogoSource(":/branding/arecson-logo.jpg");
+        p.save();
+        p.translate(c);
+        p.rotate(markerAngle_);
         if (!arecsonLogoSource.isNull()) {
             const QPixmap logoCrop = arecsonLogoSource.copy(
                 0, 320, arecsonLogoSource.width(), 380);
             const QPixmap badgeLogo = logoCrop.scaled(
                 QSize(34, 13), Qt::KeepAspectRatio, Qt::SmoothTransformation);
-            p.drawPixmap(QPointF(c.x() - badgeLogo.width()/2.0,
-                                 c.y() - badgeLogo.height()/2.0), badgeLogo);
+            p.drawPixmap(QPointF(-badgeLogo.width()/2.0,
+                                 -badgeLogo.height()/2.0), badgeLogo);
         } else {
             p.setPen(QColor("#f0f2f3"));
             p.setFont(QFont("Segoe UI", 6, QFont::Bold));
-            p.drawText(QRectF(c.x()-17, c.y()-7, 34, 14),
-                       Qt::AlignCenter, "ARECSON");
+            p.drawText(QRectF(-17, -7, 34, 14), Qt::AlignCenter, "ARECSON");
         }
-        // The moving perimeter index is independent of the fixed ARECSON badge.
+        p.restore();
+        // The moving perimeter index follows the same platter rotation.
         const qreal a = markerAngle_ * 3.14159265359 / 180.0;
         const QPointF indexPoint(c.x()+std::cos(a)*r*0.91,
                                  c.y()+std::sin(a)*r*0.91);
