@@ -26,12 +26,12 @@ bool AudioEngine::start()
     if (deviceReady_) return true;
     ma_device_config config = ma_device_config_init(ma_device_type_playback);
     config.playback.format = ma_format_f32;
-    config.playback.channels = 2;
+    config.playback.channels = 4;
     config.sampleRate = 48000;
     config.periodSizeInFrames = 256;
     config.dataCallback = &AudioEngine::deviceCallback;
     config.pUserData = this;
-    if (ma_device_init(nullptr, &config, &device_) != MA_SUCCESS) return false;
+    if (ma_device_init(nullptr, &config, &device_) != MA_SUCCESS) {\n        config.playback.channels = 2;\n        if (ma_device_init(nullptr, &config, &device_) != MA_SUCCESS) return false;\n    }
     deviceReady_ = true;
     if (ma_device_start(&device_) != MA_SUCCESS) {
         ma_device_uninit(&device_);
@@ -130,7 +130,7 @@ void AudioEngine::setDeckPitch(int deck, float percent)
     const float bounded = std::clamp(percent, -8.0f, 8.0f);
     streams_[static_cast<std::size_t>(deck)].pitchRatio.store(1.0f + bounded / 100.0f, std::memory_order_relaxed);
 }
-void AudioEngine::setMasterGain(float gain) { mixer_.setMasterGain(gain); }
+void AudioEngine::setMasterGain(float gain) { mixer_.setMasterGain(gain); }\nvoid AudioEngine::setDeckCueMonitor(int deck, bool enabled)\n{\n    if (deck >= 0 && deck < 2) cueMonitor_[static_cast<std::size_t>(deck)].store(enabled, std::memory_order_relaxed);\n}
 void AudioEngine::setCrossfader(float value) { mixer_.setCrossfader(value); }
 
 void AudioEngine::deviceCallback(ma_device* device, void* output, const void*, ma_uint32 frames)
@@ -171,6 +171,11 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
     std::array<float, chunkFrames * 2> a{};
     std::array<float, chunkFrames * 2> b{};
     std::array<float, chunkFrames * 2> mixed{};
+    std::array<float, chunkFrames * 2> cue{};
+    const ma_uint32 channels = device_.playback.channels;
+    const bool fourChannel = channels >= 4;
+    const bool cueA = cueMonitor_[0].load(std::memory_order_relaxed);
+    const bool cueB = cueMonitor_[1].load(std::memory_order_relaxed);
     std::size_t done = 0;
     while (done < frames) {
         const auto count = std::min<std::size_t>(chunkFrames, frames - done);
@@ -178,8 +183,17 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
         const auto gotB = readFrames(streams_[1], b.data(), count);
         if (gotA < count) std::fill(a.begin() + static_cast<std::ptrdiff_t>(gotA * 2), a.begin() + static_cast<std::ptrdiff_t>(count * 2), 0.0f);
         if (gotB < count) std::fill(b.begin() + static_cast<std::ptrdiff_t>(gotB * 2), b.begin() + static_cast<std::ptrdiff_t>(count * 2), 0.0f);
-        mixer_.process(a.data(), b.data(), mixed.data(), count);
-        std::copy_n(mixed.data(), count * 2, output + done * 2);
+        mixer_.process(a.data(), b.data(), mixed.data(), count, fourChannel ? cue.data() : nullptr, cueA, cueB);
+        if (fourChannel) {
+            for (std::size_t frame = 0; frame < count; ++frame) {
+                const auto dst = (done + frame) * 4;
+                const auto src = frame * 2;
+                output[dst] = mixed[src]; output[dst + 1] = mixed[src + 1];
+                output[dst + 2] = cue[src]; output[dst + 3] = cue[src + 1];
+            }
+        } else {
+            std::copy_n(mixed.data(), count * 2, output + done * 2);
+        }
         done += count;
     }
 }
