@@ -21,6 +21,7 @@
 #include <QDialog>
 #include <QTextBrowser>
 #include <QPainter>
+#include <QPixmap>
 #include <QMouseEvent>
 #include <QPolygonF>
 #include <QMenuBar>
@@ -415,13 +416,20 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         dialog->setWindowTitle("ARECSON PROJECT — Créditos");
         dialog->setMinimumSize(520, 430);
         auto *creditsLayout = new QVBoxLayout(dialog);
+        auto *creditsLogo = new QLabel(dialog);
+        QPixmap creditsSource(":/branding/arecson-logo.jpg");
+        if (!creditsSource.isNull()) {
+            const QPixmap logoCrop = creditsSource.copy(0, 320, creditsSource.width(), 380);
+            creditsLogo->setPixmap(logoCrop.scaled(310, 116, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        }
+        creditsLogo->setAlignment(Qt::AlignCenter);
+        creditsLayout->addWidget(creditsLogo);
         auto *credits = new QTextBrowser(dialog);
         credits->setOpenExternalLinks(true);
         credits->setHtml(R"(
             <html><body style="background:#10131b;color:#edf0fa;font-family:Segoe UI, sans-serif;padding:18px;">
             <div style="text-align:center;">
-              <div style="font-size:13px;letter-spacing:5px;color:#a99bff;font-weight:bold;">ARECSON PROJECT</div>
-              <h1 style="font-size:30px;color:#f0edff;margin:12px 0 2px;">ARECSON DJ STUDIO</h1>
+              <div style="font-size:13px;letter-spacing:5px;color:#a99bff;font-weight:bold;">PROYECTO INDEPENDIENTE</div>
               <div style="font-size:16px;color:#ff946e;font-weight:bold;">VERSION 1.0 · 2026</div>
               <hr style="border:0;border-top:1px solid #414968;margin:24px 0;">
             </div>
@@ -479,12 +487,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     layout->setContentsMargins(12, 9, 12, 9);
     layout->setSpacing(8);
     auto *header = new QHBoxLayout;
-    auto *brand = new QLabel("ARECSON");
-    brand->setStyleSheet("font-size:15px;font-weight:900;color:#d7d0ff;letter-spacing:2px;padding:3px 0;border-right:2px solid #62558f;padding-right:12px");
-    header->addWidget(brand);
-    auto *productName = new QLabel("DJ STUDIO");
-    productName->setStyleSheet("font-size:12px;font-weight:800;color:#8992aa;letter-spacing:1px;padding-left:8px");
-    header->addWidget(productName);
+    auto *brandLogo = new QLabel;
+    QPixmap logoSource(":/branding/arecson-logo.jpg");
+    if (!logoSource.isNull()) {
+        const QPixmap logoCrop = logoSource.copy(0, 320, logoSource.width(), 380);
+        brandLogo->setPixmap(logoCrop.scaled(190, 72, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    }
+    brandLogo->setToolTip("ARECSON");
+    header->addWidget(brandLogo);
     header->addStretch();
     auto *hardware = new QLabel("DOBLE DECK  /  MEZCLADOR CENTRAL  /  ESTADO MIDI");
     hardware->setStyleSheet("color:#8992aa;font-size:12px;font-weight:700;letter-spacing:1px");
@@ -884,14 +894,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         edition->setObjectName("edition");
         edition->setAlignment(Qt::AlignCenter);
         layout->addWidget(edition);
-        auto *brand = new QLabel("ARECSON");
-        brand->setObjectName("brand");
-        brand->setAlignment(Qt::AlignCenter);
-        layout->addWidget(brand);
-        auto *product = new QLabel("DJ STUDIO");
-        product->setStyleSheet("color:#a99bff;font-size:20px;font-weight:800;letter-spacing:5px;");
-        product->setAlignment(Qt::AlignCenter);
-        layout->addWidget(product);
+        auto *welcomeLogo = new QLabel;
+        QPixmap welcomeSource(":/branding/arecson-logo.jpg");
+        if (!welcomeSource.isNull()) {
+            const QPixmap logoCrop = welcomeSource.copy(0, 320, welcomeSource.width(), 380);
+            welcomeLogo->setPixmap(logoCrop.scaled(330, 128, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        }
+        welcomeLogo->setAlignment(Qt::AlignCenter);
+        layout->addWidget(welcomeLogo);
         auto *intro = new QLabel(
             "Bienvenido a tu estudio de mezcla.\n"
             "Una experiencia DJ diseñada para mezclar, crear y controlar tu música "
