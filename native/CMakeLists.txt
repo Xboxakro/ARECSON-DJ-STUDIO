@@ -52,3 +52,13 @@ set(CPACK_DEBIAN_PACKAGE_SECTION "sound")
 set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "amd64")
 set(CPACK_DEBIAN_PACKAGE_DEPENDS "libqt6widgets6, libqt6multimedia6, libqt6gui6, libqt6core6t64")
 include(CPack)
+
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(audio-mixer-core-tests
+    tests/AudioMixerCoreTests.cpp
+    src/AudioMixerCore.cpp
+    src/AudioMixerCore.h
+  )
+  add_test(NAME audio-mixer-core-tests COMMAND audio-mixer-core-tests)
+endif()
