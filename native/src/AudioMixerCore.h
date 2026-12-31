@@ -74,6 +74,6 @@ private:
     std::atomic<float> masterGain_{0.85f};
     std::atomic<float> crossfader_{0.5f};
     std::atomic<float> cueMix_{0.0f};
-    std::atomic<float> cueGain_{0.85f};
+    std::atomic<float> cueGain_{1.0f};
     DeckDsp dsp_[2];
 };
