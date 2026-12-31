@@ -8,6 +8,7 @@ set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
 find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Multimedia)
+find_package(Threads REQUIRED)
 
 include(FetchContent)
 set(MA_ENABLE_ONLY_SPECIFIC_BACKENDS ON CACHE BOOL "" FORCE)
@@ -30,6 +31,8 @@ qt_add_executable(arecson-dj
   src/main.cpp
   src/AudioMixerCore.cpp
   src/AudioMixerCore.h
+  src/AudioEngine.cpp
+  src/AudioEngine.h
   src/miniaudio_impl.cpp
   src/MainWindow.cpp
   src/MainWindow.h
@@ -40,7 +43,7 @@ qt_add_executable(arecson-dj
 )
 
 target_include_directories(arecson-dj PRIVATE ${miniaudio_SOURCE_DIR})
-target_link_libraries(arecson-dj PRIVATE Qt6::Widgets Qt6::Multimedia)
+target_link_libraries(arecson-dj PRIVATE Qt6::Widgets Qt6::Multimedia Threads::Threads)
 if(TARGET PkgConfig::RTMIDI)
   target_link_libraries(arecson-dj PRIVATE PkgConfig::RTMIDI)
   target_compile_definitions(arecson-dj PRIVATE ARECSON_HAS_RTMIDI=1)
