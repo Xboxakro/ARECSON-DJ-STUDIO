@@ -161,7 +161,7 @@ void AudioEngine::recordingLoop()
         const auto available = static_cast<std::size_t>(write - read);
         // Classic RIFF/WAV uses 32-bit chunk sizes. Stop cleanly before either
         // RIFF or data size can overflow (about 6 h 12 min at 48 kHz stereo/16-bit).
-        constexpr std::uint32_t maxDataBytes = (UINT32_MAX - 36u) & ~3u;
+        constexpr std::uint32_t maxDataBytes = (std::numeric_limits<std::uint32_t>::max() - 36u) & ~3u;
         if (fileOpen && dataBytes >= maxDataBytes) {
             recordingAccepting_.store(false, std::memory_order_release);
             recordingStopRequested_.store(true, std::memory_order_release);
