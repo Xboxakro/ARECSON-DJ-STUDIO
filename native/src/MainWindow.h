@@ -30,6 +30,8 @@ private:
     QSlider *crossfader = nullptr;
     QSlider *leftSeek = nullptr;
     QSlider *rightSeek = nullptr;
+    QSlider *leftPitch = nullptr;
+    QSlider *rightPitch = nullptr;
     QLabel *leftTrack = nullptr;
     QLabel *rightTrack = nullptr;
     QLabel *leftTime = nullptr;
