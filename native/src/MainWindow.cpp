@@ -1845,7 +1845,7 @@ void MainWindow::activateMidiAction(const QString &action, int value)
     else if (action == "PITCH_A") leftPitch->setValue(qBound(-8, (value-64)*8/63, 8));
     else if (action == "PITCH_B") rightPitch->setValue(qBound(-8, (value-64)*8/63, 8));
     else if (midiDials.contains(action)) {
-        const int dialValue = qBound(1, 1 + (value * 9 / 127), 10);
+        const int dialValue = qBound(0, (value * 10 + 63) / 127, 10);
         midiDials.value(action)->setValue(dialValue);
     }
     else if (action == "JOG_TOUCH_A") {
