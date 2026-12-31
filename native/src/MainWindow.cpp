@@ -859,6 +859,70 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     statusBar()->showMessage(engine.hasIndependentCueOutput()
         ? "Listo — salida de 4 canales detectada. Selecciona la Numark como salida de audio del sistema para la preescucha."
         : "Listo — solo salida estéreo. La preescucha necesita un dispositivo USB de 4 canales; selecciona la Numark como salida del sistema.");
+
+    // Branded PRO welcome shown once the main window has entered the event loop.
+    QTimer::singleShot(0, this, [this] {
+        QDialog welcome(this);
+        welcome.setWindowTitle("Bienvenido a ARECSON DJ STUDIO PRO");
+        welcome.setModal(true);
+        welcome.setFixedSize(540, 430);
+        welcome.setWindowFlags(Qt::Dialog | Qt::CustomizeWindowHint | Qt::WindowTitleHint);
+        welcome.setStyleSheet(
+            "QDialog{background:#0b0e16;color:#f2efff;border:1px solid #554b79;}"
+            "QLabel#brand{color:#f5f1ff;font-size:27px;font-weight:900;letter-spacing:1px;}"
+            "QLabel#edition{color:#ffb18f;font-size:12px;font-weight:900;letter-spacing:3px;}"
+            "QLabel#intro{color:#c3c9d9;font-size:13px;}"
+            "QLabel#feature{color:#e4e0f5;font-size:12px;padding:4px 0;}"
+            "QPushButton{background:#6955a3;color:white;border:1px solid #a99bff;"
+            "border-radius:8px;padding:13px 22px;font-size:13px;font-weight:900;}"
+            "QPushButton:hover{background:#806bc0;}"
+        );
+        auto *layout = new QVBoxLayout(&welcome);
+        layout->setContentsMargins(34, 30, 34, 28);
+        layout->setSpacing(13);
+        auto *edition = new QLabel("EDICIÓN PROFESIONAL · PRO");
+        edition->setObjectName("edition");
+        edition->setAlignment(Qt::AlignCenter);
+        layout->addWidget(edition);
+        auto *brand = new QLabel("ARECSON");
+        brand->setObjectName("brand");
+        brand->setAlignment(Qt::AlignCenter);
+        layout->addWidget(brand);
+        auto *product = new QLabel("DJ STUDIO");
+        product->setStyleSheet("color:#a99bff;font-size:20px;font-weight:800;letter-spacing:5px;");
+        product->setAlignment(Qt::AlignCenter);
+        layout->addWidget(product);
+        auto *intro = new QLabel(
+            "Bienvenido a tu estudio de mezcla.\n"
+            "Una experiencia DJ diseñada para mezclar, crear y controlar tu música "
+            "desde un único entorno.");
+        intro->setObjectName("intro");
+        intro->setWordWrap(true);
+        intro->setAlignment(Qt::AlignCenter);
+        layout->addSpacing(5);
+        layout->addWidget(intro);
+        auto addFeature = [layout](const QString &line) {
+            auto *label = new QLabel("◆  " + line);
+            label->setObjectName("feature");
+            layout->addWidget(label);
+        };
+        addFeature("Dos decks, mezcla y biblioteca musical integrada.");
+        addFeature("Control MIDI y compatibilidad prevista con Numark Party Mix Live.");
+        addFeature("Loops, Hot Cues, efectos y herramientas de actuación.");
+        addFeature("Edición PRO privada de ARECSON DJ STUDIO.");
+        layout->addStretch(1);
+        auto *version = new QLabel("ARECSON DJ STUDIO PRO  ·  Versión en desarrollo");
+        version->setStyleSheet("color:#818aa1;font-size:10px;");
+        version->setAlignment(Qt::AlignCenter);
+        layout->addWidget(version);
+        auto *enter = new QPushButton("ENTRAR AL ESTUDIO");
+        enter->setCursor(Qt::PointingHandCursor);
+        connect(enter, &QPushButton::clicked, &welcome, &QDialog::accept);
+        layout->addWidget(enter);
+        welcome.adjustSize();
+        welcome.move(frameGeometry().center() - welcome.rect().center());
+        welcome.exec();
+    });
 }
 
 void MainWindow::refreshAudioDevices()
