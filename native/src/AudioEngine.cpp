@@ -88,6 +88,11 @@ bool AudioEngine::recordingFailed() const noexcept
     return recordingFailed_.load(std::memory_order_acquire);
 }
 
+std::uint64_t AudioEngine::recordingDroppedFrames() const noexcept
+{
+    return recordingDroppedFrames_.load(std::memory_order_relaxed);
+}
+
 static void writeLe16(std::ofstream& f, std::uint16_t v)
 {
     const char b[2] = {static_cast<char>(v & 0xff), static_cast<char>((v >> 8) & 0xff)};
