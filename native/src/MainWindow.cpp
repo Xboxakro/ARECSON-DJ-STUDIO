@@ -825,7 +825,9 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
                                QSlider **volume, QSlider **seek, QLabel **timeLabel)
 {
     auto *box = new QGroupBox(name == "DECK A" ? "PLATO A  /  DECK IZQUIERDO" : "PLATO B  /  DECK DERECHO");
-    box->setObjectName(name == "DECK A" ? "deckA" : "deckB");\n    box->setMinimumWidth(390);\n    box->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    box->setObjectName(name == "DECK A" ? "deckA" : "deckB");
+    box->setMinimumWidth(390);
+    box->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     auto *v = new QVBoxLayout(box);
     v->setContentsMargins(8, 10, 8, 8);
     v->setSpacing(6);
@@ -846,7 +848,10 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     v->addLayout(deckTopBar);
     *trackLabel = new QLabel("Suelta una canción aquí o pulsa ABRIR");
     (*trackLabel)->setObjectName("track");
-    (*trackLabel)->setMinimumHeight(42);\n    (*trackLabel)->setAlignment(Qt::AlignVCenter | Qt::AlignLeft);\n    (*trackLabel)->setMargin(8);\n    (*trackLabel)->setToolTip("Nombre de la canción cargada en este deck");
+    (*trackLabel)->setMinimumHeight(42);
+    (*trackLabel)->setAlignment(Qt::AlignVCenter | Qt::AlignLeft);
+    (*trackLabel)->setMargin(8);
+    (*trackLabel)->setToolTip("Nombre de la canción cargada en este deck");
     (*trackLabel)->setWordWrap(true);
     v->addWidget(*trackLabel);
     auto *waveform = new WaveformWidget;
@@ -858,7 +863,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto *frequencyLines = new FrequencyLinesWidget([this, analyzerDeck](int band) {
         return engine.frequencyLevel(analyzerDeck, band);
     });
-    frequencyLines->setToolTip("Analizador de frecuencias en directo: 55 Hz – 7 kHz");\n    frequencyLines->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    frequencyLines->setToolTip("Analizador de frecuencias en directo: 55 Hz – 7 kHz");
+    frequencyLines->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     v->addWidget(frequencyLines);
 
     // Platter zone: dominant centered jog, kept completely free of labels.
