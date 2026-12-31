@@ -47,6 +47,7 @@ private:
     QLabel *rightTime = nullptr;
     QLabel *midiActivity = nullptr;
     QComboBox *midiDevices = nullptr;
+    QComboBox *midiOutputDevices = nullptr;
     QComboBox *audioOutputs = nullptr;
     WaveformWidget *leftWaveform = nullptr;
     WaveformWidget *rightWaveform = nullptr;
