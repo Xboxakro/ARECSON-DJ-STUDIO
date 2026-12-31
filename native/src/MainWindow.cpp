@@ -100,7 +100,8 @@ public:
     void setTouchCallback(std::function<void(bool)> callback) { touchCallback_ = std::move(callback); }
     void setMoveCallback(std::function<void(float)> callback) { moveCallback_ = std::move(callback); }
     void setPlaying(bool playing) {
-        if (playing && !touched_) spinTimer_->start();
+        playing_ = playing;
+        if (playing_ && !touched_) spinTimer_->start();
         else spinTimer_->stop();
     }
     void advanceMarker(qreal degrees) {
@@ -181,6 +182,7 @@ protected:
     {
         if (e->button()!=Qt::LeftButton) return;
         touched_=true; lastAngle_=angleAt(e->position()); motionClock_.start();
+        spinTimer_->stop();
         motionStopTimer_->stop();
         setCursor(Qt::ClosedHandCursor);
         if(touchCallback_) touchCallback_(true);
@@ -212,6 +214,7 @@ protected:
         if(moveCallback_) moveCallback_(0.0f);
         setCursor(Qt::OpenHandCursor);
         if(touchCallback_) touchCallback_(false);
+        if (playing_) spinTimer_->start();
         update(); e->accept();
     }
 private:
@@ -228,6 +231,7 @@ private:
     QElapsedTimer motionClock_;
     QTimer *motionStopTimer_ = nullptr;
     QTimer *spinTimer_ = nullptr;
+    bool playing_=false;
     bool touched_=false;
 };
 
