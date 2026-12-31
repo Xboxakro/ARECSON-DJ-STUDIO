@@ -1261,8 +1261,9 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto *deckTopBar = new QHBoxLayout;
     auto *deckIdentity = new QLabel(name == "DECK A" ? "A  /  REPRODUCTOR" : "B  /  REPRODUCTOR");
     deckIdentity->setStyleSheet("font-size:10px;font-weight:800;color:#c3b9ff;letter-spacing:1px");
-    auto *bpmDisplay = new QLabel("BPM  —   |   33⅓ RPM");
+    auto *bpmDisplay = new QLabel("BPM  —  |  ANÁLISIS PENDIENTE");
     bpmDisplay->setStyleSheet("font-size:10px;font-weight:800;color:#ffb18f;background:#0b0e16;border:1px solid #343b52;border-radius:5px;padding:5px 8px;");
+    bpmDisplay->setToolTip("El análisis automático de BPM todavía no está implementado; no se muestra un tempo estimado como si fuera real.");
     auto *quickLoad = new QPushButton("CARGAR PISTA");
     quickLoad->setIcon(style()->standardIcon(QStyle::SP_DialogOpenButton));
     quickLoad->setIconSize(QSize(17,17));
