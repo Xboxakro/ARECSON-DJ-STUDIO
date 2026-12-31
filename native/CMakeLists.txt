@@ -8,6 +8,19 @@ set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
 find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Multimedia)
+
+include(FetchContent)
+set(MA_ENABLE_ONLY_SPECIFIC_BACKENDS ON CACHE BOOL "" FORCE)
+set(MA_ENABLE_WASAPI ON CACHE BOOL "" FORCE)
+set(MA_ENABLE_ALSA ON CACHE BOOL "" FORCE)
+set(MA_ENABLE_PULSEAUDIO ON CACHE BOOL "" FORCE)
+set(MA_ENABLE_JACK OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(miniaudio
+  GIT_REPOSITORY https://github.com/mackron/miniaudio.git
+  GIT_TAG 877ea4a7c2601c7b0f2a44e83dfac42e6470fea6
+  GIT_SHALLOW FALSE
+)
+FetchContent_MakeAvailable(miniaudio)
 find_package(PkgConfig QUIET)
 if(PkgConfig_FOUND)
   pkg_check_modules(RTMIDI QUIET IMPORTED_TARGET rtmidi)
@@ -17,6 +30,7 @@ qt_add_executable(arecson-dj
   src/main.cpp
   src/AudioMixerCore.cpp
   src/AudioMixerCore.h
+  src/miniaudio_impl.cpp
   src/MainWindow.cpp
   src/MainWindow.h
   src/Deck.cpp
