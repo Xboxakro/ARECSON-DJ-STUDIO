@@ -1638,7 +1638,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     for (int i=0; i<4; ++i) {
         auto *pad = new QPushButton(QString("HOT CUE %1").arg(i+1));
         pad->setCheckable(true);
-        pad->setMinimumSize(58,52);
+        pad->setFixedSize(58,52);
+        pad->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
         pad->setStyleSheet("QPushButton{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #65202a,stop:0.18 #3b1018,stop:1 #16090d);border:1px solid #8e303d;border-top:2px solid #bd626b;border-bottom:3px solid #090507;border-radius:5px;color:#ffdce0;font-size:10px;font-weight:900;padding:4px;} QPushButton:hover{border:2px solid #ff9aa4;color:white;} QPushButton:checked{background:#d92742;border:2px solid #ffb2b9;color:#18070a;} QPushButton:pressed{background:#f12f49;border:2px solid #ffc0c6;color:#18070a;}");
         pads->addWidget(pad, i / 2, i % 2);
         padButtons.append(pad);
