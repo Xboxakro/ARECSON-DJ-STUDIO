@@ -615,8 +615,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         };
 
         auto *level = makeKnob("LEVEL", "LEVEL");
+        // The Party Mix Live has a two-band channel EQ (HIGH / LOW).
+        // Keep the virtual hardware faithful: the engine's MID band stays neutral.
         auto *high = makeKnob("HIGH", "HIGH");
-        auto *mid = makeKnob("MID", "MID");
         auto *low = makeKnob("LOW", "LOW");
         auto *filter = makeKnob("FILTER", "FILTER");
         connect(level, &QDial::valueChanged, this, [this, deck](int v) {
@@ -624,12 +625,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             else rightTrim = static_cast<float>(v) / 5.0f;
             updateMix();
         });
-        auto applyEq = [deck, low, mid, high] {
+        auto applyEq = [deck, low, high] {
             const auto gain = [](int v) { return v <= 5 ? (v - 5) * 6 : int((v - 5) * 2.4f); };
-            deck->setEq(gain(low->value()), gain(mid->value()), gain(high->value()));
+            deck->setEq(gain(low->value()), 0, gain(high->value()));
         };
         connect(low, &QDial::valueChanged, this, [applyEq](int) { applyEq(); });
-        connect(mid, &QDial::valueChanged, this, [applyEq](int) { applyEq(); });
         connect(high, &QDial::valueChanged, this, [applyEq](int) { applyEq(); });
         connect(filter, &QDial::valueChanged, this, [deck](int v) {
             deck->setFilter((v - 5) / 5.0f);
