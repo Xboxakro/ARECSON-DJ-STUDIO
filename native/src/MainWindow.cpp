@@ -300,7 +300,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     connect(quickLoad, &QPushButton::clicked, this, [this,deck,waveform]() { loadTrackIntoDeck(deck, waveform); });
     connect(deck, &Deck::trackLoaded, *trackLabel, &QLabel::setText);
     auto *controls = new QHBoxLayout;
-    auto *play = new QPushButton("▶  PLAY"); play->setObjectName("play"); play->setMinimumHeight(54);
+    auto *play = new QPushButton("▶  PLAY"); play->setObjectName("play"); play->setMinimumHeight(54); play->setCheckable(true);
     auto *pause = new QPushButton("Ⅱ  PAUSE");
     auto *cue = new QPushButton("CUE");
     auto *stop = new QPushButton("STOP");
@@ -310,6 +310,12 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     connect(pause,&QPushButton::clicked,deck,&Deck::pause);
     connect(cue,&QPushButton::clicked,deck,&Deck::returnToCue);
     connect(stop,&QPushButton::clicked,deck,&Deck::stop);
+    // Keep the software transport indicator synchronized with playback,
+    // regardless of whether PLAY/PAUSE came from mouse or physical MIDI.
+    connect(deck, &Deck::playbackChanged, play, [play](bool playing) {
+        play->setChecked(playing);
+        play->setText(playing ? "▶  PLAYING" : "▶  PLAY");
+    });
     auto *cueSet = new QPushButton("SET CUE HERE");
     v->addWidget(cueSet);
     connect(cueSet,&QPushButton::clicked,deck,&Deck::setCue);
