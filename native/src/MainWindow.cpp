@@ -1026,6 +1026,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     connect(positionTimer, &QTimer::timeout, this, [this, multiTrackA, multiTrackB, multiTimeA, multiTimeB, loopStatus, recordingButton, recordingTime, recordIndicator] {
         static QElapsedTimer recordingClock;
         static bool recordingWasActive = false;
+        static qint64 lastRecordingSeconds = 0;
         static bool recordingFailureWasPresent = false;
         static bool recordingDropWarningWasPresent = false;
         static bool recordingLimitWarningWasPresent = false;
@@ -1035,18 +1036,21 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         const bool recordingLimitNow = engine.recordingLimitReached();
         if (recordingNow && !recordingWasActive) {
             recordingClock.start();
+            lastRecordingSeconds = 0;
             recordingDropWarningWasPresent = false;
             recordingLimitWarningWasPresent = false;
             statusBar()->showMessage("GRABANDO SESIÓN · WAV estéreo 48 kHz / 16 bits", 3000);
-        } else if (!recordingNow && recordingWasActive && !recordingFailureNow) {
-            statusBar()->showMessage("Grabación WAV finalizada y guardada.", 6000);
+        } else if (!recordingNow && recordingWasActive) {
+            lastRecordingSeconds = recordingClock.elapsed() / 1000;
+            if (!recordingFailureNow)
+                statusBar()->showMessage("Grabación WAV finalizada y guardada.", 6000);
         }
+        const qint64 shownSeconds = recordingNow ? recordingClock.elapsed() / 1000 : lastRecordingSeconds;
+        recordingTime->setText(QString("%1:%2:%3")
+            .arg(shownSeconds / 3600, 2, 10, QLatin1Char('0'))
+            .arg((shownSeconds / 60) % 60, 2, 10, QLatin1Char('0'))
+            .arg(shownSeconds % 60, 2, 10, QLatin1Char('0')));
         if (recordingNow) {
-            const qint64 seconds = recordingClock.elapsed() / 1000;
-            recordingTime->setText(QString("%1:%2:%3")
-                .arg(seconds / 3600, 2, 10, QLatin1Char('0'))
-                .arg((seconds / 60) % 60, 2, 10, QLatin1Char('0'))
-                .arg(seconds % 60, 2, 10, QLatin1Char('0')));
             recordingButton->setText("DETENER");
             recordingButton->setStyleSheet("QPushButton{background:#8d303b;color:#fff;border:1px solid #ed7882;border-radius:4px;font-size:9px;font-weight:900;padding:3px 7px;} QPushButton:hover{background:#a83b48;}");
             recordIndicator->setStyleSheet("color:#ff5968;font-size:12px;border:0;background:transparent;");
@@ -1056,7 +1060,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             recordingButton->setStyleSheet("QPushButton{background:#292f43;color:#edf0fa;border:1px solid #59647b;border-radius:4px;font-size:9px;font-weight:900;padding:3px 7px;} QPushButton:hover{background:#39435b;}");
             recordIndicator->setStyleSheet("color:#788399;font-size:12px;border:0;background:transparent;");
         }
-        if (recordingNow && droppedRecordingFrames > 0 && !recordingDropWarningWasPresent) {
+        if (droppedRecordingFrames > 0 && !recordingDropWarningWasPresent) {
             statusBar()->showMessage("ADVERTENCIA: se han perdido muestras de audio en la grabación. La sesión puede tener cortes.", 12000);
             recordingDropWarningWasPresent = true;
         }
