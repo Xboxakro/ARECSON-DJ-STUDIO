@@ -146,7 +146,7 @@ std::size_t AudioEngine::readFrames(Stream& s, float* destination, std::size_t f
     const auto available = static_cast<std::size_t>(write - read);
     const double ratio = static_cast<double>(s.pitchRatio.load(std::memory_order_relaxed));
     std::size_t produced = 0;
-    double phase = s.readPhase;
+    double phase = s.readPhase.load(std::memory_order_relaxed);
     while (produced < frames) {
         const auto index = static_cast<std::size_t>(phase);
         if (index + 1 >= available) break;
@@ -159,7 +159,7 @@ std::size_t AudioEngine::readFrames(Stream& s, float* destination, std::size_t f
         ++produced;
     }
     const auto consumed = static_cast<std::uint64_t>(phase);
-    s.readPhase = phase - static_cast<double>(consumed);
+    s.readPhase.store(phase - static_cast<double>(consumed), std::memory_order_relaxed);
     s.readFrame.store(read + consumed, std::memory_order_release);
     return produced;
 }
@@ -217,6 +217,7 @@ void AudioEngine::workerLoop(int index)
             closeDecoder(s);
             s.readFrame.store(0, std::memory_order_relaxed);
             s.writeFrame.store(0, std::memory_order_relaxed);
+            s.readPhase.store(0.0, std::memory_order_relaxed);
             ma_decoder_config cfg = ma_decoder_config_init(ma_format_f32, 2, 48000);
             if (ma_decoder_init_file(path.c_str(), &cfg, &s.decoder) == MA_SUCCESS) {
                 s.decoderReady = true;
@@ -237,6 +238,7 @@ void AudioEngine::workerLoop(int index)
             ma_decoder_seek_to_pcm_frame(&s.decoder, frame);
             s.readFrame.store(0, std::memory_order_relaxed);
             s.writeFrame.store(0, std::memory_order_relaxed);
+            s.readPhase.store(0.0, std::memory_order_relaxed);
             s.position.store(seekMs, std::memory_order_relaxed);
         }
         if (s.decoderReady && s.playing.load(std::memory_order_acquire)) {
