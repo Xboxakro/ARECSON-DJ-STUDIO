@@ -1519,10 +1519,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     jogRow->addStretch(1);
     v->addLayout(jogRow, 0);
 
-    auto *transportTitle = new QLabel("TRANSPORTE");
-    transportTitle->setAlignment(Qt::AlignCenter);
-    transportTitle->setStyleSheet("color:#8992aa;font-size:9px;font-weight:900;letter-spacing:2px;padding-top:2px");
-    v->addWidget(transportTitle);
+    // The hardware has no printed TRANSPORTE heading here; keep the
+    // physical-style buttons visually grouped without an extra software label.
     auto *transportRow = new QHBoxLayout;
     transportRow->setSpacing(7);
     auto *play = new QPushButton("PLAY"); play->setObjectName("play"); play->setMinimumHeight(32); play->setCheckable(true); play->setIcon(style()->standardIcon(QStyle::SP_MediaPlay)); play->setIconSize(QSize(19,19));
