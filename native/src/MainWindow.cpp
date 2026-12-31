@@ -874,10 +874,33 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     masterLabel->setAlignment(Qt::AlignHCenter);
     masterLabel->setStyleSheet("color:#ffb18f;font-weight:900;letter-spacing:1px");
     mixLayout->addWidget(masterLabel);
+    auto *masterOutputRow = new QHBoxLayout;
     masterVolume = new QSlider(Qt::Horizontal);
     masterVolume->setRange(0,100);
     masterVolume->setValue(85);
-    mixLayout->addWidget(masterVolume);
+    masterVolume->setToolTip("Volumen general de salida");
+    masterOutputRow->addWidget(masterVolume, 1);
+    auto *masterMeterColumn = new QVBoxLayout;
+    masterMeterColumn->setSpacing(2);
+    auto *masterVuLabel = new QLabel("VU");
+    masterVuLabel->setAlignment(Qt::AlignHCenter);
+    masterVuLabel->setStyleSheet("color:#ffb18f;font-size:8px;font-weight:900;");
+    masterMeterColumn->addWidget(masterVuLabel);
+    masterMeter = new QProgressBar;
+    masterMeter->setOrientation(Qt::Vertical);
+    masterMeter->setRange(0,1000);
+    masterMeter->setTextVisible(false);
+    masterMeter->setFixedWidth(13);
+    masterMeter->setFixedHeight(92);
+    masterMeter->setInvertedAppearance(false);
+    masterMeter->setStyleSheet(
+        "QProgressBar{background:#151b27;border:1px solid #414968;border-radius:3px;}"
+        "QProgressBar::chunk{border-radius:2px;"
+        "background:qlineargradient(x1:0,y1:1,x2:0,y2:0,"
+        "stop:0 #22c55e,stop:0.68 #a3e635,stop:0.84 #facc15,stop:1 #ef4444);}");
+    masterMeterColumn->addWidget(masterMeter, 1, Qt::AlignHCenter);
+    masterOutputRow->addLayout(masterMeterColumn);
+    mixLayout->addLayout(masterOutputRow);
 
     auto *crossTitle = new QLabel("CROSSFADER");
     crossTitle->setAlignment(Qt::AlignHCenter);
@@ -1265,12 +1288,16 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         // Fast attack and smooth release keep the real signal readable without flicker.
         static float vuA = 0.0f;
         static float vuB = 0.0f;
+        static float vuMaster = 0.0f;
         const float peakA = qBound(0.0f, engine.deckPeak(0), 1.0f);
         const float peakB = qBound(0.0f, engine.deckPeak(1), 1.0f);
+        const float peakMaster = qBound(0.0f, engine.masterPeak(), 1.0f);
         vuA = peakA >= vuA ? peakA : vuA * 0.78f;
         vuB = peakB >= vuB ? peakB : vuB * 0.78f;
+        vuMaster = peakMaster >= vuMaster ? peakMaster : vuMaster * 0.78f;
         if (leftMeter) leftMeter->setValue(qBound(0, int(vuA * 1000.0f), 1000));
         if (rightMeter) rightMeter->setValue(qBound(0, int(vuB * 1000.0f), 1000));
+        if (masterMeter) masterMeter->setValue(qBound(0, int(vuMaster * 1000.0f), 1000));
         const qint64 leftDuration = leftDeck.duration();
         const qint64 rightDuration = rightDeck.duration();
         if (leftSeek->maximum() != leftDuration) leftSeek->setRange(0, int(qMin<qint64>(leftDuration, INT_MAX)));
