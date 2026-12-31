@@ -106,8 +106,13 @@ float AudioMixerCore::processDeckSample(float x, DeckDsp &d, const DeckControls 
     if (d.lastMidDb != c.midDb) { makePeaking(d.mid,sampleRate_,1000.0,c.midDb,0.8); d.lastMidDb=c.midDb; }
     if (d.lastHighDb != c.highDb) { makeHighShelf(d.high,sampleRate_,8000.0,c.highDb); d.lastHighDb=c.highDb; }
     if (d.lastFilter != c.filter) {
-        makeLowPass(d.lowPass,sampleRate_,180.0,0.707);
-        makeHighPass(d.highPass,sampleRate_,180.0,0.707);
+        if (c.filter < -0.001f) {
+            const double cutoff = 200.0 * std::pow(90.0, -static_cast<double>(c.filter));
+            makeLowPass(d.lowPass, sampleRate_, std::min(cutoff, sampleRate_ * 0.45), 0.707);
+        } else if (c.filter > 0.001f) {
+            const double cutoff = 30.0 * std::pow(600.0, static_cast<double>(c.filter));
+            makeHighPass(d.highPass, sampleRate_, std::min(cutoff, sampleRate_ * 0.45), 0.707);
+        }
         d.lastFilter=c.filter;
     }
     x=d.low.run(x); x=d.mid.run(x); x=d.high.run(x);
