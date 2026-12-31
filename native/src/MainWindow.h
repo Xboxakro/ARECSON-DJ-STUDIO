@@ -51,6 +51,8 @@ private:
     QProgressBar *leftMeter = nullptr;
     QProgressBar *rightMeter = nullptr;
     float masterGain = 0.85f;
+    float leftTrim = 1.0f;
+    float rightTrim = 1.0f;
     QHash<QString, QString> midiMap;
     QHash<QString, QDial*> midiDials;
     QString learningAction;
