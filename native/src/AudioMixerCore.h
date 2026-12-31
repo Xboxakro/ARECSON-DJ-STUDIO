@@ -26,7 +26,8 @@ public:
     // Audio-thread entry point. Buffers are interleaved stereo float PCM.
     // The function performs no allocation, logging, file I/O, or locking.
     void process(const float *deckA, const float *deckB, float *output,
-                 std::size_t frames) noexcept;
+                 std::size_t frames, float *cueOutput = nullptr,
+                 bool cueDeckA = false, bool cueDeckB = false) noexcept;
 
 private:
     struct AtomicControls {
