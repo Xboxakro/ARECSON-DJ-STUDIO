@@ -27,6 +27,9 @@ public:
     void setCueMonitor(bool enabled);
     void toggleBeatLoop(double beats);
     void updateLoop();
+    void setLoopIn();
+    void setLoopOut();
+    void toggleLoop();
     bool loopActive() const noexcept;
     qint64 position() const;
     qint64 duration() const;
