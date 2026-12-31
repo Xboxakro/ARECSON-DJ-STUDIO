@@ -262,14 +262,15 @@ std::size_t AudioEngine::readFrames(Stream& s, float* destination, std::size_t f
                         static_cast<double>(newestInterpolable));
 
     const bool scratching = s.jogTouched.load(std::memory_order_acquire);
-    if (scratching) {
-        const auto step = s.jogDeltaFrames.exchange(0, std::memory_order_relaxed);
-        cursor += static_cast<double>(step);
-        cursor = std::clamp(cursor, static_cast<double>(oldest),
-                            static_cast<double>(newestInterpolable));
-    }
+    // MIDI jog messages describe incremental platter movement. Spread the
+    // accumulated signed frame delta across this audio block instead of
+    // jumping once and repeating one frozen sample for the whole block.
+    // This preserves forward/reverse motion and produces an interpolated
+    // scratch waveform at the device sample rate.
+    const auto scratchDelta = scratching
+        ? s.jogDeltaFrames.exchange(0, std::memory_order_relaxed) : 0;
     const double ratio = scratching
-        ? static_cast<double>(s.jogRate.load(std::memory_order_relaxed))
+        ? (frames > 0 ? static_cast<double>(scratchDelta) / static_cast<double>(frames) : 0.0)
         : static_cast<double>(s.pitchRatio.load(std::memory_order_relaxed) * s.jogBend.load(std::memory_order_relaxed));
 
     std::size_t produced = 0;
