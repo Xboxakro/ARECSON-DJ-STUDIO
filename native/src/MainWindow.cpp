@@ -1188,27 +1188,37 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // Numark Party Mix Live: four square performance pads in a 2 × 2 bank.
     pads->setSpacing(7);
     pads->setContentsMargins(2, 2, 2, 2);
+    QList<QPushButton*> padButtons;
     for (int i=0; i<4; ++i) {
         auto *pad = new QPushButton(QString("HOT CUE %1").arg(i+1));
+        pad->setCheckable(true);
         pad->setMinimumSize(58,52);
-        pad->setStyleSheet("QPushButton{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #65202a,stop:0.18 #3b1018,stop:1 #16090d);border:1px solid #ef4054;border-top:2px solid #ff8790;border-bottom:3px solid #090507;border-radius:5px;color:#ffdce0;font-size:10px;font-weight:900;padding:4px;} QPushButton:hover{border:2px solid #ff9aa4;color:white;} QPushButton:pressed{background:#f12f49;border:2px solid #ffc0c6;color:#18070a;}");
+        pad->setStyleSheet("QPushButton{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #65202a,stop:0.18 #3b1018,stop:1 #16090d);border:1px solid #8e303d;border-top:2px solid #bd626b;border-bottom:3px solid #090507;border-radius:5px;color:#ffdce0;font-size:10px;font-weight:900;padding:4px;} QPushButton:hover{border:2px solid #ff9aa4;color:white;} QPushButton:checked{background:#d92742;border:2px solid #ffb2b9;color:#18070a;} QPushButton:pressed{background:#f12f49;border:2px solid #ffc0c6;color:#18070a;}");
         pads->addWidget(pad, i / 2, i % 2);
+        padButtons.append(pad);
         const QString padAction = QString("HOTCUE_%1%2").arg(deck == &leftDeck ? "A" : "B").arg(i + 1);
         midiButtons.insert(padAction, pad);
         connect(pad,&QPushButton::clicked,this,[deck,i,pad,currentPadMode]{
             if (*currentPadMode == "HOT CUE") {
                 deck->triggerHotCue(i);
                 pad->setText(QString("HOT CUE %1").arg(i+1));
+                pad->setChecked(true); // Lit when this hot cue has been stored.
             } else if (*currentPadMode == "BUCLE AUTOMÁTICO") {
                 static const double sizes[] = {1.0, 2.0, 4.0, 8.0};
                 deck->toggleBeatLoop(sizes[i]);
+                pad->setChecked(deck->loopActive());
             } else {
                 if (i == 0) deck->setLoopIn();
                 else if (i == 1) deck->setLoopOut();
                 else if (i == 2) deck->toggleLoop();
+                pad->setChecked(deck->loopActive());
             }
         });
     }
+    // A newly loaded track clears its hot-cue memory, so clear the pad LEDs too.
+    connect(deck, &Deck::trackLoaded, box, [padButtons](const QString &) {
+        for (auto *pad : padButtons) pad->setChecked(false);
+    });
     v->addLayout(pads);
     auto *loopRow = new QHBoxLayout;
     const QList<QPair<QString, double>> loopSizes = {
@@ -1300,7 +1310,11 @@ void MainWindow::activateMidiAction(const QString &action, int value)
     const bool pressed = value > 0;
     // Mirror physical MIDI press/release on the matching software control.
     if (midiButtons.contains(action) && action != "CUE_A" && action != "CUE_B") {
-        if (QPushButton *button = midiButtons.value(action)) button->setDown(pressed);
+        if (QPushButton *button = midiButtons.value(action)) {
+            button->setDown(pressed);
+            if (pressed && (action.startsWith("HOTCUE_A") || action.startsWith("HOTCUE_B")))
+                button->setChecked(true);
+        }
     }
     if (action == "PLAY_A" && pressed) leftDeck.play();
     else if (action == "CUE_A" && pressed) {
