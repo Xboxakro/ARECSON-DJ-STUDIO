@@ -228,6 +228,8 @@ void AudioEngine::setDeckCueMonitor(int deck, bool enabled)
 {
     if (deck >= 0 && deck < 2) cueMonitor_[static_cast<std::size_t>(deck)].store(enabled, std::memory_order_relaxed);
 }
+void AudioEngine::setCueMix(float position) { mixer_.setCueMix(position); }
+void AudioEngine::setCueGain(float gain) { mixer_.setCueGain(gain); }
 void AudioEngine::setCrossfader(float value) { mixer_.setCrossfader(value); }
 
 void AudioEngine::deviceCallback(ma_device* device, void* output, const void*, ma_uint32 frames)
