@@ -72,6 +72,17 @@ void Deck::triggerHotCue(int slot)
     seek(cue);
     play();
 }
+void Deck::setJogTouch(bool touched)
+{
+    if (!engine_ || touched == jogTouched_) return;
+    jogTouched_ = touched;
+    if (touched) {
+        jogWasPlaying_ = engine_->loaded(index_);
+        engine_->pause(index_);
+    } else if (jogWasPlaying_) {
+        engine_->play(index_);
+    }
+}
 qint64 Deck::position() const
 {
     return engine_ ? static_cast<qint64>(engine_->positionMs(index_)) : 0;
