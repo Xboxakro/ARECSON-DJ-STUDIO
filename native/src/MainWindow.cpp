@@ -1,0 +1,166 @@
+#include "MainWindow.h"
+#include <QFileDialog>
+#include <QHBoxLayout>
+#include <QVBoxLayout>
+#include <QGroupBox>
+#include <QFrame>
+#include <QStatusBar>
+#include <QTime>
+#include <QFileInfo>
+
+static QString timeText(qint64 ms)
+{
+    const qint64 seconds = qMax<qint64>(0, ms / 1000);
+    return QString("%1:%2").arg(seconds / 60, 2, 10, QLatin1Char('0'))
+                           .arg(seconds % 60, 2, 10, QLatin1Char('0'));
+}
+
+MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
+{
+    setWindowTitle("ARECSON DJ STUDIO — Native Edition");
+    resize(1180, 720);
+    setMinimumSize(900, 600);
+    setStyleSheet(R"(
+        QMainWindow, QWidget { background:#10141d; color:#e8edf7; }
+        QGroupBox { border:1px solid #30394b; border-radius:12px; margin-top:14px; padding:16px; font-weight:700; }
+        QGroupBox::title { subcontrol-origin:margin; left:14px; padding:0 6px; color:#58d6c8; }
+        QPushButton { background:#202a3a; border:1px solid #3b4960; border-radius:8px; padding:10px 16px; font-weight:600; }
+        QPushButton:hover { background:#2b3a50; }
+        QPushButton#play { background:#087f78; border-color:#18b8a9; }
+        QPushButton#load { background:#263c58; }
+        QLabel#track { background:#080c13; border:1px solid #293449; border-radius:6px; padding:12px; color:#58d6c8; }
+        QSlider::groove:horizontal { height:6px; background:#30394b; border-radius:3px; }
+        QSlider::handle:horizontal { background:#58d6c8; width:15px; margin:-5px 0; border-radius:7px; }
+        QSlider::groove:vertical { width:6px; background:#30394b; border-radius:3px; }
+        QSlider::handle:vertical { background:#58d6c8; height:15px; margin:0 -5px; border-radius:7px; }
+        QComboBox { background:#202a3a; border:1px solid #3b4960; padding:8px; border-radius:6px; }
+    )");
+
+    auto *root = new QWidget;
+    auto *layout = new QVBoxLayout(root);
+    auto *header = new QHBoxLayout;
+    auto *brand = new QLabel("ARECSON  /  DJ STUDIO");
+    brand->setStyleSheet("font-size:22px;font-weight:900;color:#58d6c8;letter-spacing:2px");
+    header->addWidget(brand);
+    header->addStretch();
+    header->addWidget(new QLabel("NATIVE EDITION  •  PARTY MIX LIVE READY"));
+    layout->addLayout(header);
+
+    auto *decks = new QHBoxLayout;
+    decks->addWidget(buildDeck("DECK A", &leftDeck, &leftTrack, &leftVolume, &leftSeek, &leftTime), 1);
+    decks->addWidget(buildDeck("DECK B", &rightDeck, &rightTrack, &rightVolume, &rightSeek, &rightTime), 1);
+    layout->addLayout(decks, 1);
+
+    auto *mixer = new QGroupBox("MASTER MIXER");
+    auto *mixLayout = new QHBoxLayout(mixer);
+    auto *masterBox = new QVBoxLayout;
+    masterBox->addWidget(new QLabel("MASTER"));
+    masterVolume = new QSlider(Qt::Vertical);
+    masterVolume->setRange(0,100); masterVolume->setValue(85); masterVolume->setMinimumHeight(110);
+    masterBox->addWidget(masterVolume, 0, Qt::AlignHCenter);
+    mixLayout->addLayout(masterBox);
+    auto *crossBox = new QVBoxLayout;
+    crossBox->addWidget(new QLabel("CROSSFADER"));
+    crossfader = new QSlider(Qt::Horizontal);
+    crossfader->setRange(0,100); crossfader->setValue(50);
+    crossBox->addWidget(crossfader);
+    crossBox->addWidget(new QLabel("A  ◀                                  ▶  B"));
+    mixLayout->addLayout(crossBox, 1);
+    layout->addWidget(mixer);
+
+    auto *midiBox = new QGroupBox("HARDWARE — NUMARK PARTY MIX LIVE");
+    auto *midiLayout = new QHBoxLayout(midiBox);
+    midiDevices = new QComboBox;
+    midiDevices->addItems(midi.availableInputs());
+    if (midiDevices->count() == 0) midiDevices->addItem("No MIDI device detected");
+    midiLayout->addWidget(new QLabel("MIDI input:"));
+    midiLayout->addWidget(midiDevices, 1);
+    auto *refresh = new QPushButton("Refresh devices");
+    connect(refresh, &QPushButton::clicked, this, [this] {
+        midiDevices->clear();
+        midiDevices->addItems(midi.availableInputs());
+        if (!midiDevices->count()) midiDevices->addItem("No MIDI device detected");
+    });
+    midiLayout->addWidget(refresh);
+    layout->addWidget(midiBox);
+
+    setCentralWidget(root);
+    connect(masterVolume, &QSlider::valueChanged, this, [this](int v){ masterGain = v / 100.0f; updateMix(); });
+    connect(crossfader, &QSlider::valueChanged, this, [this](int){ updateMix(); });
+    connect(&leftDeck, &Deck::positionChanged, this, [this](qint64 p){ refreshDeck(&leftDeck,leftSeek,leftTime,p); });
+    connect(&rightDeck, &Deck::positionChanged, this, [this](qint64 p){ refreshDeck(&rightDeck,rightSeek,rightTime,p); });
+    connect(&leftDeck, &Deck::durationChanged, this, [this](qint64 d){ leftSeek->setRange(0, int(qMin<qint64>(d, INT_MAX))); });
+    connect(&rightDeck, &Deck::durationChanged, this, [this](qint64 d){ rightSeek->setRange(0, int(qMin<qint64>(d, INT_MAX))); });
+    updateMix();
+    statusBar()->showMessage("Audio engine ready. MIDI mapping will be calibrated with the physical Party Mix Live.");
+}
+
+QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLabel,
+                               QSlider **volume, QSlider **seek, QLabel **timeLabel)
+{
+    auto *box = new QGroupBox(name);
+    auto *v = new QVBoxLayout(box);
+    *trackLabel = new QLabel("Drop or load a music file");
+    (*trackLabel)->setObjectName("track");
+    (*trackLabel)->setMinimumHeight(64);
+    (*trackLabel)->setWordWrap(true);
+    v->addWidget(*trackLabel);
+    auto *load = new QPushButton("LOAD TRACK");
+    load->setObjectName("load");
+    v->addWidget(load);
+    connect(load, &QPushButton::clicked, this, [this,deck]( ) {
+        const QString file = QFileDialog::getOpenFileName(this, "Load audio", QString(),
+            "Audio files (*.mp3 *.wav *.flac *.ogg *.m4a *.aac);;All files (*)");
+        if (!file.isEmpty()) deck->load(QUrl::fromLocalFile(file));
+    });
+    auto *controls = new QHBoxLayout;
+    auto *play = new QPushButton("▶  PLAY");
+    play->setObjectName("play");
+    auto *pause = new QPushButton("Ⅱ  PAUSE");
+    auto *cue = new QPushButton("CUE");
+    auto *stop = new QPushButton("STOP");
+    controls->addWidget(play); controls->addWidget(pause); controls->addWidget(cue); controls->addWidget(stop);
+    v->addLayout(controls);
+    connect(play,&QPushButton::clicked,deck,&Deck::play);
+    connect(pause,&QPushButton::clicked,deck,&Deck::pause);
+    connect(cue,&QPushButton::clicked,deck,&Deck::returnToCue);
+    connect(stop,&QPushButton::clicked,deck,&Deck::stop);
+    auto *cueSet = new QPushButton("SET CUE HERE");
+    v->addWidget(cueSet);
+    connect(cueSet,&QPushButton::clicked,deck,&Deck::setCue);
+
+    *seek = new QSlider(Qt::Horizontal);
+    (*seek)->setRange(0,0);
+    v->addWidget(*seek);
+    *timeLabel = new QLabel("00:00 / 00:00");
+    v->addWidget(*timeLabel);
+    connect(*seek,&QSlider::sliderMoved,deck,&Deck::seek);
+
+    auto *volRow = new QHBoxLayout;
+    volRow->addWidget(new QLabel("CHANNEL LEVEL"));
+    *volume = new QSlider(Qt::Horizontal);
+    (*volume)->setRange(0,100); (*volume)->setValue(85);
+    volRow->addWidget(*volume,1);
+    v->addLayout(volRow);
+    connect(*volume,&QSlider::valueChanged,this,[this,deck](int value){
+        if(deck==&leftDeck) leftDeck.setGain(value/100.0f);
+        else rightDeck.setGain(value/100.0f);
+        updateMix();
+    });
+    return box;
+}
+
+void MainWindow::refreshDeck(Deck *deck, QSlider *seek, QLabel *label, qint64 position)
+{
+    if (!seek->isSliderDown()) seek->setValue(int(position));
+    label->setText(timeText(position) + " / " + timeText(deck->duration()));
+}
+
+void MainWindow::updateMix()
+{
+    const float x = crossfader ? crossfader->value()/100.0f : 0.5f;
+    const float a = leftVolume ? leftVolume->value()/100.0f : 0.85f;
+    const float b = rightVolume ? rightVolume->value()/100.0f : 0.85f;
+    leftDeck.setGain(masterGain * a * (x <= 0.5f ? 1.0f : (1.0f-x)*2.0f));
+    rightDeck.setGain(masterGain * b * (x >= 0.5f ? 1.0f : x*2.0f));
+}
