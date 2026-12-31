@@ -56,6 +56,7 @@ private:
     QHash<QString, QString> midiMap;
     QHash<QString, QDial*> midiDials;
     QHash<QString, QPushButton*> midiButtons;
+    QHash<QString, QAction*> keyboardActions;
     QString learningAction;
     bool midiJogTouchA = false;
     bool midiJogTouchB = false;
