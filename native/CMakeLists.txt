@@ -43,6 +43,7 @@ qt_add_executable(arecson-dj
   src/MidiManager.cpp
   src/MidiManager.h
   resources/guide.qrc
+  resources/branding.qrc
 )
 
 target_include_directories(arecson-dj PRIVATE ${miniaudio_SOURCE_DIR})
