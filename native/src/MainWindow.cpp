@@ -1335,10 +1335,30 @@ void MainWindow::handleMidiMessage(int status, int data1, int data2)
         const bool learnable = (messageType == 0xB0) || noteOn ||
                                (messageType != 0x80 && messageType != 0x90 && data2 > 0);
         if (!learnable) return;
-        midiMap.insert(learningAction, eventKey);
+
+        // A physical MIDI event must not drive two unrelated controls. Reject
+        // collisions instead of silently creating linked PLAY/CUE/fader actions.
+        QString conflictingAction;
+        for (auto it = midiMap.cbegin(); it != midiMap.cend(); ++it) {
+            if (it.key() != learningAction && it.value() == eventKey) {
+                conflictingAction = it.key();
+                break;
+            }
+        }
+        if (!conflictingAction.isEmpty()) {
+            midiActivity->setText("MIDI REPETIDO: ese control ya está asignado a " +
+                                  conflictingAction + ". Mueve otro control físico.");
+            statusBar()->showMessage("No se guardó el mapeo MIDI: evita asignar el mismo mensaje a dos funciones.", 5000);
+            learningAction.clear();
+            return;
+        }
+
+        const QString actionToSave = learningAction;
+        midiMap.insert(actionToSave, eventKey);
         QSettings settings("ARECSON", "DJ STUDIO");
-        settings.setValue("midi/" + learningAction, eventKey);
-        midiActivity->setText("Asignación guardada: " + learningAction + " = MIDI " + eventKey + " (incluye canal).");
+        settings.setValue("midi/" + actionToSave, eventKey);
+        settings.sync();
+        midiActivity->setText("Asignación guardada: " + actionToSave + " = MIDI " + eventKey + " (incluye canal).");
         learningAction.clear();
     } else {
         // Note Off is delivered as value zero so touch/release actions work.
