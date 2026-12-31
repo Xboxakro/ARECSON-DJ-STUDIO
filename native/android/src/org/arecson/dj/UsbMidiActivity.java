@@ -39,6 +39,8 @@ public class UsbMidiActivity extends QtActivity {
         if (midiManager == null) return;
         MidiDeviceInfo[] devices = midiManager.getDevices();
         for (MidiDeviceInfo info : devices) {
+            // Only bind to the physical USB controller, not Android virtual MIDI ports.
+            if (info.getType() != MidiDeviceInfo.TYPE_USB) continue;
             for (MidiDeviceInfo.PortInfo port : info.getPorts()) {
                 if (port.getType() == MidiDeviceInfo.PortInfo.TYPE_OUTPUT) {
                     midiManager.openDevice(info, device -> {
