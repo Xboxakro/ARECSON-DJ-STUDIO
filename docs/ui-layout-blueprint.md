@@ -47,7 +47,7 @@ Dos channel strips simétricos con LEVEL, HIGH, MID, LOW, FILTER, medidor y fade
 - Sin bloques planos de color como sustituto de botones físicos; sin glow permanente excesivo.
 
 ## Interacción y sincronización
-Cada elemento visual corresponde a una acción real. Ratón y MIDI actualizan el mismo estado visual. La selección/estado del deck, PLAY, CUE, pads, loops y conexión MIDI se reflejan en pantalla. El scratching solo se activa con el contacto del plato; el aro exterior se trata como pitch bend/nudge, no como scratch.
+Cada elemento visual corresponde a una acción real. Ratón y MIDI actualizan el mismo estado visual. La selección/estado del deck, PLAY, CUE, pads, loops y conexión MIDI se reflejan en pantalla. El scratching solo se activa con el contacto capacitivo del plato: los ticks relativos se convierten en velocidad de lectura continua y el cursor se detiene cuando cesa el giro; al soltar, vuelve al pitch normal. El aro exterior, sin contacto, aplica un pitch bend/nudge breve y nunca activa el modo scratch. Cada deck mantiene su estado de toque, velocidad y bend independiente.
 
 ## Criterios de aceptación
 - Nada se solapa ni se corta en las tres resoluciones de referencia.
