@@ -57,6 +57,7 @@ private:
         std::atomic<double> readPhase{0.0};
         std::atomic<bool> isLoaded{false};
         std::atomic<double> position{0.0};
+        std::atomic<double> positionBaseMs{0.0};
         std::atomic<double> duration{0.0};
         std::mutex commandMutex;
         std::condition_variable wake;
