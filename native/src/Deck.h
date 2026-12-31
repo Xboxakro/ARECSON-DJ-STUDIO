@@ -24,6 +24,7 @@ public:
     void setHotCue(int slot);
     void triggerHotCue(int slot);
     void setJogTouch(bool touched);
+    void setJogRate(float rate);
     void setCueMonitor(bool enabled);
     void toggleBeatLoop(double beats);
     void updateLoop();
