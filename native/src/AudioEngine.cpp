@@ -160,6 +160,12 @@ float AudioEngine::deckPeak(int deck) const noexcept
     return deck >= 0 && deck < 2 ? deckPeak_[static_cast<std::size_t>(deck)].load(std::memory_order_relaxed) : 0.0f;
 }
 
+float AudioEngine::frequencyLevel(int deck, int band) const noexcept
+{
+    if (deck < 0 || deck > 1 || band < 0 || band >= 8) return 0.0f;
+    return frequencyBands_[static_cast<std::size_t>(deck)][static_cast<std::size_t>(band)].load(std::memory_order_relaxed);
+}
+
 void AudioEngine::setDeckGain(int deck, float gain)
 {
     if (deck < 0 || deck > 1) return;
@@ -265,6 +271,21 @@ std::size_t AudioEngine::readFrames(Stream& s, float* destination, std::size_t f
     return produced;
 }
 
+static float goertzelMagnitude(const float* stereo, std::size_t frames, float frequency) noexcept
+{
+    const float omega = 6.28318530718f * frequency / 48000.0f;
+    const float coeff = 2.0f * std::cos(omega);
+    float q1 = 0.0f, q2 = 0.0f;
+    for (std::size_t i = 0; i < frames; ++i) {
+        const float mono = (stereo[i * 2] + stereo[i * 2 + 1]) * 0.5f;
+        const float q0 = mono + coeff * q1 - q2;
+        q2 = q1; q1 = q0;
+    }
+    const float power = q1 * q1 + q2 * q2 - coeff * q1 * q2;
+    return std::clamp(2.0f * std::sqrt(std::max(0.0f, power)) /
+                      static_cast<float>(std::max<std::size_t>(1, frames)), 0.0f, 1.0f);
+}
+
 void AudioEngine::render(float* output, ma_uint32 frames) noexcept
 {
     if (!output) return;
@@ -289,6 +310,22 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
         }
         deckPeak_[0].store(peakA, std::memory_order_relaxed);
         deckPeak_[1].store(peakB, std::memory_order_relaxed);
+        frequencyBands_[0][0].store(goertzelMagnitude(a.data(), count, 55.0f), std::memory_order_relaxed);
+        frequencyBands_[1][0].store(goertzelMagnitude(b.data(), count, 55.0f), std::memory_order_relaxed);
+        frequencyBands_[0][1].store(goertzelMagnitude(a.data(), count, 110.0f), std::memory_order_relaxed);
+        frequencyBands_[1][1].store(goertzelMagnitude(b.data(), count, 110.0f), std::memory_order_relaxed);
+        frequencyBands_[0][2].store(goertzelMagnitude(a.data(), count, 220.0f), std::memory_order_relaxed);
+        frequencyBands_[1][2].store(goertzelMagnitude(b.data(), count, 220.0f), std::memory_order_relaxed);
+        frequencyBands_[0][3].store(goertzelMagnitude(a.data(), count, 440.0f), std::memory_order_relaxed);
+        frequencyBands_[1][3].store(goertzelMagnitude(b.data(), count, 440.0f), std::memory_order_relaxed);
+        frequencyBands_[0][4].store(goertzelMagnitude(a.data(), count, 880.0f), std::memory_order_relaxed);
+        frequencyBands_[1][4].store(goertzelMagnitude(b.data(), count, 880.0f), std::memory_order_relaxed);
+        frequencyBands_[0][5].store(goertzelMagnitude(a.data(), count, 1760.0f), std::memory_order_relaxed);
+        frequencyBands_[1][5].store(goertzelMagnitude(b.data(), count, 1760.0f), std::memory_order_relaxed);
+        frequencyBands_[0][6].store(goertzelMagnitude(a.data(), count, 3520.0f), std::memory_order_relaxed);
+        frequencyBands_[1][6].store(goertzelMagnitude(b.data(), count, 3520.0f), std::memory_order_relaxed);
+        frequencyBands_[0][7].store(goertzelMagnitude(a.data(), count, 7040.0f), std::memory_order_relaxed);
+        frequencyBands_[1][7].store(goertzelMagnitude(b.data(), count, 7040.0f), std::memory_order_relaxed);
         if (gotA < count) std::fill(a.begin() + static_cast<std::ptrdiff_t>(gotA * 2), a.begin() + static_cast<std::ptrdiff_t>(count * 2), 0.0f);
         if (gotB < count) std::fill(b.begin() + static_cast<std::ptrdiff_t>(gotB * 2), b.begin() + static_cast<std::ptrdiff_t>(count * 2), 0.0f);
         mixer_.process(a.data(), b.data(), mixed.data(), count, fourChannel ? cue.data() : nullptr, cueA, cueB);
