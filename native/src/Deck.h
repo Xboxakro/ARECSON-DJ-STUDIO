@@ -43,6 +43,7 @@ signals:
     void trackLoaded(const QString &name);
 
 private:
+    void tryPendingPlay(int generation);
     AudioEngine* engine_;
     int index_;
     QUrl source_;
@@ -53,6 +54,9 @@ private:
     bool jogWasPlaying_ = false;
     bool jogTouched_ = false;
     bool playing_ = false;
+    bool pendingPlay_ = false;
+    int pendingPlayAttempts_ = 0;
+    int loadGeneration_ = 0;
     bool loopActive_ = false;
     bool manualLoopInSet_ = false;
     qint64 loopStartMs_ = 0;
