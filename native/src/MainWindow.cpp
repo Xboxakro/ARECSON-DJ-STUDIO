@@ -749,6 +749,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         filter->setTickPosition(QSlider::TicksBothSides);
         filter->setTickInterval(10);
         filter->setToolTip("Filtro: centro neutro; extremos paso bajo / paso alto");
+        midiSliders.insert("FILTER" + suffix, filter);
         connect(level, &QDial::valueChanged, this, [this, deck](int v) {
             if (deck == &leftDeck) leftTrim = static_cast<float>(v) / 5.0f;
             else rightTrim = static_cast<float>(v) / 5.0f;
@@ -1862,6 +1863,9 @@ void MainWindow::activateMidiAction(const QString &action, int value)
     else if (midiDials.contains(action)) {
         const int dialValue = qBound(0, (value * 10 + 63) / 127, 10);
         midiDials.value(action)->setValue(dialValue);
+    }
+    else if (midiSliders.contains(action)) {
+        midiSliders.value(action)->setValue(qBound(0, value * 100 / 127, 100));
     }
     else if (action == "JOG_TOUCH_A") {
         midiJogTouchA = pressed;
