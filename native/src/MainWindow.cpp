@@ -1243,8 +1243,9 @@ void MainWindow::handleMidiMessage(int status, int data1, int data2)
                 if (it.value() == eventKey) activateMidiAction(it.key(), noteOff ? 0 : data2);
             }
         }
-        midiActivity->setText(QString("MIDI %1   DATA 1 %2   VALUE %3")
-            .arg(status,2,16,QLatin1Char('0')).arg(data1).arg(data2).toUpper());
+        // Keep the detailed live diagnostic above visible. Do not overwrite it
+        // with a second, less informative label: users need channel, message
+        // type, controller/note number and value to verify hardware mappings.
     }
 }
 void MainWindow::activateMidiAction(const QString &action, int value)
