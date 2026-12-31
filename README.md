@@ -1,26 +1,59 @@
 # ARECSON DJ STUDIO
 
-**Arecson DJ Virtual Studio** — versión 0.2 para Linux Mint y navegadores modernos.
+**Native DJ desktop application for Windows 10/11 and Linux 64-bit.**
 
-## Funciones implementadas
-- Dos decks de audio independientes con carga de archivos locales.
-- Play/pausa, Cue y memoria de punto Cue (Set Cue).
-- Búsqueda por posición, tiempo transcurrido y duración.
-- Loops de 4, 8 y 16 beats según el BPM introducido.
-- Volumen por deck, master y crossfader.
-- Pitch temporal de ±8% (cambia velocidad y tono).
-- Ecualizador de tres bandas y filtro low-pass/high-pass.
-- Detección MIDI Web MIDI con mapeo provisional editable en app.js.
-- Interfaz adaptable y sin dependencias externas.
+ARECSON DJ STUDIO is a two-deck DJ application built with C++20 and Qt 6. It is designed for mixing local audio files and learning MIDI controls, with a focus on the Numark Party Mix Live.
 
-## Ejecutar
-Abre `index.html` en Chromium/Chrome. Para acceso MIDI, usa localhost o un contexto seguro y concede permiso MIDI. También puedes usar `./launch.sh`.
+## Features currently implemented
 
-## Importante
-Esta aplicación mezcla archivos de audio cargados por el usuario. No controla todavía VirtualDJ ni se ha validado el mapeo físico de la Numark Party Mix Live. El mapeo MIDI es genérico/provisional. BPM se introduce manualmente; no analiza ni sincroniza automáticamente las canciones.
+- Two independent decks for loading local audio files.
+- Play, pause, stop, cue set/return, track seeking and time display.
+- Per-deck channel volume, master volume and software crossfader.
+- Per-deck pitch control (±8%).
+- Three-band EQ (low, mid, high) and low-pass/high-pass filter controls per deck.
+- MIDI device input and MIDI Learn for assigning controller actions.
+- Learnable play/cue, crossfader, channel volume, pitch, jog and jog-touch actions.
+- Four hot-cue slots per deck (eight total).
+- Saved MIDI mappings and audio output device selection.
+- Audio engine with buffered playback and DSP mixer core.
 
-## Próximas fases
-1. Aprender y guardar el mapeo MIDI real de la Party Mix Live.
-2. Añadir biblioteca, análisis BPM, forma de onda y grabación del master.
-3. Implementar integración comprobable con VirtualDJ usando su interfaz documentada.
-4. Empaquetar como aplicación de escritorio para ARECSON NEXUS.
+## Download the application
+
+Open [GitHub Actions — Native C++ build and packages](https://github.com/Xboxakro/ARECSON-DJ-STUDIO/actions/workflows/native-build.yml), select the latest successful run, and find the **Artifacts** section at the bottom.
+
+| Artifact | Platform | Contents |
+|---|---|---|
+| `arecson-dj-studio-windows-x64` | Windows 10/11, x64 | ZIP containing `arecson-dj.exe` and the deployed Qt runtime libraries. |
+| `arecson-dj-studio-linux-x86_64` | Linux x86_64 | DEB package and TAR.GZ archive containing the application. |
+
+### Windows
+
+1. Download `arecson-dj-studio-windows-x64`.
+2. Extract the ZIP to a folder.
+3. Run `arecson-dj.exe`.
+
+### Linux Mint, Debian or Ubuntu
+
+1. Download `arecson-dj-studio-linux-x86_64`.
+2. Extract the downloaded artifact.
+3. Install the included `.deb` package (for example, open it with the software installer, or run `sudo apt install ./package-name.deb`).
+
+**Artifact retention:** GitHub Actions keeps these downloads for 30 days. They are CI test builds, not signed installers or stable releases. If an artifact has expired, use the latest successful workflow run.
+
+## Numark Party Mix Live status and limitations
+
+The application is being developed with the Numark Party Mix Live as a target controller. MIDI Learn is available, but the exact mapping and operation must still be validated on the physical controller.
+
+- Jog input currently provides relative track seeking; it is **not yet authentic audible forward/reverse scratching**.
+- Hardware LED feedback is not confirmed.
+- Independent headphone CUE requires an audio device and operating-system configuration exposing a suitable multichannel output. A normal stereo-only output cannot provide an independent headphone mix.
+- Automatic BPM analysis, beatgrid and waveform display are not implemented.
+- A successful CI build and DSP test do not prove physical controller compatibility or audio behavior on every computer.
+
+## Build from source
+
+See [native/README.md](native/README.md) for Linux Mint and Windows build requirements and commands.
+
+## Project status
+
+This is an early development build. Please report bugs with your operating system, audio device, controller model and steps to reproduce the issue.
