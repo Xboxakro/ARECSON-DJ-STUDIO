@@ -949,7 +949,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     });
     connect(&midi, &MidiManager::midiMessage, this, &MainWindow::handleMidiMessage);
     auto *positionTimer = new QTimer(this);
-    connect(positionTimer, &QTimer::timeout, this, [this] {
+    connect(positionTimer, &QTimer::timeout, this, [this, multiTrackA, multiTrackB, multiTimeA, multiTimeB, loopStatus] {
         static bool recordingWasActive = false;
         static bool recordingFailureWasPresent = false;
         const bool recordingNow = engine.isRecording();
