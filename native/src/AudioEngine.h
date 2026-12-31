@@ -46,6 +46,8 @@ public:
     void setMasterGain(float gain);
     void setCrossfader(float value);
     void setDeckCueMonitor(int deck, bool enabled);
+    void setCueMix(float position);
+    void setCueGain(float gain);
 
 private:
     // Keep about 10.9 seconds of stereo audio history at 48 kHz so the
