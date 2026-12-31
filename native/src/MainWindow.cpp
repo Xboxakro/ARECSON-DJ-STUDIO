@@ -85,7 +85,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     const QList<QPair<QString, QString>> learnItems = {
         {"PLAY_A", "Learn PLAY A"}, {"CUE_A", "Learn CUE A"},
         {"PLAY_B", "Learn PLAY B"}, {"CUE_B", "Learn CUE B"},
-        {"CROSSFADER", "Learn CROSSFADER"}
+        {"CROSSFADER", "Learn CROSSFADER"},
+        {"VOLUME_A", "Learn VOLUME A"}, {"VOLUME_B", "Learn VOLUME B"},
+        {"PITCH_A", "Learn PITCH A"}, {"PITCH_B", "Learn PITCH B"},
+        {"HOTCUE_A1", "Learn A PAD 1"}, {"HOTCUE_A2", "Learn A PAD 2"},
+        {"HOTCUE_A3", "Learn A PAD 3"}, {"HOTCUE_A4", "Learn A PAD 4"},
+        {"HOTCUE_B1", "Learn B PAD 1"}, {"HOTCUE_B2", "Learn B PAD 2"},
+        {"HOTCUE_B3", "Learn B PAD 3"}, {"HOTCUE_B4", "Learn B PAD 4"}
     };
     for (const auto &item : learnItems) {
         auto *learn = new QPushButton(item.second);
@@ -117,7 +123,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     });
     connect(&midi, &MidiManager::midiMessage, this, &MainWindow::handleMidiMessage);
     QSettings settings("ARECSON", "DJ STUDIO");
-    const QStringList actionKeys = {"PLAY_A","CUE_A","PLAY_B","CUE_B","CROSSFADER"};
+    const QStringList actionKeys = {"PLAY_A","CUE_A","PLAY_B","CUE_B","CROSSFADER","VOLUME_A","VOLUME_B","PITCH_A","PITCH_B","HOTCUE_A1","HOTCUE_A2","HOTCUE_A3","HOTCUE_A4","HOTCUE_B1","HOTCUE_B2","HOTCUE_B3","HOTCUE_B4"};
     for (const QString &key : actionKeys) midiMap.insert(key, settings.value("midi/" + key).toString());
     refreshMidiDevices();
     updateMix();
@@ -191,6 +197,16 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     volRow->addWidget(*volume,1);
     v->addLayout(volRow);
     connect(*volume,&QSlider::valueChanged,this,[this](int){ updateMix(); });
+    auto *pitchRow = new QHBoxLayout;
+    pitchRow->addWidget(new QLabel("PITCH ±8%"));
+    QSlider *pitch = new QSlider(Qt::Horizontal);
+    pitch->setRange(-8, 8); pitch->setValue(0); pitchRow->addWidget(pitch, 1);
+    v->addLayout(pitchRow);
+    if (deck == &leftDeck) leftPitch = pitch; else rightPitch = pitch;
+    connect(pitch, &QSlider::valueChanged, deck, [deck](int value){ deck->setPitch(value); });
+    auto *pads = new QHBoxLayout;
+    for (int i=0; i<4; ++i) { auto *pad = new QPushButton(QString("HOT CUE %1").arg(i+1)); pads->addWidget(pad); connect(pad,&QPushButton::clicked,this,[deck,i]{ deck->setHotCue(i); }); }
+    v->addLayout(pads);
     return box;
 }
 
@@ -224,6 +240,12 @@ void MainWindow::activateMidiAction(const QString &action, int value)
     else if (action == "PLAY_B" && pressed) rightDeck.play();
     else if (action == "CUE_B" && pressed) rightDeck.returnToCue();
     else if (action == "CROSSFADER") crossfader->setValue(qBound(0, value * 100 / 127, 100));
+    else if (action == "VOLUME_A") leftVolume->setValue(value * 100 / 127);
+    else if (action == "VOLUME_B") rightVolume->setValue(value * 100 / 127);
+    else if (action == "PITCH_A") leftPitch->setValue(qBound(-8, (value-64)*8/63, 8));
+    else if (action == "PITCH_B") rightPitch->setValue(qBound(-8, (value-64)*8/63, 8));
+    else if (action.startsWith("HOTCUE_A") && pressed) leftDeck.triggerHotCue(action.right(1).toInt()-1);
+    else if (action.startsWith("HOTCUE_B") && pressed) rightDeck.triggerHotCue(action.right(1).toInt()-1);
 }
 void MainWindow::refreshDeck(Deck *deck, QSlider *seek, QLabel *label, qint64 position)
 {
