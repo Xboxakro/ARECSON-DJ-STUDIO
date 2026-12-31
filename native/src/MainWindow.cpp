@@ -869,8 +869,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         refreshDeck(&rightDeck, rightSeek, rightTime, rightPosition);
         if (leftWaveform) leftWaveform->setPosition(leftPosition, leftDeck.duration());
         if (rightWaveform) rightWaveform->setPosition(rightPosition, rightDeck.duration());
-        if (leftMeter) leftMeter->setValue(int(engine.deckPeak(0) * 1000.0f));
-        if (rightMeter) rightMeter->setValue(int(engine.deckPeak(1) * 1000.0f));
+        // Fast attack and smooth release keep the real signal readable without flicker.
+        static float vuA = 0.0f;
+        static float vuB = 0.0f;
+        const float peakA = qBound(0.0f, engine.deckPeak(0), 1.0f);
+        const float peakB = qBound(0.0f, engine.deckPeak(1), 1.0f);
+        vuA = peakA >= vuA ? peakA : vuA * 0.78f;
+        vuB = peakB >= vuB ? peakB : vuB * 0.78f;
+        if (leftMeter) leftMeter->setValue(qBound(0, int(vuA * 1000.0f), 1000));
+        if (rightMeter) rightMeter->setValue(qBound(0, int(vuB * 1000.0f), 1000));
         const qint64 leftDuration = leftDeck.duration();
         const qint64 rightDuration = rightDeck.duration();
         if (leftSeek->maximum() != leftDuration) leftSeek->setRange(0, int(qMin<qint64>(leftDuration, INT_MAX)));
