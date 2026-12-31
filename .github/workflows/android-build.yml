@@ -47,7 +47,8 @@ jobs:
           version: "6.8.3"
           target: android
           arch: android_arm64_v8a
-          modules: qtmultimedia;qtnetwork
+          # Qt Network ships with the Qt base Android package; Multimedia is separate.
+          modules: qtmultimedia
           cache: true
 
       - name: Configure Android application
