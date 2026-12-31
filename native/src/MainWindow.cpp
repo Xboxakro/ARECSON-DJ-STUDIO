@@ -68,7 +68,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *mixer = new QGroupBox("MASTER MIXER");
     auto *mixLayout = new QHBoxLayout(mixer);
     auto *masterBox = new QVBoxLayout;
-    auto *masterLabel = new QLabel("MASTER OUTPUT  (0–100%)");\n    masterLabel->setAlignment(Qt::AlignHCenter);\n    masterBox->addWidget(masterLabel);
+    auto *masterLabel = new QLabel("MASTER OUTPUT  (0–100%)");
+    masterLabel->setAlignment(Qt::AlignHCenter);
+    masterBox->addWidget(masterLabel);
     masterVolume = new QSlider(Qt::Vertical);
     masterVolume->setRange(0,100); masterVolume->setValue(85); masterVolume->setMinimumHeight(110);
     masterBox->addWidget(masterVolume, 0, Qt::AlignHCenter);
