@@ -1,0 +1,68 @@
+#pragma once
+
+#include "AudioMixerCore.h"
+#include <miniaudio.h>
+#include <array>
+#include <atomic>
+#include <condition_variable>
+#include <mutex>
+#include <string>
+#include <thread>
+
+class AudioEngine final
+{
+public:
+    AudioEngine();
+    ~AudioEngine();
+    AudioEngine(const AudioEngine&) = delete;
+    AudioEngine& operator=(const AudioEngine&) = delete;
+
+    bool start();
+    void load(int deck, const std::string& path);
+    void play(int deck);
+    void pause(int deck);
+    void stop(int deck);
+    void seekMs(int deck, double milliseconds);
+    double positionMs(int deck) const;
+    double durationMs(int deck) const;
+    bool loaded(int deck) const;
+
+    void setDeckGain(int deck, float gain);
+    void setDeckEq(int deck, float low, float mid, float high);
+    void setDeckFilter(int deck, float filter);
+    void setMasterGain(float gain);
+    void setCrossfader(float value);
+
+private:
+    static constexpr std::size_t RingFrames = 32768;
+    struct Stream {
+        std::array<float, RingFrames * 2> ring{};
+        std::atomic<std::uint64_t> readFrame{0};
+        std::atomic<std::uint64_t> writeFrame{0};
+        std::atomic<bool> playing{false};
+        std::atomic<bool> isLoaded{false};
+        std::atomic<double> position{0.0};
+        std::atomic<double> duration{0.0};
+        std::mutex commandMutex;
+        std::condition_variable wake;
+        std::string requestedPath;
+        bool loadRequested = false;
+        bool seekRequested = false;
+        double requestedSeekMs = 0.0;
+        std::thread worker;
+        ma_decoder decoder{};
+        bool decoderReady = false;
+    };
+
+    static void deviceCallback(ma_device* device, void* output, const void* input, ma_uint32 frames);
+    void render(float* output, ma_uint32 frames) noexcept;
+    void workerLoop(int index);
+    void closeDecoder(Stream& stream) noexcept;
+    std::size_t readFrames(Stream& stream, float* destination, std::size_t frames) noexcept;
+
+    ma_device device_{};
+    bool deviceReady_ = false;
+    std::array<Stream, 2> streams_;
+    AudioMixerCore mixer_{48000.0};
+    std::atomic<bool> shuttingDown_{false};
+};
