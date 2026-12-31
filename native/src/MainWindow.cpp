@@ -1611,7 +1611,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto *padModeCaption = new QLabel("PAD MODE");
     padModeCaption->setStyleSheet("color:#aeb6ca;font-size:8px;font-weight:900;letter-spacing:1px;");
     padModeRow->addWidget(padModeCaption);
-    const QStringList modes = {"HOT CUE", "BUCLE AUTOMÁTICO", "BUCLE MANUAL"};
+    const QStringList modes = {"HOT CUE", "BUCLE AUTO", "BUCLE MANUAL"};
     auto *modeGroup = new QButtonGroup(box);
     modeGroup->setExclusive(true);
     auto currentPadMode = std::make_shared<QString>("HOT CUE");
@@ -1621,7 +1621,10 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     for (const QString &mode : modes) {
         auto *modeButton = new QPushButton(mode);
         modeButton->setMinimumHeight(24);
-        modeButton->setStyleSheet("QPushButton{background:#171b24;color:#aeb6ca;border:1px solid #414968;border-radius:3px;font-size:8px;font-weight:800;padding:2px 4px;} QPushButton:checked{background:#5a101b;color:#ff9aa7;border:1px solid #ff3048;}");
+        modeButton->setToolTip(mode == "HOT CUE" ? "Modo de puntos de entrada HOT CUE" :
+                               mode == "BUCLE AUTO" ? "Modo de bucles automáticos por beats" :
+                               "Modo de bucle manual: IN, OUT y activar");
+        modeButton->setStyleSheet("QPushButton{background:#171b24;color:#aeb6ca;border:1px solid #414968;border-radius:3px;font-size:8px;font-weight:800;padding:2px 3px;} QPushButton:checked{background:#5a101b;color:#ff9aa7;border:1px solid #ff3048;}");
         modeButton->setCheckable(true);
         modeGroup->addButton(modeButton);
         if (mode == "HOT CUE") modeButton->setChecked(true);
@@ -1718,10 +1721,11 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         {"1/2", 0.5}, {"1", 1.0}, {"2", 2.0}, {"4", 4.0}, {"8", 8.0}
     };
     for (const auto &loop : loopSizes) {
-        auto *loopButton = new QPushButton(loop.first + " BEAT");
+        auto *loopButton = new QPushButton(loop.first);
         loopButton->setCheckable(true);
-        loopButton->setMinimumHeight(28);
-        loopButton->setStyleSheet("QPushButton{background:#202638;color:#c3b9ff;border:1px solid #414968;border-radius:5px;font-size:10px;font-weight:800;padding:5px;} QPushButton:checked{background:#5b477e;color:#fff;border-color:#c3b9ff;}");
+        loopButton->setMinimumHeight(26);
+        loopButton->setToolTip(QString("Bucle automático de %1 beat%2").arg(loop.second).arg(loop.second == 1.0 ? "" : "s"));
+        loopButton->setStyleSheet("QPushButton{background:#202638;color:#c3b9ff;border:1px solid #414968;border-radius:4px;font-size:9px;font-weight:900;padding:3px 2px;} QPushButton:checked{background:#5b477e;color:#fff;border-color:#c3b9ff;}");
         loopRow->addWidget(loopButton);
         connect(loopButton, &QPushButton::clicked, this, [deck, loopButton, beats=loop.second](bool checked) {
             if (checked) {
