@@ -11,7 +11,7 @@ MidiManager::MidiManager(QObject *parent) : QObject(parent)
     refreshInputs();
     refreshOutputs();
 }
-MidiManager::~MidiManager() { closeInput(); }
+MidiManager::~MidiManager() { closeInput(); closeOutput(); }
 
 void MidiManager::refreshInputs()
 {
@@ -64,7 +64,7 @@ void MidiManager::refreshOutputs()
 #endif
 }
 
-void MidiManager::refresh() { closeInput(); refreshInputs(); refreshOutputs(); }
+void MidiManager::refresh() { closeInput(); closeOutput(); refreshInputs(); refreshOutputs(); }
 QStringList MidiManager::availableInputs() const { return inputs; }
 QStringList MidiManager::availableOutputs() const { return outputs; }
 bool MidiManager::isAvailable() const { return backendAvailable; }
@@ -124,6 +124,12 @@ void MidiManager::closeInput()
         midiInClose(winMidiInput);
         winMidiInput = nullptr;
     }
+#endif
+}
+
+void MidiManager::closeOutput()
+{
+#ifdef _WIN32
     if (winMidiOutput) {
         midiOutReset(winMidiOutput);
         midiOutClose(winMidiOutput);
@@ -135,13 +141,14 @@ void MidiManager::closeInput()
         try { if (output->isPortOpen()) output->closePort(); } catch (...) {}
         output.reset();
     }
+#endif
 }
 
 bool MidiManager::openOutput(int index)
 {
 #ifdef ARECSON_HAS_RTMIDI
     try {
-        if (output) { if (output->isPortOpen()) output->closePort(); output.reset(); }
+        closeOutput();
         output = std::make_unique<RtMidiOut>();
         if (index < 0 || static_cast<unsigned int>(index) >= output->getPortCount()) {
             errorText = "Selected MIDI output is no longer available.";
@@ -156,7 +163,7 @@ bool MidiManager::openOutput(int index)
         return false;
     }
 #elif defined(_WIN32)
-    if (winMidiOutput) { midiOutReset(winMidiOutput); midiOutClose(winMidiOutput); winMidiOutput = nullptr; }
+    closeOutput();
     if (index < 0 || static_cast<UINT>(index) >= midiOutGetNumDevs()) {
         errorText = "Selected MIDI output is no longer available.";
         return false;
