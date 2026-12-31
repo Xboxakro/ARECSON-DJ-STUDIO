@@ -887,19 +887,19 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *positionTimer = new QTimer(this);
     connect(positionTimer, &QTimer::timeout, this, [this] {
         static bool recordingWasActive = false;
-        static bool recordingFailureWasShown = false;
+        static bool recordingFailureWasPresent = false;
         const bool recordingNow = engine.isRecording();
+        const bool recordingFailureNow = engine.recordingFailed();
         if (recordingNow && !recordingWasActive) {
-            recordingFailureWasShown = false;
             statusBar()->showMessage("GRABANDO SESIÓN · WAV estéreo 48 kHz / 16 bits", 3000);
-        } else if (!recordingNow && recordingWasActive) {
+        } else if (!recordingNow && recordingWasActive && !recordingFailureNow) {
             statusBar()->showMessage("Grabación WAV finalizada y guardada.", 6000);
         }
-        if (!recordingNow && engine.recordingFailed() && !recordingFailureWasShown) {
+        if (!recordingNow && recordingFailureNow && !recordingFailureWasPresent) {
             statusBar()->showMessage("ERROR: no se pudo completar la grabación WAV. Comprueba la ruta y el espacio disponible.", 10000);
-            recordingFailureWasShown = true;
         }
         recordingWasActive = recordingNow;
+        recordingFailureWasPresent = recordingFailureNow;
         leftDeck.updateLoop();
         rightDeck.updateLoop();
         const qint64 leftPosition = leftDeck.position();
