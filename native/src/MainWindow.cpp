@@ -173,6 +173,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     connect(&midi, &MidiManager::midiMessage, this, &MainWindow::handleMidiMessage);
     auto *positionTimer = new QTimer(this);
     connect(positionTimer, &QTimer::timeout, this, [this] {
+        leftDeck.updateLoop();
+        rightDeck.updateLoop();
         const qint64 leftPosition = leftDeck.position();
         const qint64 rightPosition = rightDeck.position();
         refreshDeck(&leftDeck, leftSeek, leftTime, leftPosition);
@@ -438,11 +440,23 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     }
     v->addLayout(pads);
     auto *loopRow = new QHBoxLayout;
-    for (const QString &loop : {QString("1/2"), QString("1"), QString("2"), QString("4"), QString("8")}) {
-        auto *loopButton = new QPushButton(loop + " BEAT");
+    const QList<QPair<QString, double>> loopSizes = {
+        {"1/2", 0.5}, {"1", 1.0}, {"2", 2.0}, {"4", 4.0}, {"8", 8.0}
+    };
+    for (const auto &loop : loopSizes) {
+        auto *loopButton = new QPushButton(loop.first + " BEAT");
+        loopButton->setCheckable(true);
         loopButton->setMinimumHeight(28);
-        loopButton->setStyleSheet("QPushButton{background:#202638;color:#c3b9ff;border:1px solid #414968;border-radius:5px;font-size:10px;font-weight:800;padding:5px;}");
+        loopButton->setStyleSheet("QPushButton{background:#202638;color:#c3b9ff;border:1px solid #414968;border-radius:5px;font-size:10px;font-weight:800;padding:5px;} QPushButton:checked{background:#5b477e;color:#fff;border-color:#c3b9ff;}");
         loopRow->addWidget(loopButton);
+        connect(loopButton, &QPushButton::clicked, this, [deck, loopButton, beats=loop.second](bool checked) {
+            if (checked) {
+                deck->toggleBeatLoop(beats);
+                if (!deck->loopActive()) loopButton->setChecked(false);
+            } else if (deck->loopActive()) {
+                deck->toggleBeatLoop(beats);
+            }
+        });
     }
     v->addLayout(loopRow);
     return box;
