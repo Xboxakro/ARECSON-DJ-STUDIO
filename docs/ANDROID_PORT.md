@@ -20,7 +20,7 @@ The Android interface now switches to a vertically stacked, scrollable touch lay
 - **Android USB-MIDI input is not implemented.** The current RtMidi backend is desktop-only and WinMM is Windows-only. The Android build currently reports no MIDI backend, so the Numark Party Mix Live cannot yet control the app.
 - USB device permission handling and controller hot-plug detection are not implemented.
 - Android audio-device selection and independent headphone-CUE routing have not been verified.
-- No APK has yet been confirmed as successfully built or tested on a phone.
+- The Android APK build workflow is being validated. No successful APK artifact has yet been confirmed, and no phone/controller hardware test has been completed.
 
 Do not install or advertise this branch as a working Party Mix Live Android edition until these items are completed.
 
