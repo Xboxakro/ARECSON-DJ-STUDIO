@@ -136,6 +136,40 @@ int main()
         return EXIT_FAILURE;
     }
 
+    // Mid EQ must attenuate the vocal/presence band around 1 kHz.
+    AudioMixerCore midEq(48000.0);
+    midEq.setMasterGain(1.0f);
+    midEq.setCrossfader(0.0f);
+    AudioMixerCore::DeckControls midCut;
+    midCut.midDb = -18.0f;
+    midEq.setDeckControls(0, midCut);
+    const float midTone = renderSineRms(midEq, 1000.0, 48000);
+    AudioMixerCore midReference(48000.0);
+    midReference.setMasterGain(1.0f);
+    midReference.setCrossfader(0.0f);
+    const float midDry = renderSineRms(midReference, 1000.0, 48000);
+    if (!(midTone < midDry * 0.45f)) {
+        std::cerr << "Mid EQ did not sufficiently attenuate the midrange\n";
+        return EXIT_FAILURE;
+    }
+
+    // Fully positive filter setting must act as a high-pass.
+    AudioMixerCore highPassed(48000.0);
+    highPassed.setMasterGain(1.0f);
+    highPassed.setCrossfader(0.0f);
+    AudioMixerCore::DeckControls highPassControls;
+    highPassControls.filter = 1.0f;
+    highPassed.setDeckControls(0, highPassControls);
+    const float highPassedTone = renderSineRms(highPassed, 60.0, 48000);
+    AudioMixerCore highPassReference(48000.0);
+    highPassReference.setMasterGain(1.0f);
+    highPassReference.setCrossfader(0.0f);
+    const float highPassDry = renderSineRms(highPassReference, 60.0, 48000);
+    if (!(highPassedTone < highPassDry * 0.15f)) {
+        std::cerr << "High-pass filter did not sufficiently attenuate bass\n";
+        return EXIT_FAILURE;
+    }
+
     std::cout << "AudioMixerCore tests passed\n";
     return EXIT_SUCCESS;
 }
