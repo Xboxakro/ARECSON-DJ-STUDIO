@@ -44,7 +44,7 @@ private:
         void reset() noexcept { z1 = z2 = 0.0; }
     };
     struct DeckDsp {
-        Biquad low, mid, high, lowPass, highPass;
+        std::array<Biquad, 2> low, mid, high, lowPass, highPass;
         float lastLowDb = 999.0f, lastMidDb = 999.0f, lastHighDb = 999.0f;
         float lastFilter = 999.0f;
     };
@@ -60,7 +60,7 @@ private:
                             double q) noexcept;
     static void makeHighPass(Biquad &filter, double sampleRate, double frequency,
                              double q) noexcept;
-    float processDeckSample(float sample, DeckDsp &dsp,
+    float processDeckSample(float sample, DeckDsp &dsp, std::size_t channel,
                             const DeckControls &controls) noexcept;
     DeckControls readControls(const AtomicControls &controls) const noexcept;
 
