@@ -36,6 +36,8 @@ DSP foundation added on branch audio-engine:
 - Includes per-deck gain, three-band low/mid/high biquad EQ, variable low-pass/high-pass filter, master gain and constant-power crossfader.
 - Controls are published through atomics; process() performs no allocation, file access, logging or explicit locking.
 - Added the source to the native CMake target.
+- Expanded automated regression tests for hard-left/hard-right crossfader behavior, master gain, disabled decks, low/high EQ frequency response, and low-pass attenuation.
+- Updated the native CI workflow so pushes to `audio-engine` are included as well as `native-cpp`.
 - This is a DSP core only: it is not yet connected to a live audio device or the deck decoders, and therefore does not yet change the sound of the application.
 - Next: add offline decoding/buffer transport, connect a single audio output callback, add DSP tests, and validate both CI builds.
 
