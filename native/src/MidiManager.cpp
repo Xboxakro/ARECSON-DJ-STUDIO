@@ -65,6 +65,42 @@ void MidiManager::refreshOutputs()
 }
 
 void MidiManager::refresh() { closeInput(); closeOutput(); refreshInputs(); refreshOutputs(); }
+
+bool MidiManager::checkForDeviceChanges()
+{
+    QStringList detectedInputs;
+    QStringList detectedOutputs;
+#ifdef ARECSON_HAS_RTMIDI
+    try {
+        RtMidiIn inputScan;
+        RtMidiOut outputScan;
+        for (unsigned int i = 0; i < inputScan.getPortCount(); ++i)
+            detectedInputs << QString::fromStdString(inputScan.getPortName(i));
+        for (unsigned int i = 0; i < outputScan.getPortCount(); ++i)
+            detectedOutputs << QString::fromStdString(outputScan.getPortName(i));
+    } catch (const RtMidiError &e) {
+        // Keep the current active ports intact if a transient scan fails.
+        errorText = QString::fromStdString(e.getMessage());
+        return false;
+    }
+#elif defined(_WIN32)
+    const UINT inputCount = midiInGetNumDevs();
+    const UINT outputCount = midiOutGetNumDevs();
+    for (UINT i = 0; i < inputCount; ++i) {
+        MIDIINCAPSW caps{};
+        if (midiInGetDevCapsW(i, &caps, sizeof(caps)) == MMSYSERR_NOERROR)
+            detectedInputs << QString::fromWCharArray(caps.szPname);
+    }
+    for (UINT i = 0; i < outputCount; ++i) {
+        MIDIOUTCAPSW caps{};
+        if (midiOutGetDevCapsW(i, &caps, sizeof(caps)) == MMSYSERR_NOERROR)
+            detectedOutputs << QString::fromWCharArray(caps.szPname);
+    }
+#else
+    return false;
+#endif
+    return detectedInputs != inputs || detectedOutputs != outputs;
+}
 QStringList MidiManager::availableInputs() const { return inputs; }
 QStringList MidiManager::availableOutputs() const { return outputs; }
 bool MidiManager::isAvailable() const { return backendAvailable; }
