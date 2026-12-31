@@ -562,9 +562,31 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         if (i == 0) button->setChecked(true);
     }
     header->addStretch();
-    auto *hardware = new QLabel("DOBLE DECK  /  MEZCLADOR CENTRAL  /  ESTADO MIDI");
-    hardware->setStyleSheet("color:#8992aa;font-size:12px;font-weight:700;letter-spacing:1px");
+    auto *hardware = new QLabel("DOBLE DECK  /  MIDI");
+    hardware->setStyleSheet("color:#8992aa;font-size:11px;font-weight:700;letter-spacing:1px");
     header->addWidget(hardware);
+
+    // Compact session recorder: always visible without taking space from either deck.
+    auto *recordPanel = new QWidget(root);
+    recordPanel->setObjectName("compactRecordPanel");
+    recordPanel->setFixedHeight(34);
+    recordPanel->setStyleSheet("#compactRecordPanel{background:#151b28;border:1px solid #343d55;border-radius:6px;}");
+    auto *recordLayout = new QHBoxLayout(recordPanel);
+    recordLayout->setContentsMargins(8, 2, 6, 2);
+    recordLayout->setSpacing(7);
+    auto *recordIndicator = new QLabel("●");
+    recordIndicator->setStyleSheet("color:#788399;font-size:12px;border:0;background:transparent;");
+    auto *recordingTime = new QLabel("00:00");
+    recordingTime->setStyleSheet("color:#edf0fa;font-size:11px;font-weight:800;font-family:monospace;border:0;background:transparent;");
+    auto *recordingButton = new QPushButton("GRABAR");
+    recordingButton->setCursor(Qt::PointingHandCursor);
+    recordingButton->setFixedSize(82, 25);
+    recordingButton->setStyleSheet("QPushButton{background:#292f43;color:#edf0fa;border:1px solid #59647b;border-radius:4px;font-size:9px;font-weight:900;padding:3px 7px;} QPushButton:hover{background:#39435b;}");
+    recordLayout->addWidget(recordIndicator);
+    recordLayout->addWidget(recordingTime);
+    recordLayout->addWidget(recordingButton);
+    header->addWidget(recordPanel);
+    connect(recordingButton, &QPushButton::clicked, recordAction, &QAction::trigger);
     layout->addLayout(header);
 
     // Three-column console: left player, physical-style centre mixer, right player.
@@ -1001,7 +1023,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     });
     connect(&midi, &MidiManager::midiMessage, this, &MainWindow::handleMidiMessage);
     auto *positionTimer = new QTimer(this);
-    connect(positionTimer, &QTimer::timeout, this, [this, multiTrackA, multiTrackB, multiTimeA, multiTimeB, loopStatus] {
+    connect(positionTimer, &QTimer::timeout, this, [this, multiTrackA, multiTrackB, multiTimeA, multiTimeB, loopStatus, recordingButton, recordingTime, recordIndicator] {
+        static QElapsedTimer recordingClock;
         static bool recordingWasActive = false;
         static bool recordingFailureWasPresent = false;
         static bool recordingDropWarningWasPresent = false;
@@ -1009,10 +1032,26 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         const bool recordingFailureNow = engine.recordingFailed();
         const auto droppedRecordingFrames = engine.recordingDroppedFrames();
         if (recordingNow && !recordingWasActive) {
+            recordingClock.start();
             recordingDropWarningWasPresent = false;
             statusBar()->showMessage("GRABANDO SESIÓN · WAV estéreo 48 kHz / 16 bits", 3000);
         } else if (!recordingNow && recordingWasActive && !recordingFailureNow) {
             statusBar()->showMessage("Grabación WAV finalizada y guardada.", 6000);
+        }
+        if (recordingNow) {
+            const qint64 seconds = recordingClock.elapsed() / 1000;
+            recordingTime->setText(QString("%1:%2:%3")
+                .arg(seconds / 3600, 2, 10, QLatin1Char('0'))
+                .arg((seconds / 60) % 60, 2, 10, QLatin1Char('0'))
+                .arg(seconds % 60, 2, 10, QLatin1Char('0')));
+            recordingButton->setText("DETENER");
+            recordingButton->setStyleSheet("QPushButton{background:#8d303b;color:#fff;border:1px solid #ed7882;border-radius:4px;font-size:9px;font-weight:900;padding:3px 7px;} QPushButton:hover{background:#a83b48;}");
+            recordIndicator->setStyleSheet("color:#ff5968;font-size:12px;border:0;background:transparent;");
+        } else {
+            recordingTime->setText("00:00:00");
+            recordingButton->setText("GRABAR");
+            recordingButton->setStyleSheet("QPushButton{background:#292f43;color:#edf0fa;border:1px solid #59647b;border-radius:4px;font-size:9px;font-weight:900;padding:3px 7px;} QPushButton:hover{background:#39435b;}");
+            recordIndicator->setStyleSheet("color:#788399;font-size:12px;border:0;background:transparent;");
         }
         if (recordingNow && droppedRecordingFrames > 0 && !recordingDropWarningWasPresent) {
             statusBar()->showMessage("ADVERTENCIA: se han perdido muestras de audio en la grabación. La sesión puede tener cortes.", 12000);
