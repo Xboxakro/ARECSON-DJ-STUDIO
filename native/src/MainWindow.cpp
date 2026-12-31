@@ -1,6 +1,7 @@
 #include "MainWindow.h"
 #include <QFileDialog>
 #include <QHBoxLayout>
+#include <QGridLayout>
 #include <QVBoxLayout>
 #include <QGroupBox>
 #include <QStatusBar>
@@ -81,7 +82,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     midiActivity = new QLabel("Connect the Numark, select its MIDI input and move one control.");
     midiActivity->setObjectName("activity");
     midiLayout->addWidget(midiActivity);
-    auto *learnRow = new QHBoxLayout;
+    auto *learnRow = new QGridLayout;
     const QList<QPair<QString, QString>> learnItems = {
         {"PLAY_A", "Learn PLAY A"}, {"CUE_A", "Learn CUE A"},
         {"PLAY_B", "Learn PLAY B"}, {"CUE_B", "Learn CUE B"},
@@ -93,9 +94,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         {"HOTCUE_B1", "Learn B PAD 1"}, {"HOTCUE_B2", "Learn B PAD 2"},
         {"HOTCUE_B3", "Learn B PAD 3"}, {"HOTCUE_B4", "Learn B PAD 4"}
     };
-    for (const auto &item : learnItems) {
+    for (int i = 0; i < learnItems.size(); ++i) {
+        const auto item = learnItems.at(i);
         auto *learn = new QPushButton(item.second);
-        learnRow->addWidget(learn);
+        learnRow->addWidget(learn, i / 5, i % 5);
         connect(learn, &QPushButton::clicked, this, [this, item] {
             beginMidiLearn(item.first, item.second);
         });
