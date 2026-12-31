@@ -45,8 +45,10 @@ private:
     };
     struct DeckDsp {
         std::array<Biquad, 2> low, mid, high, lowPass, highPass;
-        float lastLowDb = 999.0f, lastMidDb = 999.0f, lastHighDb = 999.0f;
-        float lastFilter = 999.0f;
+        std::array<float, 2> lastLowDb{{999.0f, 999.0f}};
+        std::array<float, 2> lastMidDb{{999.0f, 999.0f}};
+        std::array<float, 2> lastHighDb{{999.0f, 999.0f}};
+        std::array<float, 2> lastFilter{{999.0f, 999.0f}};
     };
 
     static float clamp(float value, float low, float high) noexcept;
