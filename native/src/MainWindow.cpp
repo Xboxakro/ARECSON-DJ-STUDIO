@@ -1612,6 +1612,9 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         pitchValue->setText(QString("%1%2 %").arg(value > 0 ? "+" : "").arg(value));
     });
     auto *padModeRow = new QHBoxLayout;
+    auto *padModeCaption = new QLabel("PAD MODE");
+    padModeCaption->setStyleSheet("color:#aeb6ca;font-size:8px;font-weight:900;letter-spacing:1px;");
+    padModeRow->addWidget(padModeCaption);
     const QStringList modes = {"HOT CUE", "BUCLE AUTOMÁTICO", "BUCLE MANUAL"};
     auto *modeGroup = new QButtonGroup(box);
     modeGroup->setExclusive(true);
@@ -1621,8 +1624,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto refreshPadLabels = std::make_shared<std::function<void()>>();
     for (const QString &mode : modes) {
         auto *modeButton = new QPushButton(mode);
-        modeButton->setMinimumHeight(30);
-        modeButton->setStyleSheet("QPushButton{background:#171b24;color:#aeb6ca;border:1px solid #414968;border-radius:4px;font-size:9px;font-weight:800;padding:5px;} QPushButton:checked{background:#5a101b;color:#ff9aa7;border:1px solid #ff3048;}");
+        modeButton->setMinimumHeight(24);
+        modeButton->setStyleSheet("QPushButton{background:#171b24;color:#aeb6ca;border:1px solid #414968;border-radius:3px;font-size:8px;font-weight:800;padding:2px 4px;} QPushButton:checked{background:#5a101b;color:#ff9aa7;border:1px solid #ff3048;}");
         modeButton->setCheckable(true);
         modeGroup->addButton(modeButton);
         if (mode == "HOT CUE") modeButton->setChecked(true);
@@ -1638,9 +1641,9 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     pads->setContentsMargins(2, 2, 2, 2);
     QList<QPushButton*> padButtons;
     for (int i=0; i<4; ++i) {
-        auto *pad = new QPushButton(QString("HOT CUE %1").arg(i+1));
+        auto *pad = new QPushButton(QString::number(i+1));
         pad->setCheckable(true);
-        pad->setFixedSize(58,52);
+        pad->setFixedSize(54,54);
         pad->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
         pad->setStyleSheet("QPushButton{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #65202a,stop:0.18 #3b1018,stop:1 #16090d);border:1px solid #8e303d;border-top:2px solid #bd626b;border-bottom:3px solid #090507;border-radius:5px;color:#ffdce0;font-size:10px;font-weight:900;padding:4px;} QPushButton:hover{border:2px solid #ff9aa4;color:white;} QPushButton:checked{background:#d92742;border:2px solid #ffb2b9;color:#18070a;} QPushButton:pressed{background:#f12f49;border:2px solid #ffc0c6;color:#18070a;}");
         pads->addWidget(pad, i / 2, i % 2);
@@ -1654,7 +1657,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             }
             if (*currentPadMode == "HOT CUE") {
                 deck->triggerHotCue(i);
-                pad->setText(QString("HOT CUE %1").arg(i+1));
+                pad->setText(QString::number(i+1));
                 pad->setChecked(true); // Lit when this hot cue has been stored.
             } else if (*currentPadMode == "BUCLE AUTOMÁTICO") {
                 static const double sizes[] = {1.0, 2.0, 4.0, 8.0};
@@ -1683,14 +1686,14 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             QString tip;
             bool enabled = true;
             if (*currentPadMode == "HOT CUE") {
-                label = QString("HOT CUE %1").arg(i + 1);
+                label = QString::number(i + 1);
                 tip = QString("Guardar o disparar el punto HOT CUE %1").arg(i + 1);
             } else if (*currentPadMode == "BUCLE AUTOMÁTICO") {
                 const int beats = 1 << i;
-                label = QString("%1 BEAT%2").arg(beats).arg(beats == 1 ? "" : "S");
+                label = QString::number(beats);
                 tip = QString("Activar o cambiar el bucle de %1 beat%2").arg(beats).arg(beats == 1 ? "" : "s");
             } else {
-                static const QStringList manualLabels = {"MARCAR IN", "MARCAR OUT", "BUCLE ON/OFF", "—"};
+                static const QStringList manualLabels = {"IN", "OUT", "LOOP", "—"};
                 static const QStringList manualTips = {
                     "Marcar el punto inicial del bucle manual.",
                     "Marcar el punto final del bucle manual.",
