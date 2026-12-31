@@ -589,6 +589,23 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     connect(recordingButton, &QPushButton::clicked, recordAction, &QAction::trigger);
     layout->addLayout(header);
 
+    // Reserved physical speaker-grille footprint: future ARECSON DIY modules.
+    // Keep this as one uninterrupted rectangular zone; do not populate it with
+    // decorative controls until each future module has a real implementation.
+    auto *diyExpansionRail = new QFrame(root);
+    diyExpansionRail->setObjectName("diyExpansionRail");
+    diyExpansionRail->setFixedHeight(42);
+    diyExpansionRail->setStyleSheet(
+        "#diyExpansionRail{background:#10141e;border:1px solid #343b52;"
+        "border-radius:5px;}");
+    auto *diyRailLayout = new QHBoxLayout(diyExpansionRail);
+    diyRailLayout->setContentsMargins(12, 3, 12, 3);
+    auto *diyRailLabel = new QLabel("ZONA MODULAR ARECSON  ·  RESERVADA PARA FUTUROS MÓDULOS DIY");
+    diyRailLabel->setAlignment(Qt::AlignCenter);
+    diyRailLabel->setStyleSheet("color:#788399;font-size:9px;font-weight:900;letter-spacing:1.4px;background:transparent;border:0;");
+    diyRailLayout->addWidget(diyRailLabel);
+    layout->addWidget(diyExpansionRail);
+
     // Three-column console: left player, physical-style centre mixer, right player.
     // The arrangement mirrors the Party Mix Live's two-deck / central-mixer layout.
     auto *console = new QHBoxLayout;
@@ -637,10 +654,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         };
 
         auto *level = makeKnob("LEVEL", "LEVEL");
-        // The Party Mix Live has a two-band channel EQ (HIGH / LOW).
+        // The Party Mix Live labels its two-band channel EQ TREBLE / BASS.
         // Keep the virtual hardware faithful: the engine's MID band stays neutral.
-        auto *high = makeKnob("HIGH", "HIGH");
-        auto *low = makeKnob("LOW", "LOW");
+        auto *high = makeKnob("TREBLE", "HIGH");
+        auto *low = makeKnob("BASS", "LOW");
         auto *filter = makeKnob("FILTER", "FILTER");
         connect(level, &QDial::valueChanged, this, [this, deck](int v) {
             if (deck == &leftDeck) leftTrim = static_cast<float>(v) / 5.0f;
@@ -837,7 +854,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     midiPageLayout->addWidget(midiBox);
     midiPageLayout->addStretch(1);
     workspace->addTab(midiPage, "  AJUSTES MIDI Y AUDIO  ");
-    // Multifunction display occupies the former speaker/library zone; it is placed above the deck surface below.
+    // Multifunction display sits above the controller surface; the speaker-grille footprint is reserved separately for DIY modules.
     auto makeInfoPage = [this](const QString &heading, QLabel **trackOut, QLabel **timeOut) {
         auto *page = new QWidget;
         auto *pageLayout = new QVBoxLayout(page);
