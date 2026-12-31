@@ -112,6 +112,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 
 void MainWindow::refreshMidiDevices()
 {
+    midi.refresh();
     midiDevices->blockSignals(true);
     midiDevices->clear();
     const QStringList devices = midi.availableInputs();
@@ -144,7 +145,6 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             "Audio files (*.mp3 *.wav *.flac *.ogg *.m4a *.aac);;All files (*)");
         if (!file.isEmpty()) {
             deck->load(QUrl::fromLocalFile(file));
-            emit deck->trackLoaded(QFileInfo(file).fileName());
         }
     });
     connect(deck, &Deck::trackLoaded, *trackLabel, &QLabel::setText);
