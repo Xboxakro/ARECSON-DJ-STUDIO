@@ -29,6 +29,7 @@ public:
     void stopRecording() noexcept;
     bool isRecording() const noexcept;
     bool recordingFailed() const noexcept;
+    std::uint64_t recordingDroppedFrames() const noexcept;
     void load(int deck, const std::string& path);
     void play(int deck);
     void pause(int deck);
