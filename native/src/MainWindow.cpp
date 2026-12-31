@@ -147,7 +147,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     for (const QString &key : actionKeys) midiMap.insert(key, settings.value("midi/" + key).toString());
     refreshMidiDevices();
     updateMix();
-    statusBar()->showMessage("Native application ready. MIDI input is available through the platform MIDI backend.");
+    statusBar()->showMessage(engine.hasIndependentCueOutput()
+        ? "Ready — 4-channel output detected. Set the Numark as the system audio output for headphone CUE."
+        : "Ready — stereo output only. Headphone CUE needs a 4-channel USB audio device; select the Numark as system output.");
 }
 
 void MainWindow::refreshMidiDevices()
