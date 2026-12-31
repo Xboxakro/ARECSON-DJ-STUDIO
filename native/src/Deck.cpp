@@ -13,6 +13,9 @@ void Deck::load(const QUrl &url)
     cuePositionMs_ = 0;
     hotCues_ = {{-1, -1, -1, -1}};
     loopActive_ = false;
+    manualLoopInSet_ = false;
+    loopStartMs_ = 0;
+    loopEndMs_ = 0;
     if (engine_ && url.isLocalFile())
         engine_->load(index_, url.toLocalFile().toStdString());
     emit trackLoaded(url.isLocalFile() ? QFileInfo(url.toLocalFile()).fileName() : url.fileName());
