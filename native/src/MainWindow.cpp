@@ -905,12 +905,18 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 
     // Poll MIDI port names without closing active handles. Rebuild and reopen
     // the selected controller only when the operating system reports a change.
-    auto *midiHotplugTimer = new QTimer(this);
-    connect(midiHotplugTimer, &QTimer::timeout, this, [this] {
+    auto *deviceHotplugTimer = new QTimer(this);
+    connect(deviceHotplugTimer, &QTimer::timeout, this, [this] {
         if (midi.checkForDeviceChanges())
             refreshMidiDevices();
+
+        QStringList currentAudioNames;
+        for (const auto &device : engine.outputDevices())
+            currentAudioNames << QString::fromStdString(device.name);
+        if (currentAudioNames != knownAudioOutputNames)
+            refreshAudioDevices();
     });
-    midiHotplugTimer->start(1500);
+    deviceHotplugTimer->start(1500);
 
     updateMix();
     statusBar()->showMessage(engine.hasIndependentCueOutput()
@@ -991,18 +997,26 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 
 void MainWindow::refreshAudioDevices()
 {
+    const QString previousSelection = audioOutputs->currentIndex() > 0
+        ? audioOutputs->currentText().remove(" (predeterminada del sistema)") : QString();
     audioOutputs->blockSignals(true);
     audioOutputs->clear();
     audioOutputs->addItem("Salida predeterminada del sistema");
     const auto devices = engine.outputDevices();
+    knownAudioOutputNames.clear();
+    int selectedIndex = 0;
     for (const auto &device : devices) {
-        QString label = QString::fromStdString(device.name);
+        const QString name = QString::fromStdString(device.name);
+        knownAudioOutputNames << name;
+        QString label = name;
         if (device.isDefault) label += " (predeterminada del sistema)";
         audioOutputs->addItem(label);
+        if (!previousSelection.isEmpty() && name == previousSelection)
+            selectedIndex = audioOutputs->count() - 1;
     }
     audioOutputs->blockSignals(false);
-    audioOutputs->setCurrentIndex(0);
-    const bool ok = engine.start(-1);
+    audioOutputs->setCurrentIndex(selectedIndex);
+    const bool ok = engine.start(selectedIndex - 1);
     statusBar()->showMessage(ok
         ? (engine.hasIndependentCueOutput() ? "Audio preparado — salida de 4 canales detectada." : "Audio preparado — salida estéreo. Para CUE en auriculares necesitas un dispositivo de 4 canales.")
         : "No se pudo abrir ninguna salida de audio.");
