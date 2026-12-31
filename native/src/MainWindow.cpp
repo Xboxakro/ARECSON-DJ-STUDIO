@@ -10,6 +10,8 @@
 #include <climits>
 #include <QSettings>
 #include <QTimer>
+#include <QProgressBar>
+#include "WaveformWidget.h"
 #include <utility>
 
 static QString timeText(qint64 ms)
@@ -160,6 +162,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         const qint64 rightPosition = rightDeck.position();
         refreshDeck(&leftDeck, leftSeek, leftTime, leftPosition);
         refreshDeck(&rightDeck, rightSeek, rightTime, rightPosition);
+        if (leftWaveform) leftWaveform->setPosition(leftPosition, leftDeck.duration());
+        if (rightWaveform) rightWaveform->setPosition(rightPosition, rightDeck.duration());
+        if (leftMeter) leftMeter->setValue(int(engine.deckPeak(0) * 1000.0f));
+        if (rightMeter) rightMeter->setValue(int(engine.deckPeak(1) * 1000.0f));
         const qint64 leftDuration = leftDeck.duration();
         const qint64 rightDuration = rightDeck.duration();
         if (leftSeek->maximum() != leftDuration) leftSeek->setRange(0, int(qMin<qint64>(leftDuration, INT_MAX)));
@@ -226,10 +232,16 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto *load = new QPushButton("LOAD TRACK");
     load->setObjectName("load");
     v->addWidget(load);
-    connect(load, &QPushButton::clicked, this, [this,deck]() {
+    auto *waveform = new WaveformWidget;
+    waveform->setMinimumHeight(88);
+    waveform->setMaximumHeight(120);
+    v->addWidget(waveform);
+    if (deck == &leftDeck) leftWaveform = waveform; else rightWaveform = waveform;
+    connect(load, &QPushButton::clicked, this, [this,deck,waveform]() {
         const QString file = QFileDialog::getOpenFileName(this, "Load audio", QString(),
             "Audio files (*.mp3 *.wav *.flac *.ogg *.m4a *.aac);;All files (*)");
         if (!file.isEmpty()) {
+            waveform->loadFile(file);
             deck->load(QUrl::fromLocalFile(file));
         }
     });
@@ -261,6 +273,11 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     *volume = new QSlider(Qt::Horizontal);
     (*volume)->setRange(0,100); (*volume)->setValue(85);
     volRow->addWidget(*volume,1);
+    auto *meter = new QProgressBar;
+    meter->setRange(0,1000); meter->setTextVisible(false); meter->setFixedWidth(90); meter->setFixedHeight(12);
+    meter->setStyleSheet("QProgressBar{background:#202638;border:0;border-radius:5px;} QProgressBar::chunk{background:#ff946e;border-radius:5px;}");
+    volRow->addWidget(meter);
+    if (deck == &leftDeck) leftMeter = meter; else rightMeter = meter;
     v->addLayout(volRow);
     connect(*volume,&QSlider::valueChanged,this,[this](int){ updateMix(); });
     auto *eqBox = new QGroupBox("3-BAND EQ / FILTER");
