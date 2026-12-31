@@ -23,7 +23,7 @@ jobs:
       - name: Install Qt and MIDI dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake qt6-base-dev qt6-multimedia-dev librtmidi-dev xvfb imagemagick x11-utils
+          sudo apt-get install -y build-essential cmake qt6-base-dev qt6-multimedia-dev librtmidi-dev xvfb imagemagick x11-utils xdotool
       - name: Configure
         run: cmake -S native -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build
@@ -48,6 +48,13 @@ jobs:
                 break
               fi
             done
+            window_id=$(xdotool search --name "ARECSON DJ STUDIO" | head -n 1)
+            if [ -z "$window_id" ]; then
+              echo "ARECSON DJ STUDIO window not found for resize"
+              exit 1
+            fi
+            xdotool windowmove --sync "$window_id" 0 0
+            xdotool windowsize --sync "$window_id" 1920 1080
             sleep 2
             import -window root build/screenshots/arecson-ui-1920x1080.png
             kill "$app_pid" || true
