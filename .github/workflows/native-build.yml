@@ -1,0 +1,83 @@
+name: Native C++ build and packages
+
+on:
+  push:
+    branches: [native-cpp]
+    paths:
+      - "native/**"
+      - ".github/workflows/native-build.yml"
+  pull_request:
+    paths:
+      - "native/**"
+      - ".github/workflows/native-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt and MIDI dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake qt6-base-dev qt6-multimedia-dev librtmidi-dev
+      - name: Configure
+        run: cmake -S native -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --parallel 2
+      - name: Create install package
+        run: |
+          cmake --install build --prefix /usr --config Release --strip
+          cd build
+          cpack -G DEB
+          mkdir -p package
+          cp *.deb package/
+          cp arecson-dj package/
+          tar -czf arecson-dj-studio-linux-x86_64.tar.gz -C package .
+      - name: Upload Linux packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: arecson-dj-studio-linux-x86_64
+          path: |
+            build/*.deb
+            build/arecson-dj-studio-linux-x86_64.tar.gz
+          if-no-files-found: error
+          retention-days: 30
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: qtmultimedia
+          cache: true
+      - name: Configure
+        run: cmake -S native -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --config Release --parallel 2
+      - name: Deploy Qt runtime
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD "build/Release/arecson-dj.exe"
+          if (!(Test-Path $exe)) { throw "Application executable not found: $exe" }
+          windeployqt --release --no-translations $exe
+      - name: Package Windows application
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "build/Release/*" -DestinationPath "arecson-dj-studio-windows-x64.zip" -Force
+      - name: Upload Windows package
+        uses: actions/upload-artifact@v4
+        with:
+          name: arecson-dj-studio-windows-x64
+          path: arecson-dj-studio-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
