@@ -30,6 +30,9 @@ public:
     bool openInput(int index);
     void closeInput();
     QString lastError() const;
+#ifdef Q_OS_ANDROID
+    static MidiManager *instanceForAndroid() noexcept;
+#endif
 
 signals:
     void midiMessage(int status, int data1, int data2);
