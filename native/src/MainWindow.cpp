@@ -129,7 +129,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     for (const QString &key : actionKeys) midiMap.insert(key, settings.value("midi/" + key).toString());
     refreshMidiDevices();
     updateMix();
-    statusBar()->showMessage("Native audio engine ready. MIDI event capture is available when RtMidi is installed.");
+    statusBar()->showMessage("Native application ready. MIDI input is available through the platform MIDI backend.");
 }
 
 void MainWindow::refreshMidiDevices()
@@ -145,7 +145,7 @@ void MainWindow::refreshMidiDevices()
         midiDevices->setCurrentIndex(0);
         midi.openInput(0);
     } else {
-        midiActivity->setText("No MIDI input found. Check the USB cable and install RtMidi support.");
+        midiActivity->setText("No MIDI input found. Check the USB cable and MIDI device connection.");
     }
 }
 
@@ -219,12 +219,12 @@ void MainWindow::beginMidiLearn(const QString &action, const QString &label)
 }
 void MainWindow::handleMidiMessage(int status, int data1, int data2)
 {
-    const QString eventKey = QString("%1:%2").arg(status & 0xF0).arg(data1);
+    const QString eventKey = QString("%1:%2").arg(status).arg(data1);
     if (!learningAction.isEmpty()) {
         midiMap.insert(learningAction, eventKey);
         QSettings settings("ARECSON", "DJ STUDIO");
         settings.setValue("midi/" + learningAction, eventKey);
-        midiActivity->setText("Learned " + learningAction + " = MIDI " + eventKey + ". Saved.");
+        midiActivity->setText("Learned " + learningAction + " = MIDI " + eventKey + " (including channel). Saved.");
         learningAction.clear();
     } else {
         for (auto it = midiMap.cbegin(); it != midiMap.cend(); ++it) {
