@@ -643,6 +643,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     connect(cueVolume, &QSlider::valueChanged, this, [this](int value) {
         engine.setCueGain(value / 100.0f);
     });
+    engine.setCueGain(cueVolume->value() / 100.0f);
 
     // Keep the mixer narrow and physically central, like the Party Mix Live.
     // The two decks occupy the broad left/right wings; channel strips stay side by side.
