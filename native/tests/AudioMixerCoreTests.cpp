@@ -170,6 +170,20 @@ int main()
         return EXIT_FAILURE;
     }
 
+    // Headphone cue is pre-crossfader and independent from the master bus.
+    AudioMixerCore cueMixer(48000.0);
+    cueMixer.setMasterGain(1.0f);
+    cueMixer.setCrossfader(1.0f); // master selects B only
+    const float cueAInput[] = {0.4f, -0.4f};
+    const float cueBInput[] = {0.2f, 0.2f};
+    float cueMaster[2] = {};
+    float cueOutput[2] = {};
+    cueMixer.process(cueAInput, cueBInput, cueMaster, 1, cueOutput, true, false);
+    requireNear(cueMaster[0], 0.2f, "Cue test master remains on deck B");
+    requireNear(cueMaster[1], 0.2f, "Cue test master right remains on deck B");
+    requireNear(cueOutput[0], 0.4f, "Cue bus monitors deck A pre-crossfader");
+    requireNear(cueOutput[1], -0.4f, "Cue bus preserves deck A stereo");
+
     std::cout << "AudioMixerCore tests passed\n";
     return EXIT_SUCCESS;
 }
