@@ -886,6 +886,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     connect(&midi, &MidiManager::midiMessage, this, &MainWindow::handleMidiMessage);
     auto *positionTimer = new QTimer(this);
     connect(positionTimer, &QTimer::timeout, this, [this] {
+        static bool recordingWasActive = false;
+        const bool recordingNow = engine.isRecording();
+        if (recordingNow && !recordingWasActive)
+            statusBar()->showMessage("GRABANDO SESIÓN · WAV estéreo 48 kHz / 16 bits", 3000);
+        else if (!recordingNow && recordingWasActive)
+            statusBar()->showMessage("Grabación WAV finalizada y guardada.", 6000);
+        recordingWasActive = recordingNow;
         leftDeck.updateLoop();
         rightDeck.updateLoop();
         const qint64 leftPosition = leftDeck.position();
