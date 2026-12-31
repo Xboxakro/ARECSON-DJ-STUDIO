@@ -23,7 +23,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 {
     setWindowTitle("ARECSON DJ STUDIO — Native Edition");
     resize(1180, 760);
-    engine.start();
     setMinimumSize(900, 620);
     setStyleSheet(R"(
         QMainWindow, QWidget { background:#10141d; color:#e8edf7; }
@@ -76,6 +75,18 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 
     auto *midiBox = new QGroupBox("PARTY MIX LIVE — MIDI LEARN / EVENT MONITOR");
     auto *midiLayout = new QVBoxLayout(midiBox);
+    auto *audioRow = new QHBoxLayout;
+    audioOutputs = new QComboBox;
+    audioRow->addWidget(new QLabel("Audio output:"));
+    audioRow->addWidget(audioOutputs, 1);
+    midiLayout->addLayout(audioRow);
+    connect(audioOutputs, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int index) {
+        if (index < 0) return;
+        const bool ok = engine.start(index - 1);
+        statusBar()->showMessage(ok
+            ? (engine.hasIndependentCueOutput() ? "Audio ready — independent 4-channel headphone CUE available." : "Audio ready — stereo output; independent headphone CUE unavailable on this device.")
+            : "Could not open selected audio output. Try another device.");
+    });
     auto *deviceRow = new QHBoxLayout;
     midiDevices = new QComboBox;
     deviceRow->addWidget(new QLabel("MIDI input:"));
@@ -145,11 +156,31 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     QSettings settings("ARECSON", "DJ STUDIO");
     const QStringList actionKeys = {"PLAY_A","CUE_A","PLAY_B","CUE_B","CROSSFADER","VOLUME_A","VOLUME_B","PITCH_A","PITCH_B","JOG_A","JOG_B","JOG_TOUCH_A","JOG_TOUCH_B","HOTCUE_A1","HOTCUE_A2","HOTCUE_A3","HOTCUE_A4","HOTCUE_B1","HOTCUE_B2","HOTCUE_B3","HOTCUE_B4"};
     for (const QString &key : actionKeys) midiMap.insert(key, settings.value("midi/" + key).toString());
+    refreshAudioDevices();
     refreshMidiDevices();
     updateMix();
     statusBar()->showMessage(engine.hasIndependentCueOutput()
         ? "Ready — 4-channel output detected. Set the Numark as the system audio output for headphone CUE."
         : "Ready — stereo output only. Headphone CUE needs a 4-channel USB audio device; select the Numark as system output.");
+}
+
+void MainWindow::refreshAudioDevices()
+{
+    audioOutputs->blockSignals(true);
+    audioOutputs->clear();
+    audioOutputs->addItem("System default output");
+    const auto devices = engine.outputDevices();
+    for (const auto &device : devices) {
+        QString label = QString::fromStdString(device.name);
+        if (device.isDefault) label += " (system default)";
+        audioOutputs->addItem(label);
+    }
+    audioOutputs->blockSignals(false);
+    audioOutputs->setCurrentIndex(0);
+    const bool ok = engine.start(-1);
+    statusBar()->showMessage(ok
+        ? (engine.hasIndependentCueOutput() ? "Audio ready — 4-channel output detected." : "Audio ready — stereo output. Choose a 4-channel device for headphone CUE.")
+        : "No audio output could be opened.");
 }
 
 void MainWindow::refreshMidiDevices()
