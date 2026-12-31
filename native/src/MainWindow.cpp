@@ -1424,7 +1424,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         padButtons.append(pad);
         const QString padAction = QString("HOTCUE_%1%2").arg(deck == &leftDeck ? "A" : "B").arg(i + 1);
         midiButtons.insert(padAction, pad);
-        connect(pad,&QPushButton::clicked,this,[deck,i,pad,currentPadMode]{
+        connect(pad,&QPushButton::clicked,this,[deck,i,pad,currentPadMode,padButtons]{
             if (*currentPadMode == "HOT CUE") {
                 deck->triggerHotCue(i);
                 pad->setText(QString("HOT CUE %1").arg(i+1));
@@ -1432,7 +1432,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             } else if (*currentPadMode == "BUCLE AUTOMÁTICO") {
                 static const double sizes[] = {1.0, 2.0, 4.0, 8.0};
                 deck->toggleBeatLoop(sizes[i]);
-                pad->setChecked(deck->loopActive());
+                for (auto *otherPad : padButtons) otherPad->setChecked(false);
+                if (deck->loopActive()) pad->setChecked(true);
             } else {
                 if (i == 0) {
                     deck->setLoopIn();
@@ -1658,8 +1659,10 @@ void MainWindow::activateMidiAction(const QString &action, int value)
             });
         }
     }
-    else if (action.startsWith("HOTCUE_A") && pressed) leftDeck.triggerHotCue(action.right(1).toInt()-1);
-    else if (action.startsWith("HOTCUE_B") && pressed) rightDeck.triggerHotCue(action.right(1).toInt()-1);
+    else if ((action.startsWith("HOTCUE_A") || action.startsWith("HOTCUE_B")) && pressed) {
+        // Route physical pads through the same mode-aware button handler as a mouse click.
+        if (QPushButton *button = midiButtons.value(action)) button->click();
+    }
 }
 void MainWindow::refreshDeck(Deck *deck, QSlider *seek, QLabel *label, qint64 position)
 {
