@@ -42,6 +42,16 @@ void AudioMixerCore::setCrossfader(float position)
     crossfader_.store(clamp(position, 0.0f, 1.0f), std::memory_order_relaxed);
 }
 
+void AudioMixerCore::setCueMix(float position)
+{
+    cueMix_.store(clamp(position, 0.0f, 1.0f), std::memory_order_relaxed);
+}
+
+void AudioMixerCore::setCueGain(float gain)
+{
+    cueGain_.store(clamp(gain, 0.0f, 1.5f), std::memory_order_relaxed);
+}
+
 float AudioMixerCore::Biquad::run(float x) noexcept
 {
     const double y = b0 * x + z1;
@@ -133,6 +143,8 @@ void AudioMixerCore::process(const float *a, const float *b, float *out, std::si
     const auto ca=readControls(controls_[0]), cb=readControls(controls_[1]);
     const float x=crossfader_.load(std::memory_order_relaxed);
     const float master=masterGain_.load(std::memory_order_relaxed);
+    const float cueMix=cueMix_.load(std::memory_order_relaxed);
+    const float cueGain=cueGain_.load(std::memory_order_relaxed);
     // Constant-power crossfade: centre is approximately -3 dB per deck.
     const float gainA=std::cos(x*static_cast<float>(pi/2.0))*master;
     const float gainB=std::sin(x*static_cast<float>(pi/2.0))*master;
@@ -140,6 +152,9 @@ void AudioMixerCore::process(const float *a, const float *b, float *out, std::si
         const float sa=a ? processDeckSample(a[i],dsp_[0],i & 1U,ca) : 0.0f;
         const float sb=b ? processDeckSample(b[i],dsp_[1],i & 1U,cb) : 0.0f;
         out[i]=clamp(sa*gainA+sb*gainB,-1.0f,1.0f);
-        if (cueOutput) cueOutput[i] = clamp((cueDeckA ? sa : 0.0f) + (cueDeckB ? sb : 0.0f), -1.0f, 1.0f);
+        if (cueOutput) {
+            const float cueOnly = (cueDeckA ? sa : 0.0f) + (cueDeckB ? sb : 0.0f);
+            cueOutput[i] = clamp(((1.0f - cueMix) * cueOnly + cueMix * out[i]) * cueGain, -1.0f, 1.0f);
+        }
     }
 }
