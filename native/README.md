@@ -14,7 +14,8 @@ This is the beginning of the real desktop application, separate from the earlier
 - Position seeking and track time.
 - Channel levels, master level and software crossfader.
 - MIDI input discovery and live MIDI event monitor when RtMidi is installed.
-- MIDI Learn for Play A, Cue A, Play B, Cue B and crossfader.
+- MIDI Learn for Play/Cue on both decks, crossfader, channel levels, pitch and eight hot-cue pads.
+- Per-deck pitch control (±8%) and four software hot-cue slots.
 - Learned mappings are stored in the user's application settings and restored on next launch.
 
 ## Numark Party Mix Live
@@ -36,4 +37,4 @@ cmake --build build -j"$(nproc)"
 If RtMidi is unavailable, the application still builds but MIDI device discovery is disabled.
 
 ## Status
-Early native foundation. MIDI Learn is implemented for the basic transport and crossfader controls, but must be tested with the actual Party Mix Live. EQ, filters, jog-wheel behavior, pads, waveform analysis, beat grids and proper audio-device routing remain planned. Physical controller validation is required.
+Early native foundation. MIDI Learn is implemented for the basic transport and crossfader controls, but must be tested with the actual Party Mix Live. EQ, filters, jog-wheel/scratch behavior, waveform analysis, beat grids, proper master/cue audio routing and LED feedback remain planned. Physical controller validation is required.
