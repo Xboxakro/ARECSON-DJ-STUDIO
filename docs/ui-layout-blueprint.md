@@ -58,3 +58,25 @@ Cada elemento visual corresponde a una acción real. Ratón y MIDI actualizan el
 - Biblioteca accesible sin tapar controles.
 - Prueba MIDI con la Party Mix Live: detección, entrada, controles, jog touch, giro y liberación.
 - No declarar terminado hasta probar audio, controles físicos y reinstalación de Windows.
+
+## Nueva adaptación visual: zona de altavoces convertida en pantalla
+
+La zona física que ocupa los altavoces en la Party Mix Live se reutiliza en la interfaz como superficie de información digital. No se dibujan altavoces ficticios ni se desplaza la geometría de los controles físicos: ese espacio se convierte en paneles de pantalla.
+
+### Distribución superior
+- Sobre los dos decks se reserva una franja de información de canciones.
+- Cada lado muestra título completo, artista, BPM, tonalidad si está disponible, tiempo transcurrido/restante y estado de reproducción.
+- Las formas de onda de ambos decks se muestran en la parte superior, alineadas y con progreso de reproducción sincronizado.
+- La información debe poder leerse sin cubrir platos, pads ni controles.
+
+### Pantallas en la antigua zona de altavoces
+- Panel izquierdo: menú PROGRAMA, CANCIONES, MANUAL y AJUSTES; contenido contextual según la sección elegida.
+- Panel derecho: visualizador de audio en directo, espectro de frecuencias, líneas de graves/medios/agudos y medidores de nivel de Deck A, Deck B y Master.
+- El usuario puede cambiar el contenido sin perder el acceso a la biblioteca ni a los controles de mezcla.
+- La sección MANUAL abre una guía paso a paso en español para principiantes, con explicación de controles y tutorial de primera mezcla.
+- La sección PROGRAMA muestra el estado del motor, dispositivo de audio, latencia/buffer cuando esté disponible y estado MIDI/controladora.
+- La sección CANCIONES ofrece acceso a la biblioteca, búsqueda, selección y carga en Deck A o Deck B.
+- El espectro y los medidores son datos reales del motor de audio; no usar animaciones decorativas desconectadas de la señal.
+
+### Principio de fidelidad
+La silueta y la posición relativa de jogs, pads 2×2, transporte, pitch y mixer deben corresponder a la Party Mix Live. La zona de altavoces se transforma en pantalla, no en una reinterpretación de los controles físicos. El diseño debe mantener esta lógica a 1920×1080, 1600×900 y 1366×768.
