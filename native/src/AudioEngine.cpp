@@ -1,0 +1,265 @@
+#include "AudioEngine.h"
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+
+AudioEngine::AudioEngine()
+{
+    streams_[0].worker = std::thread(&AudioEngine::workerLoop, this, 0);
+    streams_[1].worker = std::thread(&AudioEngine::workerLoop, this, 1);
+}
+
+AudioEngine::~AudioEngine()
+{
+    shuttingDown_.store(true, std::memory_order_release);
+    for (auto& stream : streams_) stream.wake.notify_all();
+    for (auto& stream : streams_) if (stream.worker.joinable()) stream.worker.join();
+    if (deviceReady_) {
+        ma_device_uninit(&device_);
+        deviceReady_ = false;
+    }
+}
+
+bool AudioEngine::start()
+{
+    if (deviceReady_) return true;
+    ma_device_config config = ma_device_config_init(ma_device_type_playback);
+    config.playback.format = ma_format_f32;
+    config.playback.channels = 2;
+    config.sampleRate = 48000;
+    config.periodSizeInFrames = 256;
+    config.dataCallback = &AudioEngine::deviceCallback;
+    config.pUserData = this;
+    if (ma_device_init(nullptr, &config, &device_) != MA_SUCCESS) return false;
+    deviceReady_ = true;
+    if (ma_device_start(&device_) != MA_SUCCESS) {
+        ma_device_uninit(&device_);
+        deviceReady_ = false;
+        return false;
+    }
+    return true;
+}
+
+void AudioEngine::load(int deck, const std::string& path)
+{
+    if (deck < 0 || deck > 1) return;
+    auto& s = streams_[static_cast<std::size_t>(deck)];
+    {
+        std::lock_guard<std::mutex> lock(s.commandMutex);
+        s.requestedPath = path;
+        s.loadRequested = true;
+        s.seekRequested = false;
+    }
+    s.playing.store(false, std::memory_order_release);
+    s.isLoaded.store(false, std::memory_order_release);
+    s.wake.notify_one();
+}
+
+void AudioEngine::play(int deck)
+{
+    if (deck < 0 || deck > 1) return;
+    auto& s = streams_[static_cast<std::size_t>(deck)];
+    if (s.isLoaded.load(std::memory_order_acquire)) {
+        s.playing.store(true, std::memory_order_release);
+        s.wake.notify_one();
+    }
+}
+
+void AudioEngine::pause(int deck)
+{
+    if (deck >= 0 && deck < 2) streams_[static_cast<std::size_t>(deck)].playing.store(false, std::memory_order_release);
+}
+
+void AudioEngine::stop(int deck)
+{
+    pause(deck);
+    seekMs(deck, 0.0);
+}
+
+void AudioEngine::seekMs(int deck, double milliseconds)
+{
+    if (deck < 0 || deck > 1) return;
+    auto& s = streams_[static_cast<std::size_t>(deck)];
+    {
+        std::lock_guard<std::mutex> lock(s.commandMutex);
+        s.requestedSeekMs = std::max(0.0, milliseconds);
+        s.seekRequested = true;
+    }
+    s.wake.notify_one();
+}
+
+double AudioEngine::positionMs(int deck) const
+{
+    return deck >= 0 && deck < 2 ? streams_[static_cast<std::size_t>(deck)].position.load(std::memory_order_relaxed) : 0.0;
+}
+
+double AudioEngine::durationMs(int deck) const
+{
+    return deck >= 0 && deck < 2 ? streams_[static_cast<std::size_t>(deck)].duration.load(std::memory_order_relaxed) : 0.0;
+}
+
+bool AudioEngine::loaded(int deck) const
+{
+    return deck >= 0 && deck < 2 && streams_[static_cast<std::size_t>(deck)].isLoaded.load(std::memory_order_acquire);
+}
+
+void AudioEngine::setDeckGain(int deck, float gain)
+{
+    if (deck < 0 || deck > 1) return;
+    auto c = AudioMixerCore::DeckControls{};
+    c.gain = gain;
+    // Preserve the other EQ/filter values through the dedicated setters' cached state.
+    static std::mutex controlsMutex;
+    static AudioMixerCore::DeckControls controls[2];
+    std::lock_guard<std::mutex> lock(controlsMutex);
+    controls[deck].gain = gain;
+    mixer_.setDeckControls(deck, controls[deck]);
+}
+void AudioEngine::setDeckEq(int deck, float low, float mid, float high)
+{
+    if (deck < 0 || deck > 1) return;
+    static std::mutex controlsMutex;
+    static AudioMixerCore::DeckControls controls[2];
+    std::lock_guard<std::mutex> lock(controlsMutex);
+    controls[deck].lowDb = low; controls[deck].midDb = mid; controls[deck].highDb = high;
+    mixer_.setDeckControls(deck, controls[deck]);
+}
+void AudioEngine::setDeckFilter(int deck, float filter)
+{
+    if (deck < 0 || deck > 1) return;
+    static std::mutex controlsMutex;
+    static AudioMixerCore::DeckControls controls[2];
+    std::lock_guard<std::mutex> lock(controlsMutex);
+    controls[deck].filter = filter;
+    mixer_.setDeckControls(deck, controls[deck]);
+}
+void AudioEngine::setMasterGain(float gain) { mixer_.setMasterGain(gain); }
+void AudioEngine::setCrossfader(float value) { mixer_.setCrossfader(value); }
+
+void AudioEngine::deviceCallback(ma_device* device, void* output, const void*, ma_uint32 frames)
+{
+    auto* self = static_cast<AudioEngine*>(device->pUserData);
+    if (self) self->render(static_cast<float*>(output), frames);
+}
+
+std::size_t AudioEngine::readFrames(Stream& s, float* destination, std::size_t frames) noexcept
+{
+    const auto read = s.readFrame.load(std::memory_order_relaxed);
+    const auto write = s.writeFrame.load(std::memory_order_acquire);
+    const auto available = static_cast<std::size_t>(write - read);
+    const auto count = std::min(frames, available);
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto slot = static_cast<std::size_t>((read + i) % RingFrames) * 2;
+        destination[i * 2] = s.ring[slot];
+        destination[i * 2 + 1] = s.ring[slot + 1];
+    }
+    s.readFrame.store(read + count, std::memory_order_release);
+    return count;
+}
+
+void AudioEngine::render(float* output, ma_uint32 frames) noexcept
+{
+    if (!output) return;
+    constexpr std::size_t chunkFrames = 1024;
+    std::array<float, chunkFrames * 2> a{};
+    std::array<float, chunkFrames * 2> b{};
+    std::array<float, chunkFrames * 2> mixed{};
+    std::size_t done = 0;
+    while (done < frames) {
+        const auto count = std::min<std::size_t>(chunkFrames, frames - done);
+        const auto gotA = readFrames(streams_[0], a.data(), count);
+        const auto gotB = readFrames(streams_[1], b.data(), count);
+        if (gotA < count) std::fill(a.begin() + static_cast<std::ptrdiff_t>(gotA * 2), a.begin() + static_cast<std::ptrdiff_t>(count * 2), 0.0f);
+        if (gotB < count) std::fill(b.begin() + static_cast<std::ptrdiff_t>(gotB * 2), b.begin() + static_cast<std::ptrdiff_t>(count * 2), 0.0f);
+        mixer_.process(a.data(), b.data(), mixed.data(), count);
+        std::copy_n(mixed.data(), count * 2, output + done * 2);
+        done += count;
+    }
+}
+
+void AudioEngine::closeDecoder(Stream& s) noexcept
+{
+    if (s.decoderReady) {
+        ma_decoder_uninit(&s.decoder);
+        s.decoderReady = false;
+    }
+}
+
+void AudioEngine::workerLoop(int index)
+{
+    auto& s = streams_[static_cast<std::size_t>(index)];
+    std::array<float, 1024 * 2> decoded{};
+    while (!shuttingDown_.load(std::memory_order_acquire)) {
+        std::string path;
+        bool doLoad = false, doSeek = false;
+        double seekMs = 0.0;
+        {
+            std::lock_guard<std::mutex> lock(s.commandMutex);
+            if (s.loadRequested) {
+                path = s.requestedPath;
+                s.loadRequested = false;
+                doLoad = true;
+            }
+            if (s.seekRequested) {
+                seekMs = s.requestedSeekMs;
+                s.seekRequested = false;
+                doSeek = true;
+            }
+        }
+        if (doLoad) {
+            closeDecoder(s);
+            s.readFrame.store(0, std::memory_order_relaxed);
+            s.writeFrame.store(0, std::memory_order_relaxed);
+            ma_decoder_config cfg = ma_decoder_config_init(ma_format_f32, 2, 48000);
+            if (ma_decoder_init_file(path.c_str(), &cfg, &s.decoder) == MA_SUCCESS) {
+                s.decoderReady = true;
+                s.isLoaded.store(true, std::memory_order_release);
+                const double ms = s.decoder.outputSampleRate > 0
+                    ? static_cast<double>(s.decoder.outputLengthInPCMFrames) * 1000.0 / s.decoder.outputSampleRate : 0.0;
+                s.duration.store(ms, std::memory_order_relaxed);
+                s.position.store(0.0, std::memory_order_relaxed);
+            } else {
+                s.isLoaded.store(false, std::memory_order_release);
+                s.duration.store(0.0, std::memory_order_relaxed);
+            }
+        }
+        if (doSeek && s.decoderReady) {
+            const auto frame = static_cast<ma_uint64>(seekMs * s.decoder.outputSampleRate / 1000.0);
+            ma_decoder_seek_to_pcm_frame(&s.decoder, frame);
+            s.readFrame.store(0, std::memory_order_relaxed);
+            s.writeFrame.store(0, std::memory_order_relaxed);
+            s.position.store(seekMs, std::memory_order_relaxed);
+        }
+        if (s.decoderReady && s.playing.load(std::memory_order_acquire)) {
+            const auto read = s.readFrame.load(std::memory_order_acquire);
+            const auto write = s.writeFrame.load(std::memory_order_relaxed);
+            const auto used = static_cast<std::size_t>(write - read);
+            const auto freeFrames = RingFrames - std::min(used, RingFrames);
+            if (freeFrames > 1024) {
+                ma_uint64 got = 0;
+                const auto result = ma_decoder_read_pcm_frames(&s.decoder, decoded.data(), 1024, &got);
+                if (result == MA_SUCCESS && got > 0) {
+                    for (ma_uint64 i = 0; i < got; ++i) {
+                        const auto slot = static_cast<std::size_t>((write + i) % RingFrames) * 2;
+                        s.ring[slot] = decoded[static_cast<std::size_t>(i) * 2];
+                        s.ring[slot + 1] = decoded[static_cast<std::size_t>(i) * 2 + 1];
+                    }
+                    s.writeFrame.store(write + got, std::memory_order_release);
+                    s.position.store(static_cast<double>(s.decoder.cursorInPCMFrames) * 1000.0 / s.decoder.outputSampleRate, std::memory_order_relaxed);
+                } else if (got == 0) {
+                    s.playing.store(false, std::memory_order_release);
+                }
+            } else {
+                std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            }
+        } else {
+            std::unique_lock<std::mutex> lock(s.commandMutex);
+            s.wake.wait_for(lock, std::chrono::milliseconds(10), [&] {
+                return shuttingDown_.load(std::memory_order_acquire) || s.loadRequested || s.seekRequested ||
+                       s.playing.load(std::memory_order_acquire);
+            });
+        }
+    }
+    closeDecoder(s);
+}
