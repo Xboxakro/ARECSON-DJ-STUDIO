@@ -162,6 +162,14 @@ static QString timeText(qint64 ms)
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine, 0), rightDeck(&engine, 1)
 {
     setWindowTitle("ARECSON DJ STUDIO");
+    auto *programMenu = menuBar()->addMenu("PROGRAMA");
+    auto *settingsAction = programMenu->addAction("Ajustes…");
+    settingsAction->setShortcut(QKeySequence("Ctrl+,"));
+    programMenu->addSeparator();
+    auto *exitAction = programMenu->addAction("Salir");
+    exitAction->setShortcut(QKeySequence("Alt+F4"));
+    connect(exitAction, &QAction::triggered, this, &QWidget::close);
+
     auto *songsMenu = menuBar()->addMenu("CANCIONES");
     auto *openDeckA = songsMenu->addAction("Abrir canción en DECK A…");
     openDeckA->setShortcut(QKeySequence("Ctrl+1"));
@@ -494,7 +502,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *midiPageLayout = new QVBoxLayout(midiPage);
     midiPageLayout->addWidget(midiBox);
     midiPageLayout->addStretch(1);
-    workspace->addTab(midiPage, "  CONFIGURACIÓN MIDI  ");
+    workspace->addTab(midiPage, "  AJUSTES MIDI Y AUDIO  ");
+    connect(settingsAction, &QAction::triggered, this, [workspace] {
+        workspace->setCurrentIndex(1);
+    });
     layout->addWidget(workspace, 1);
 
     setCentralWidget(root);
