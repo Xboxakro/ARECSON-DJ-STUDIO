@@ -23,7 +23,7 @@ public:
     void setFilter(float amount);
     void setHotCue(int slot);
     void triggerHotCue(int slot);
-    void setJogTouch(bool touched);
+    void setJogTouch(bool touched);\n    void setCueMonitor(bool enabled);
     qint64 position() const;
     qint64 duration() const;
     bool isLoaded() const;
