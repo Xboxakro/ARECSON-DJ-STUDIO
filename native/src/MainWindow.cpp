@@ -69,7 +69,7 @@ class JogPlatterWidget final : public QWidget
 public:
     explicit JogPlatterWidget(QWidget *parent = nullptr) : QWidget(parent)
     {
-        setFixedSize(184, 184);
+        setFixedSize(224, 224);
         setCursor(Qt::OpenHandCursor);
         setToolTip("Arrastra el plato para hacer scratch; suelta para volver a la reproducción.");
         motionStopTimer_ = new QTimer(this);
@@ -339,9 +339,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         QGroupBox::title { subcontrol-origin:margin; left:14px; padding:0 7px; color:#a99bff; }
         QGroupBox#deckA, QGroupBox#deckB { background:#151a27; border:2px solid #414a64; }
         QGroupBox#deckA::title, QGroupBox#deckB::title { color:#c3b9ff; }
-        QPushButton { background:#242a3d; border:1px solid #414968; border-radius:8px; padding:10px 16px; font-weight:600; }
-        QPushButton:hover { background:#343b56; }
-        QPushButton#play { background:#d65b36; border-color:#ff946e; }
+        QPushButton { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #343d54,stop:0.48 #252d41,stop:1 #1a2030); border:1px solid #596681; border-top-color:#74819e; border-radius:7px; padding:8px 12px; color:#f1f3fb; font-weight:700; }
+        QPushButton:hover { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #46516d,stop:1 #29334b); border-color:#9c8ce4; }
+        QPushButton:pressed, QPushButton:checked { background:#171d2a; border-color:#a99bff; padding-top:9px; padding-bottom:7px; }
+        QPushButton#play { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #f07b52,stop:1 #a83e29); border-color:#ffad8e; color:#fff; }
         QPushButton#load { background:#303b58; }
         QLabel#track { background:#0b0e16; border:1px solid #343b52; border-radius:6px; padding:12px; color:#a99bff; }
         QLabel#activity { background:#0b0e16; border:1px solid #343b52; border-radius:6px; padding:8px; color:#a99bff; }
@@ -350,7 +351,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         QSlider::groove:vertical { width:6px; background:#343b52; border-radius:3px; }
         QSlider::handle:vertical { background:#a99bff; height:15px; margin:0 -5px; border-radius:7px; }
         QComboBox { background:#242a3d; border:1px solid #414968; padding:8px; border-radius:6px; }
-        QDial { background:#171c29; }
+        QDial { background:qradialgradient(cx:0.35,cy:0.28,radius:0.85,fx:0.35,fy:0.28,stop:0 #59647e,stop:0.42 #30394f,stop:0.78 #171d2b,stop:1 #090d15); border:2px solid #65718d; border-radius:27px; }
+        QComboBox:hover { border-color:#a99bff; }
+        QSlider::handle:horizontal:hover, QSlider::handle:vertical:hover { background:#d0c7ff; border:1px solid #fff; }
         QTabWidget::pane { border:1px solid #343d55; border-radius:10px; top:-1px; background:#10131b; }
         QTabBar::tab { background:#1b2130; color:#8992aa; border:1px solid #343d55; padding:10px 22px; margin-right:5px; border-top-left-radius:7px; border-top-right-radius:7px; font-weight:800; }
         QTabBar::tab:selected { background:#30304a; color:#e7e2ff; border-bottom:2px solid #a99bff; }
@@ -363,9 +366,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     layout->setContentsMargins(18, 14, 18, 14);
     layout->setSpacing(12);
     auto *header = new QHBoxLayout;
-    auto *brand = new QLabel("ARECSON  /  DJ STUDIO");
-    brand->setStyleSheet("font-size:27px;font-weight:900;color:#c3b9ff;letter-spacing:3px;padding:8px 0");
+    auto *brand = new QLabel("ARECSON");
+    brand->setStyleSheet("font-size:15px;font-weight:900;color:#d7d0ff;letter-spacing:2px;padding:3px 0;border-right:2px solid #62558f;padding-right:12px");
     header->addWidget(brand);
+    auto *productName = new QLabel("DJ STUDIO");
+    productName->setStyleSheet("font-size:12px;font-weight:800;color:#8992aa;letter-spacing:1px;padding-left:8px");
+    header->addWidget(productName);
     header->addStretch();
     auto *hardware = new QLabel("DOBLE DECK  /  MEZCLADOR CENTRAL  /  ESTADO MIDI");
     hardware->setStyleSheet("color:#8992aa;font-size:12px;font-weight:700;letter-spacing:1px");
@@ -575,12 +581,16 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *libraryLayout = new QVBoxLayout(libraryPanel);
     libraryLayout->setContentsMargins(8, 6, 8, 8);
     auto *libraryToolbar = new QHBoxLayout;
-    auto *addTracks = new QPushButton("+ AÑADIR CANCIONES");
-    auto *removeTracks = new QPushButton("QUITAR SELECCIÓN");
-    auto *clearTracks = new QPushButton("VACIAR LISTA");
+    auto *addTracks = new QPushButton("AÑADIR CANCIONES");
+    addTracks->setIcon(style()->standardIcon(QStyle::SP_FileDialogNewFolder));
+    auto *removeTracks = new QPushButton("QUITAR");
+    removeTracks->setIcon(style()->standardIcon(QStyle::SP_TrashIcon));
+    auto *clearTracks = new QPushButton("VACIAR");
+    clearTracks->setIcon(style()->standardIcon(QStyle::SP_DialogResetButton));
     auto *targetDeck = new QComboBox;
     targetDeck->addItems({"DECK A", "DECK B"});
     auto *loadSelected = new QPushButton("CARGAR SELECCIÓN");
+    loadSelected->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
     libraryToolbar->addWidget(addTracks);
     libraryToolbar->addWidget(removeTracks);
     libraryToolbar->addWidget(clearTracks);
@@ -773,7 +783,9 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     deckIdentity->setStyleSheet("font-size:13px;font-weight:900;color:#c3b9ff;letter-spacing:2px");
     auto *bpmDisplay = new QLabel("JOG  •  CUE  •  HOT CUE");
     bpmDisplay->setStyleSheet("font-size:11px;font-weight:800;color:#ffb18f;background:#0b0e16;border:1px solid #343b52;border-radius:5px;padding:7px");
-    auto *quickLoad = new QPushButton("＋  ABRIR");
+    auto *quickLoad = new QPushButton("ABRIR");
+    quickLoad->setIcon(style()->standardIcon(QStyle::SP_DialogOpenButton));
+    quickLoad->setIconSize(QSize(17,17));
     quickLoad->setObjectName("load");
     quickLoad->setToolTip("Abrir un archivo de música en este deck");
     deckTopBar->addWidget(deckIdentity);
@@ -824,10 +836,10 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     connect(quickLoad, &QPushButton::clicked, this, [this,deck,waveform]() { loadTrackIntoDeck(deck, waveform); });
     connect(deck, &Deck::trackLoaded, *trackLabel, &QLabel::setText);
     auto *controls = new QHBoxLayout;
-    auto *play = new QPushButton("▶  PLAY"); play->setObjectName("play"); play->setMinimumHeight(54); play->setCheckable(true);
-    auto *pause = new QPushButton("Ⅱ  PAUSA");
-    auto *cue = new QPushButton("CUE");
-    auto *stop = new QPushButton("DETENER");
+    auto *play = new QPushButton("PLAY"); play->setObjectName("play"); play->setMinimumHeight(48); play->setCheckable(true); play->setIcon(style()->standardIcon(QStyle::SP_MediaPlay)); play->setIconSize(QSize(20,20));
+    auto *pause = new QPushButton("PAUSA"); pause->setIcon(style()->standardIcon(QStyle::SP_MediaPause)); pause->setIconSize(QSize(18,18));
+    auto *cue = new QPushButton("CUE"); cue->setIcon(style()->standardIcon(QStyle::SP_MediaSeekBackward)); cue->setIconSize(QSize(18,18));
+    auto *stop = new QPushButton("DETENER"); stop->setIcon(style()->standardIcon(QStyle::SP_MediaStop)); stop->setIconSize(QSize(18,18));
     controls->addWidget(play); controls->addWidget(pause); controls->addWidget(cue); controls->addWidget(stop);
     v->addLayout(controls);
     connect(play,&QPushButton::clicked,deck,&Deck::play);
@@ -840,7 +852,9 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         play->setChecked(playing);
         play->setText(playing ? "▶  REPRODUCIENDO" : "▶  PLAY");
     });
-    auto *cueSet = new QPushButton("FIJAR CUE AQUÍ");
+    auto *cueSet = new QPushButton("FIJAR CUE");
+    cueSet->setIcon(style()->standardIcon(QStyle::SP_DialogSaveButton));
+    cueSet->setIconSize(QSize(16,16));
     v->addWidget(cueSet);
     connect(cueSet,&QPushButton::clicked,deck,&Deck::setCue);
 
