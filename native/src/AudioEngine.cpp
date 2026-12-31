@@ -61,6 +61,7 @@ bool AudioEngine::startRecording(const std::string& path)
         recordingDroppedFrames_.store(0, std::memory_order_relaxed);
         recordingStopRequested_.store(false, std::memory_order_release);
         recordingAccepting_.store(false, std::memory_order_release);
+        recordingFailed_.store(false, std::memory_order_release);
         recordingRequested_.store(true, std::memory_order_release);
     }
     recordingWake_.notify_one();
@@ -80,6 +81,11 @@ void AudioEngine::stopRecording() noexcept
 bool AudioEngine::isRecording() const noexcept
 {
     return recordingActive_.load(std::memory_order_acquire);
+}
+
+bool AudioEngine::recordingFailed() const noexcept
+{
+    return recordingFailed_.load(std::memory_order_acquire);
 }
 
 static void writeLe16(std::ofstream& f, std::uint16_t v)
@@ -118,13 +124,24 @@ void AudioEngine::recordingLoop()
                 std::lock_guard<std::mutex> lock(recordingMutex_);
                 activePath = recordingPath_;
             }
+            if (file.is_open()) file.close();
+            file.clear();
             file.open(activePath, std::ios::binary | std::ios::out | std::ios::trunc);
             dataBytes = 0;
             if (file) {
                 writeRecordingHeader(file, 0);
                 fileOpen = static_cast<bool>(file);
-                recordingActive_.store(fileOpen, std::memory_order_release);
-                recordingAccepting_.store(fileOpen && !recordingStopRequested_.load(std::memory_order_acquire), std::memory_order_release);
+            } else {
+                fileOpen = false;
+            }
+            recordingActive_.store(fileOpen, std::memory_order_release);
+            recordingAccepting_.store(fileOpen && !recordingStopRequested_.load(std::memory_order_acquire), std::memory_order_release);
+            if (!fileOpen) {
+                recordingFailed_.store(true, std::memory_order_release);
+                recordingStopRequested_.store(false, std::memory_order_release);
+                activePath.clear();
+                file.close();
+                file.clear();
             }
         }
 
@@ -142,6 +159,11 @@ void AudioEngine::recordingLoop()
             }
             dataBytes += static_cast<std::uint32_t>(count * 4);
             recordingRead_.store(read + count, std::memory_order_release);
+            if (!file) {
+                recordingFailed_.store(true, std::memory_order_release);
+                recordingAccepting_.store(false, std::memory_order_release);
+                recordingStopRequested_.store(true, std::memory_order_release);
+            }
             continue;
         }
 
@@ -154,6 +176,7 @@ void AudioEngine::recordingLoop()
             if (fileOpen) {
                 writeRecordingHeader(file, dataBytes);
                 file.flush();
+                if (!file) recordingFailed_.store(true, std::memory_order_release);
                 file.close();
                 fileOpen = false;
             }
