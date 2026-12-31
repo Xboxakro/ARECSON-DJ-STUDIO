@@ -1,6 +1,8 @@
 #include "WaveformWidget.h"
 #include <QPainter>
 #include <QPaintEvent>
+#include <QMetaObject>
+#include <array>
 #include <algorithm>
 #include <cmath>
 #include <miniaudio.h>
