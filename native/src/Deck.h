@@ -25,6 +25,9 @@ public:
     void triggerHotCue(int slot);
     void setJogTouch(bool touched);
     void setCueMonitor(bool enabled);
+    void toggleBeatLoop(double beats);
+    void updateLoop();
+    bool loopActive() const noexcept;
     qint64 position() const;
     qint64 duration() const;
     bool isLoaded() const;
@@ -46,4 +49,7 @@ private:
     bool jogWasPlaying_ = false;
     bool jogTouched_ = false;
     bool playing_ = false;
+    bool loopActive_ = false;
+    qint64 loopStartMs_ = 0;
+    qint64 loopEndMs_ = 0;
 };
