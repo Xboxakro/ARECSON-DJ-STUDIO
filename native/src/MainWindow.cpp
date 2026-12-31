@@ -1081,8 +1081,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         ? "Listo — salida de 4 canales detectada. Selecciona la Numark como salida de audio del sistema para la preescucha."
         : "Listo — solo salida estéreo. La preescucha necesita un dispositivo USB de 4 canales; selecciona la Numark como salida del sistema.");
 
-    // Branded PRO welcome shown once the main window has entered the event loop.
-    QTimer::singleShot(0, this, [this] {
+    // Keep the full controller visible on startup. The branded welcome remains
+    // available on demand from the top menu instead of covering the decks.
+    auto *welcomeAction = menuBar()->addAction("BIENVENIDA");
+    connect(welcomeAction, &QAction::triggered, this, [this] {
         QDialog welcome(this);
         welcome.setWindowTitle("Bienvenido a ARECSON DJ STUDIO PRO");
         welcome.setModal(true);
