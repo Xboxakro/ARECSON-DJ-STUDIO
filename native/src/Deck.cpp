@@ -187,6 +187,10 @@ void Deck::setJogRate(float rate)
     if (engine_ && jogTouched_)
         engine_->setJogRate(index_, std::clamp(rate, -8.0f, 8.0f));
 }
+void Deck::jogStep(int encoderDelta)
+{
+    if (engine_ && jogTouched_) engine_->jogStep(index_, encoderDelta);
+}
 qint64 Deck::position() const
 {
     return engine_ ? static_cast<qint64>(engine_->positionMs(index_)) : 0;
