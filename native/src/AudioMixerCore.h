@@ -22,6 +22,8 @@ public:
     void setDeckControls(int deck, const DeckControls &controls);
     void setMasterGain(float gain);
     void setCrossfader(float position); // 0 = A, 0.5 = centre, 1 = B
+    void setCueMix(float position);
+    void setCueGain(float gain);
 
     // Audio-thread entry point. Buffers are interleaved stereo float PCM.
     // The function performs no allocation, logging, file I/O, or locking.
@@ -71,5 +73,7 @@ private:
     AtomicControls controls_[2];
     std::atomic<float> masterGain_{0.85f};
     std::atomic<float> crossfader_{0.5f};
+    std::atomic<float> cueMix_{0.0f};
+    std::atomic<float> cueGain_{0.85f};
     DeckDsp dsp_[2];
 };
