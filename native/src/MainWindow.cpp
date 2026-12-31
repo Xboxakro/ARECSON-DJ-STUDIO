@@ -970,6 +970,18 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         const qint64 rightPosition = rightDeck.position();
         refreshDeck(&leftDeck, leftSeek, leftTime, leftPosition);
         refreshDeck(&rightDeck, rightSeek, rightTime, rightPosition);
+        multiTrackA->setText(leftDeck.isLoaded() ? leftTrack->text() : "SIN CANCIÓN CARGADA");
+        multiTrackB->setText(rightDeck.isLoaded() ? rightTrack->text() : "SIN CANCIÓN CARGADA");
+        const auto formatMultiTime = [](Deck *deck) {
+            const auto fmt = [](qint64 ms) {
+                const qint64 sec = qMax<qint64>(0, ms / 1000);
+                return QString("%1:%2").arg(sec / 60, 2, 10, QLatin1Char('0')).arg(sec % 60, 2, 10, QLatin1Char('0'));
+            };
+            return QString("%1 / %2").arg(fmt(deck->position()), fmt(deck->duration()));
+        };
+        multiTimeA->setText(formatMultiTime(&leftDeck) + (leftDeck.loopActive() ? "  ·  BUCLE ACTIVO" : "  ·  SIN BUCLE"));
+        multiTimeB->setText(formatMultiTime(&rightDeck) + (rightDeck.loopActive() ? "  ·  BUCLE ACTIVO" : "  ·  SIN BUCLE"));
+        loopStatus->setText(QString("DECK A: %1  ·  DECK B: %2").arg(leftDeck.loopActive() ? "BUCLE ACTIVO" : "SIN BUCLE", rightDeck.loopActive() ? "BUCLE ACTIVO" : "SIN BUCLE"));
         if (leftWaveform) leftWaveform->setPosition(leftPosition, leftDeck.duration());
         if (rightWaveform) rightWaveform->setPosition(rightPosition, rightDeck.duration());
         // Fast attack and smooth release keep the real signal readable without flicker.
