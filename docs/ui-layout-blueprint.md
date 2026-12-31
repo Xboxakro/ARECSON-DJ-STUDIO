@@ -80,3 +80,19 @@ La zona física que ocupa los altavoces en la Party Mix Live se reutiliza en la 
 
 ### Principio de fidelidad
 La silueta y la posición relativa de jogs, pads 2×2, transporte, pitch y mixer deben corresponder a la Party Mix Live. La zona de altavoces se transforma en pantalla, no en una reinterpretación de los controles físicos. El diseño debe mantener esta lógica a 1920×1080, 1600×900 y 1366×768.
+
+## Fidelidad física estricta: desde la pantalla superior hasta la base
+
+La pantalla superior ocupa únicamente la franja equivalente a la zona de altavoces/rejilla trasera de la Party Mix Live. Desde el borde inferior de esa franja hasta la base, la interfaz debe seguir el panel físico real, no una disposición DJ genérica.
+
+Referencia obligatoria: diagrama Top Panel del manual oficial Numark Party Mix Live y guía rápida oficial de Serato. La geometría se reproduce de forma proporcional y simétrica:
+- Zona superior central de mezcla: browse encoder y botones LOAD 1 / LOAD 2; main/master y headphone/cue gain en sus posiciones correspondientes.
+- Centro: dos tiras de canal simétricas, con LEVEL/GAIN, HIGH EQ, LOW EQ y FILTER; no representar un MID físico porque la Party Mix Live tiene EQ de dos bandas.
+- Canales: channel faders verticales en sus ubicaciones físicas; PFL/channel cue y crossfader en la zona inferior central conforme al panel superior oficial.
+- Deck izquierdo y derecho: jogs grandes en sus centros físicos, con aro exterior de pitch bend/nudge y superficie capacitiva de scratch.
+- En cada deck: pitch/tempo slider vertical, botones SYNC, CUE y PLAY/PAUSE, cuatro performance pads en cuadrícula 2×2, botón PAD MODE y controles auxiliares, todos en el mismo orden y lado que aparecen en el diagrama oficial.
+- Mantener la simetría izquierda/derecha y las distancias relativas entre jog, pitch, pads y transporte. No desplazar los controles para acomodar la biblioteca o menús.
+- No añadir botones virtuales dentro del área del plato ni superponer etiquetas en los jogs.
+- Los controles extra de software (por ejemplo, MID si se conserva como función adicional) deben quedar fuera de la réplica física y claramente identificados como función de pantalla, no como mando de la Numark.
+
+La referencia de aceptación es la imagen superior del manual oficial, no el wireframe anterior si ambos discrepan. El SVG maestro debe actualizarse para corregir cualquier diferencia y mostrar fielmente el panel inferior.
