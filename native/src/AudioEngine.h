@@ -119,6 +119,8 @@ private:
     std::atomic<bool> recordingStopRequested_{false};
     std::atomic<std::uint64_t> recordingDroppedFrames_{0};
     std::atomic<bool> recordingLimitReached_{false};
+    // Prevent WAV finalization while the real-time callback is publishing its last block.
+    std::atomic<std::uint32_t> recordingCallbacksInFlight_{0};
     std::mutex recordingMutex_;
     std::condition_variable recordingWake_;
     std::string recordingPath_;
