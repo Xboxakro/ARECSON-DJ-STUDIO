@@ -157,18 +157,46 @@ protected:
         p.setBrush(QColor("#090c10"));
         p.drawEllipse(c, r*0.205, r*0.205);
 
-        // Neutral centre medallion; the supplied controller photo remains
-        // the authority for the exact Numark emblem artwork.
+        // Numark-style centre medallion, traced from the supplied Party Mix
+        // Live photo: silver ring, three curved blades and the fixed radial
+        // stripe that runs from the badge toward the top of the platter.
         p.setPen(QPen(QColor("#cfd4d8"), 1.5));
         p.setBrush(QColor("#252c33"));
         p.drawEllipse(c, r*0.155, r*0.155);
         p.setPen(QPen(QColor("#edf0f2"), 1.0));
         p.setBrush(Qt::NoBrush);
         p.drawEllipse(c, r*0.125, r*0.125);
-        // Keep the centre medallion clean until the exact three-blade
-        // Numark artwork is traced from the controller reference photo.
-        // A small perimeter index replaces the oversized radial stripe:
-        // it remains a subtle motion cue without changing the platter face.
+
+        p.save();
+        p.setPen(QPen(QColor("#d9dde0"), 2.7, Qt::SolidLine, Qt::RoundCap));
+        p.drawLine(QPointF(c.x(), c.y()-r*0.155),
+                   QPointF(c.x(), c.y()-r*0.715));
+        p.setPen(QPen(QColor("#5b646d"), 0.9, Qt::SolidLine, Qt::RoundCap));
+        p.drawLine(QPointF(c.x()+1.8, c.y()-r*0.155),
+                   QPointF(c.x()+1.8, c.y()-r*0.715));
+
+        const qreal emblemScale = r*0.115;
+        QPainterPath blade;
+        blade.moveTo(0.02, -0.10);
+        blade.cubicTo(-0.18, -0.25, -0.76, -0.62, -0.88, -0.29);
+        blade.cubicTo(-0.99,  0.02, -0.55,  0.18, -0.25,  0.13);
+        blade.cubicTo(-0.08,  0.10, -0.03, -0.01, 0.02, -0.10);
+        blade.closeSubpath();
+        p.translate(c);
+        p.scale(emblemScale, emblemScale);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor("#e2e5e7"));
+        for (int i=0; i<3; ++i) {
+            p.save();
+            p.rotate(i*120.0);
+            p.drawPath(blade);
+            p.restore();
+        }
+        p.setBrush(QColor("#252c33"));
+        p.drawEllipse(QPointF(0,0), 0.105, 0.105);
+        p.restore();
+        // A small moving perimeter index remains separate from the fixed
+        // Numark platter artwork.
         const qreal a = markerAngle_ * 3.14159265359 / 180.0;
         const QPointF indexPoint(c.x()+std::cos(a)*r*0.91,
                                  c.y()+std::sin(a)*r*0.91);
