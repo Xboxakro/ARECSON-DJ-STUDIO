@@ -356,15 +356,20 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     jogRow->addStretch(1);
     v->addLayout(jogRow);
     auto *lastJogValue = new int(0);
+    connect(jog, &QAbstractSlider::sliderPressed, this, [deck] {
+        deck->setJogTouch(true);
+    });
+    connect(jog, &QAbstractSlider::sliderReleased, this, [deck] {
+        deck->setJogRate(0.0f);
+        deck->setJogTouch(false);
+    });
     connect(jog, &QDial::valueChanged, this, [deck,lastJogValue](int value) {
         int delta = value - *lastJogValue;
         if (delta > 63) delta -= 128;
         if (delta < -63) delta += 128;
         *lastJogValue = value;
-        if (delta != 0 && deck->duration() > 0) {
-            const qint64 next = qBound<qint64>(0, deck->position() + qint64(delta) * 28, deck->duration());
-            deck->seek(next);
-        }
+        if (delta != 0)
+            deck->setJogRate(static_cast<float>(delta) * 0.35f);
     });
 
     connect(load, &QPushButton::clicked, this, [this,deck,waveform]() { loadTrackIntoDeck(deck, waveform); });
@@ -605,14 +610,11 @@ void MainWindow::activateMidiAction(const QString &action, int value)
     else if (action == "JOG_TOUCH_A") leftDeck.setJogTouch(pressed);
     else if (action == "JOG_TOUCH_B") rightDeck.setJogTouch(pressed);
     else if (action == "JOG_A" || action == "JOG_B") {
-        // Relative MIDI jog: values 1..63 move forward, 65..127 move backward.
+        // Relative MIDI jog: positive and negative values control real-time
+        // playback speed while the platter touch sensor is held.
         const int delta = value > 64 ? value - 128 : value;
-        if (delta != 0) {
-            Deck *target = action == "JOG_A" ? &leftDeck : &rightDeck;
-            const qint64 next = qBound<qint64>(0, target->position() + delta * 12,
-                                                target->duration());
-            target->seek(next);
-        }
+        Deck *target = action == "JOG_A" ? &leftDeck : &rightDeck;
+        if (delta != 0) target->setJogRate(static_cast<float>(delta) * 0.35f);
     }
     else if (action.startsWith("HOTCUE_A") && pressed) leftDeck.triggerHotCue(action.right(1).toInt()-1);
     else if (action.startsWith("HOTCUE_B") && pressed) rightDeck.triggerHotCue(action.right(1).toInt()-1);
