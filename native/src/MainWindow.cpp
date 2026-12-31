@@ -588,20 +588,41 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     header->addWidget(recordPanel);
     connect(recordingButton, &QPushButton::clicked, recordAction, &QAction::trigger);
     layout->addLayout(header);
-    // Upper speaker grille: broad rectangular footprint with the large
-    // NUMARK wordmark centered across it, as on the physical Party Mix Live.
+    // Upper speaker deck: reproduce the Party Mix Live's full-width grille,
+    // with one circular speaker at each end and the raised NUMARK wordmark
+    // centered between them. The full rail remains the reserved DIY footprint.
     auto *diyExpansionRail = new QFrame(root);
     diyExpansionRail->setObjectName("diyExpansionRail");
-    diyExpansionRail->setFixedHeight(54);
+    diyExpansionRail->setFixedHeight(104);
     diyExpansionRail->setStyleSheet(
-        "#diyExpansionRail{background:#10141e;border:1px solid #343b52;"
-        "border-radius:5px;}");
+        "#diyExpansionRail{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #202633,stop:0.45 #111722,stop:1 #090d14);"
+        "border:1px solid #3b4352;border-radius:7px;}");
     auto *diyRailLayout = new QHBoxLayout(diyExpansionRail);
-    diyRailLayout->setContentsMargins(12, 2, 12, 2);
+    diyRailLayout->setContentsMargins(34, 8, 34, 8);
+    diyRailLayout->setSpacing(24);
+    auto makeSpeakerGrille = [diyExpansionRail](const QString &name) {
+        auto *speaker = new QFrame(diyExpansionRail);
+        speaker->setObjectName(name);
+        speaker->setFixedSize(82, 82);
+        speaker->setStyleSheet(
+            "QFrame#" + name + "{border:2px solid #30394a;border-radius:41px;"
+            "background:qradialgradient(cx:0.5,cy:0.5,radius:0.52,fx:0.42,fy:0.38,stop:0 #080b11,stop:0.62 #121925,stop:0.88 #080b10,stop:1 #252d3b);}");
+        return speaker;
+    };
+    auto *leftSpeaker = makeSpeakerGrille("leftSpeakerGrille");
+    auto *rightSpeaker = makeSpeakerGrille("rightSpeakerGrille");
     auto *diyRailLabel = new QLabel("NUMARK");
     diyRailLabel->setAlignment(Qt::AlignCenter);
-    diyRailLabel->setStyleSheet("color:#d5d9e3;font-size:25px;font-weight:1000;letter-spacing:5px;background:transparent;border:0;");
-    diyRailLayout->addWidget(diyRailLabel);
+    diyRailLabel->setMinimumWidth(280);
+    diyRailLabel->setStyleSheet(
+        "color:#aeb6c5;font-size:31px;font-weight:1000;letter-spacing:8px;"
+        "background:transparent;border:0;padding:4px;"
+        "qproperty-alignment: AlignCenter;");
+    diyRailLayout->addWidget(leftSpeaker, 0, Qt::AlignVCenter);
+    diyRailLayout->addStretch(1);
+    diyRailLayout->addWidget(diyRailLabel, 0, Qt::AlignCenter);
+    diyRailLayout->addStretch(1);
+    diyRailLayout->addWidget(rightSpeaker, 0, Qt::AlignVCenter);
     layout->addWidget(diyExpansionRail);
 
 
