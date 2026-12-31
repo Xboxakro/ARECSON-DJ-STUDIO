@@ -1008,7 +1008,7 @@ void MainWindow::activateMidiAction(const QString &action, int value)
             // capacitive-touch hold if the controller also sends JOG_TOUCH.
             const bool alreadyTouched = deckA ? midiJogTouchA : midiJogTouchB;
             if (!alreadyTouched) target->setJogTouch(true);
-            target->setJogRate(static_cast<float>(delta) * 0.35f);
+            target->jogStep(delta);
             const quint64 thisImpulse = ++sequence;
             quint64 *sequencePtr = &sequence;
             QTimer::singleShot(45, this, [this, target, deckA, sequencePtr, thisImpulse] {
