@@ -298,7 +298,6 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
 
     connect(load, &QPushButton::clicked, this, [this,deck,waveform]() { loadTrackIntoDeck(deck, waveform); });
     connect(quickLoad, &QPushButton::clicked, this, [this,deck,waveform]() { loadTrackIntoDeck(deck, waveform); });
-    box->setAcceptDrops(true);
     connect(deck, &Deck::trackLoaded, *trackLabel, &QLabel::setText);
     auto *controls = new QHBoxLayout;
     auto *play = new QPushButton("▶  PLAY"); play->setObjectName("play"); play->setMinimumHeight(54);
