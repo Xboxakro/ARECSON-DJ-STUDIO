@@ -137,7 +137,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         {"LOW_A", "Learn A LOW EQ"}, {"MID_A", "Learn A MID EQ"},
         {"HIGH_A", "Learn A HIGH EQ"}, {"FILTER_A", "Learn A FILTER"},
         {"LOW_B", "Learn B LOW EQ"}, {"MID_B", "Learn B MID EQ"},
-        {"HIGH_B", "Learn B HIGH EQ"}, {"FILTER_B", "Learn B FILTER"}
+        {"HIGH_B", "Learn B HIGH EQ"}, {"FILTER_B", "Learn B FILTER"},
+        {"MASTER", "Learn MASTER"}
     };
     for (int i = 0; i < learnItems.size(); ++i) {
         const auto item = learnItems.at(i);
@@ -187,7 +188,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     });
     positionTimer->start(40);
     QSettings settings("ARECSON", "DJ STUDIO");
-    const QStringList actionKeys = {"PLAY_A","CUE_A","PLAY_B","CUE_B","CROSSFADER","VOLUME_A","VOLUME_B","PITCH_A","PITCH_B","JOG_A","JOG_B","JOG_TOUCH_A","JOG_TOUCH_B","HOTCUE_A1","HOTCUE_A2","HOTCUE_A3","HOTCUE_A4","HOTCUE_B1","HOTCUE_B2","HOTCUE_B3","HOTCUE_B4","LOW_A","MID_A","HIGH_A","FILTER_A","LOW_B","MID_B","HIGH_B","FILTER_B"};
+    const QStringList actionKeys = {"PLAY_A","CUE_A","PLAY_B","CUE_B","CROSSFADER","VOLUME_A","VOLUME_B","PITCH_A","PITCH_B","JOG_A","JOG_B","JOG_TOUCH_A","JOG_TOUCH_B","HOTCUE_A1","HOTCUE_A2","HOTCUE_A3","HOTCUE_A4","HOTCUE_B1","HOTCUE_B2","HOTCUE_B3","HOTCUE_B4","LOW_A","MID_A","HIGH_A","FILTER_A","LOW_B","MID_B","HIGH_B","FILTER_B","MASTER"};
     for (const QString &key : actionKeys) midiMap.insert(key, settings.value("midi/" + key).toString());
     refreshAudioDevices();
     refreshMidiDevices();
@@ -477,6 +478,7 @@ void MainWindow::activateMidiAction(const QString &action, int value)
     else if (action == "PLAY_B" && pressed) rightDeck.play();
     else if (action == "CUE_B" && pressed) rightDeck.returnToCue();
     else if (action == "CROSSFADER") crossfader->setValue(qBound(0, value * 100 / 127, 100));
+    else if (action == "MASTER") masterVolume->setValue(qBound(0, value * 100 / 127, 100));
     else if (action == "VOLUME_A") leftVolume->setValue(value * 100 / 127);
     else if (action == "VOLUME_B") rightVolume->setValue(value * 100 / 127);
     else if (action == "PITCH_A") leftPitch->setValue(qBound(-8, (value-64)*8/63, 8));
