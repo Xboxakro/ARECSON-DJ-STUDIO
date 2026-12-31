@@ -18,6 +18,7 @@ public:
     AudioEngine& operator=(const AudioEngine&) = delete;
 
     bool start();
+    bool hasIndependentCueOutput() const noexcept;
     void load(int deck, const std::string& path);
     void play(int deck);
     void pause(int deck);
