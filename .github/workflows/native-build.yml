@@ -72,15 +72,21 @@ jobs:
         run: |
           $exe = Join-Path $PWD "build/Release/arecson-dj.exe"
           if (!(Test-Path $exe)) { throw "Application executable not found: $exe" }
-          windeployqt --release --no-translations $exe
+          windeployqt --release --no-translations --platforms windows,offscreen $exe
       - name: Smoke test Windows application startup
         shell: pwsh
         run: |
           $exe = Join-Path $PWD "build/Release/arecson-dj.exe"
-          $process = Start-Process -FilePath $exe -WorkingDirectory (Join-Path $PWD "build/Release") -WindowStyle Hidden -PassThru
+          $stdout = Join-Path $PWD "startup.stdout.log"
+          $stderr = Join-Path $PWD "startup.stderr.log"
+          $process = Start-Process -FilePath $exe -ArgumentList @("-platform", "offscreen") -WorkingDirectory (Join-Path $PWD "build/Release") -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
           Start-Sleep -Seconds 5
           $process.Refresh()
-          if ($process.HasExited) { throw "ARECSON DJ STUDIO exited during startup (code $($process.ExitCode))." }
+          if ($process.HasExited) {
+            $out = if (Test-Path $stdout) { Get-Content $stdout -Raw } else { "" }
+            $err = if (Test-Path $stderr) { Get-Content $stderr -Raw } else { "" }
+            throw "ARECSON DJ STUDIO exited during offscreen startup (code $($process.ExitCode)). STDOUT: $out STDERR: $err"
+          }
           Stop-Process -Id $process.Id -Force
       - name: Package Windows application
         shell: pwsh
