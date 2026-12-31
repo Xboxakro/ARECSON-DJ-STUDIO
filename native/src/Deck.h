@@ -53,6 +53,7 @@ private:
     bool jogTouched_ = false;
     bool playing_ = false;
     bool loopActive_ = false;
+    bool manualLoopInSet_ = false;
     qint64 loopStartMs_ = 0;
     qint64 loopEndMs_ = 0;
 };
