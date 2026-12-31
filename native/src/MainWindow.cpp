@@ -151,38 +151,116 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *deckA = buildDeck("DECK A", &leftDeck, &leftTrack, &leftVolume, &leftSeek, &leftTime);
     auto *deckB = buildDeck("DECK B", &rightDeck, &rightTrack, &rightVolume, &rightSeek, &rightTime);
     console->addWidget(deckA, 10);
-    auto *mixer = new QGroupBox("MIXER");
-    auto *mixLayout = new QHBoxLayout(mixer);
+    auto *mixer = new QGroupBox("CENTRAL MIXER");
+    auto *mixLayout = new QVBoxLayout(mixer);
     mixLayout->setContentsMargins(10, 18, 10, 12);
     mixLayout->setSpacing(8);
-    auto *masterBox = new QVBoxLayout;
-    auto *masterLabel = new QLabel("MASTER");
+
+    auto *channelRow = new QHBoxLayout;
+    auto buildChannelStrip = [this, channelRow](const QString &title, Deck *deck,
+                                                const QString &suffix, QSlider **channelVolume,
+                                                QProgressBar **meterOut) {
+        auto *strip = new QGroupBox(title);
+        auto *stripLayout = new QVBoxLayout(strip);
+        stripLayout->setContentsMargins(5, 8, 5, 6);
+        stripLayout->setSpacing(5);
+
+        auto makeKnob = [strip, stripLayout, this, deck, suffix](const QString &label,
+                                                                 const QString &key,
+                                                                 const std::function<void(int)> &apply) {
+            auto *cell = new QVBoxLayout;
+            auto *caption = new QLabel(label);
+            caption->setAlignment(Qt::AlignHCenter);
+            caption->setStyleSheet("font-size:10px;font-weight:900;color:#c3b9ff");
+            auto *dial = new QDial;
+            dial->setRange(1,10);
+            dial->setValue(5);
+            dial->setNotchesVisible(true);
+            dial->setWrapping(false);
+            dial->setFixedSize(54,54);
+            dial->setToolTip(label);
+            auto *value = new QLabel("5");
+            value->setAlignment(Qt::AlignHCenter);
+            value->setStyleSheet("font-size:10px;color:#edf0fa;font-weight:800");
+            cell->addWidget(caption);
+            cell->addWidget(dial, 0, Qt::AlignHCenter);
+            cell->addWidget(value);
+            stripLayout->addLayout(cell);
+            midiDials.insert(key + suffix, dial);
+            connect(dial, &QDial::valueChanged, value, [value](int v) {
+                value->setText(QString::number(v));
+            });
+            connect(dial, &QDial::valueChanged, this, [apply](int v) { apply(v); });
+            return dial;
+        };
+
+        auto *level = makeKnob("LEVEL", "LEVEL", [deck](int v) {
+            deck->setGain(static_cast<float>(v) / 5.0f);
+        });
+        Q_UNUSED(level);
+        auto *high = makeKnob("HIGH", "HIGH", [deck](int v) {
+            deck->setEq(0, 0, (v - 5) * 3);
+        });
+        auto *low = makeKnob("LOW", "LOW", [deck](int v) {
+            deck->setEq((v - 5) * 3, 0, 0);
+        });
+        auto *filter = makeKnob("FILTER", "FILTER", [deck](int v) {
+            deck->setFilter((v - 5) / 5.0f);
+        });
+        Q_UNUSED(high);
+        Q_UNUSED(low);
+        Q_UNUSED(filter);
+
+        auto *faderLabel = new QLabel("CHANNEL");
+        faderLabel->setAlignment(Qt::AlignHCenter);
+        faderLabel->setStyleSheet("font-size:10px;font-weight:800;color:#ffb18f");
+        stripLayout->addWidget(faderLabel);
+        auto *fader = new QSlider(Qt::Vertical);
+        fader->setRange(0,100);
+        fader->setValue(85);
+        fader->setMinimumHeight(105);
+        stripLayout->addWidget(fader, 1, Qt::AlignHCenter);
+        *channelVolume = fader;
+
+        auto *meter = new QProgressBar;
+        meter->setRange(0,1000);
+        meter->setTextVisible(false);
+        meter->setFixedHeight(10);
+        meter->setStyleSheet("QProgressBar{background:#202638;border:1px solid #414968;border-radius:4px;} QProgressBar::chunk{background:#ff946e;border-radius:3px;}");
+        stripLayout->addWidget(meter);
+        *meterOut = meter;
+        channelRow->addWidget(strip, 1);
+    };
+
+    buildChannelStrip("DECK A", &leftDeck, "_A", &leftVolume, &leftMeter);
+    buildChannelStrip("DECK B", &rightDeck, "_B", &rightVolume, &rightMeter);
+    mixLayout->addLayout(channelRow, 1);
+
+    auto *masterLabel = new QLabel("MASTER OUTPUT");
     masterLabel->setAlignment(Qt::AlignHCenter);
     masterLabel->setStyleSheet("color:#ffb18f;font-weight:900;letter-spacing:1px");
-    masterBox->addWidget(masterLabel);
-    masterVolume = new QSlider(Qt::Vertical);
-    masterVolume->setRange(0,100); masterVolume->setValue(85); masterVolume->setMinimumHeight(130);
-    masterBox->addWidget(masterVolume, 0, Qt::AlignHCenter);
-    masterBox->addWidget(new QLabel("LEVEL"), 0, Qt::AlignHCenter);
-    mixLayout->addLayout(masterBox);
-    auto *crossBox = new QVBoxLayout;
+    mixLayout->addWidget(masterLabel);
+    masterVolume = new QSlider(Qt::Horizontal);
+    masterVolume->setRange(0,100);
+    masterVolume->setValue(85);
+    mixLayout->addWidget(masterVolume);
+
     auto *crossTitle = new QLabel("CROSSFADER");
     crossTitle->setAlignment(Qt::AlignHCenter);
     crossTitle->setStyleSheet("color:#c3b9ff;font-weight:900;letter-spacing:1px");
-    crossBox->addWidget(crossTitle);
+    mixLayout->addWidget(crossTitle);
     crossfader = new QSlider(Qt::Horizontal);
     crossfader->setRange(0,100);
     crossfader->setValue(50);
-    crossfader->setMinimumWidth(150);
-    crossBox->addWidget(crossfader);
-    auto *crossLabels = new QLabel("A  ◀      ▶  B");
+    mixLayout->addWidget(crossfader);
+    auto *crossLabels = new QLabel("DECK A  ◀                 ▶  DECK B");
     crossLabels->setAlignment(Qt::AlignHCenter);
     crossLabels->setStyleSheet("color:#8992aa;font-size:10px;font-weight:800");
-    crossBox->addWidget(crossLabels);
-    mixLayout->addLayout(crossBox, 1);
-    mixer->setMinimumWidth(210);
-    mixer->setMaximumWidth(280);
-    console->addWidget(mixer, 3);
+    mixLayout->addWidget(crossLabels);
+
+    mixer->setMinimumWidth(330);
+    mixer->setMaximumWidth(430);
+    console->addWidget(mixer, 8);
     console->addWidget(deckB, 10);
     layout->addLayout(console, 1);
 
@@ -427,80 +505,6 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     v->addWidget(*timeLabel);
     connect(*seek,&QSlider::sliderMoved,deck,&Deck::seek);
 
-    auto *volRow = new QHBoxLayout;
-    auto *volumeTitle = new QLabel("CHANNEL VOLUME  (0–100%)");
-    volumeTitle->setMinimumWidth(190);
-    volRow->addWidget(volumeTitle);
-    *volume = new QSlider(Qt::Horizontal);
-    (*volume)->setRange(0,100); (*volume)->setValue(85);
-    volRow->addWidget(*volume,1);
-    auto *volumeValue = new QLabel("85%");
-    volumeValue->setMinimumWidth(42);
-    volRow->addWidget(volumeValue);
-    connect(*volume, &QSlider::valueChanged, volumeValue, [volumeValue](int value){ volumeValue->setText(QString::number(value)+"%"); });
-    v->addLayout(volRow);
-    auto *meterRow = new QHBoxLayout;
-    auto *meterTitle = new QLabel("VU METER  /  AUDIO SIGNAL");
-    meterTitle->setMinimumWidth(190);
-    meterRow->addWidget(meterTitle);
-    auto *meter = new QProgressBar;
-    meter->setRange(0,1000); meter->setTextVisible(true); meter->setFormat("VU  %p%"); meter->setMinimumHeight(20);
-    meter->setStyleSheet("QProgressBar{background:#202638;border:1px solid #414968;border-radius:5px;color:#edf0fa;text-align:center;} QProgressBar::chunk{background:#ff946e;border-radius:4px;}");
-    meterRow->addWidget(meter,1);
-    if (deck == &leftDeck) leftMeter = meter; else rightMeter = meter;
-    v->addLayout(meterRow);
-    connect(*volume,&QSlider::valueChanged,this,[this](int){ updateMix(); });
-    auto *eqBox = new QGroupBox("CHANNEL EQ  /  FILTER — ROTARY CONTROLS");
-    auto *eqLayout = new QHBoxLayout(eqBox);
-    eqLayout->setSpacing(12);
-    auto makeEqDial = [eqBox, eqLayout](const QString &name, const QString &description) {
-        auto *column = new QVBoxLayout;
-        auto *label = new QLabel(name);
-        label->setAlignment(Qt::AlignHCenter);
-        label->setStyleSheet("font-size:12px;font-weight:900;color:#c3b9ff;letter-spacing:1px");
-        auto *dial = new QDial;
-        dial->setRange(1,10);
-        dial->setValue(5);
-        dial->setNotchesVisible(true);
-        dial->setWrapping(false);
-        dial->setFixedSize(82,82);
-        dial->setToolTip(description);
-        dial->setStyleSheet("QDial{background:#171c29;color:#c3b9ff;} QDial::groove{background:#343b52;}");
-        auto *scale = new QLabel("1  2  3  4  5  6  7  8  9  10");
-        scale->setAlignment(Qt::AlignHCenter);
-        scale->setStyleSheet("font-size:10px;color:#aeb6ca;font-weight:700");
-        auto *value = new QLabel("5 / 10");
-        value->setAlignment(Qt::AlignHCenter);
-        value->setStyleSheet("color:#f2f3fa;font-weight:800");
-        QObject::connect(dial, &QDial::valueChanged, value, [value](int v){ value->setText(QString::number(v)+" / 10"); });
-        column->addWidget(label);
-        column->addWidget(dial,0,Qt::AlignHCenter);
-        column->addWidget(scale);
-        column->addWidget(value);
-        column->addWidget(new QLabel(description),0,Qt::AlignHCenter);
-        eqLayout->addLayout(column,1);
-        return dial;
-    };
-    auto *low = makeEqDial("LOW", "Bass frequencies");
-    auto *mid = makeEqDial("MID", "Middle frequencies");
-    auto *high = makeEqDial("HIGH", "Treble frequencies");
-    auto *filter = makeEqDial("FILTER", "Low-pass / high-pass filter");
-    const QString deckSuffix = deck == &leftDeck ? "_A" : "_B";
-    midiDials.insert("LOW" + deckSuffix, low);
-    midiDials.insert("MID" + deckSuffix, mid);
-    midiDials.insert("HIGH" + deckSuffix, high);
-    midiDials.insert("FILTER" + deckSuffix, filter);
-    auto applyEq = [deck, low, mid, high] {
-        const auto gain = [](int v) { return v <= 5 ? (v - 5) * 6 : int((v - 5) * 2.4f); };
-        deck->setEq(gain(low->value()), gain(mid->value()), gain(high->value()));
-    };
-    connect(low, &QDial::valueChanged, this, [applyEq](int){ applyEq(); });
-    connect(mid, &QDial::valueChanged, this, [applyEq](int){ applyEq(); });
-    connect(high, &QDial::valueChanged, this, [applyEq](int){ applyEq(); });
-    connect(filter, &QDial::valueChanged, this, [deck](int value) {
-        deck->setFilter((value - 5) / 5.0f);
-    });
-    v->addWidget(eqBox);
     auto *pitchRow = new QHBoxLayout;
     pitchRow->addWidget(new QLabel("PITCH ±8%"));
     QSlider *pitch = new QSlider(Qt::Horizontal);
