@@ -124,6 +124,12 @@ void AudioEngine::setDeckFilter(int deck, float filter)
     deckControls_[deck].filter = filter;
     mixer_.setDeckControls(deck, deckControls_[deck]);
 }
+void AudioEngine::setDeckPitch(int deck, float percent)
+{
+    if (deck < 0 || deck > 1) return;
+    const float bounded = std::clamp(percent, -8.0f, 8.0f);
+    streams_[static_cast<std::size_t>(deck)].pitchRatio.store(1.0f + bounded / 100.0f, std::memory_order_relaxed);
+}
 void AudioEngine::setMasterGain(float gain) { mixer_.setMasterGain(gain); }
 void AudioEngine::setCrossfader(float value) { mixer_.setCrossfader(value); }
 
@@ -135,17 +141,27 @@ void AudioEngine::deviceCallback(ma_device* device, void* output, const void*, m
 
 std::size_t AudioEngine::readFrames(Stream& s, float* destination, std::size_t frames) noexcept
 {
-    const auto read = s.readFrame.load(std::memory_order_relaxed);
+    auto read = s.readFrame.load(std::memory_order_relaxed);
     const auto write = s.writeFrame.load(std::memory_order_acquire);
     const auto available = static_cast<std::size_t>(write - read);
-    const auto count = std::min(frames, available);
-    for (std::size_t i = 0; i < count; ++i) {
-        const auto slot = static_cast<std::size_t>((read + i) % RingFrames) * 2;
-        destination[i * 2] = s.ring[slot];
-        destination[i * 2 + 1] = s.ring[slot + 1];
+    const double ratio = static_cast<double>(s.pitchRatio.load(std::memory_order_relaxed));
+    std::size_t produced = 0;
+    double phase = s.readPhase;
+    while (produced < frames) {
+        const auto index = static_cast<std::size_t>(phase);
+        if (index + 1 >= available) break;
+        const float fraction = static_cast<float>(phase - static_cast<double>(index));
+        const auto slot0 = static_cast<std::size_t>((read + index) % RingFrames) * 2;
+        const auto slot1 = static_cast<std::size_t>((read + index + 1) % RingFrames) * 2;
+        destination[produced * 2] = s.ring[slot0] + (s.ring[slot1] - s.ring[slot0]) * fraction;
+        destination[produced * 2 + 1] = s.ring[slot0 + 1] + (s.ring[slot1 + 1] - s.ring[slot0 + 1]) * fraction;
+        phase += ratio;
+        ++produced;
     }
-    s.readFrame.store(read + count, std::memory_order_release);
-    return count;
+    const auto consumed = static_cast<std::uint64_t>(phase);
+    s.readPhase = phase - static_cast<double>(consumed);
+    s.readFrame.store(read + consumed, std::memory_order_release);
+    return produced;
 }
 
 void AudioEngine::render(float* output, ma_uint32 frames) noexcept
