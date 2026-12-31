@@ -213,6 +213,41 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     volRow->addWidget(*volume,1);
     v->addLayout(volRow);
     connect(*volume,&QSlider::valueChanged,this,[this](int){ updateMix(); });
+    auto *eqBox = new QGroupBox("3-BAND EQ / FILTER");
+    auto *eqLayout = new QGridLayout(eqBox);
+    auto makeEqSlider = [eqBox](const QString &name, int initial) {
+        auto *row = new QHBoxLayout;
+        auto *label = new QLabel(name);
+        auto *slider = new QSlider(Qt::Horizontal);
+        slider->setRange(-24, 12);
+        slider->setValue(initial);
+        row->addWidget(label);
+        row->addWidget(slider, 1);
+        return std::pair<QHBoxLayout*, QSlider*>(row, slider);
+    };
+    auto low = makeEqSlider("LOW", 0);
+    auto mid = makeEqSlider("MID", 0);
+    auto high = makeEqSlider("HIGH", 0);
+    eqLayout->addLayout(low.first, 0, 0);
+    eqLayout->addLayout(mid.first, 1, 0);
+    eqLayout->addLayout(high.first, 2, 0);
+    auto *filterRow = new QHBoxLayout;
+    filterRow->addWidget(new QLabel("FILTER  LP ◀  ▶ HP"));
+    auto *filter = new QSlider(Qt::Horizontal);
+    filter->setRange(-100, 100);
+    filter->setValue(0);
+    filterRow->addWidget(filter, 1);
+    eqLayout->addLayout(filterRow, 3, 0);
+    v->addWidget(eqBox);
+    auto applyEq = [deck, lowSlider=low.second, midSlider=mid.second, highSlider=high.second] {
+        deck->setEq(lowSlider->value(), midSlider->value(), highSlider->value());
+    };
+    connect(low.second, &QSlider::valueChanged, this, [applyEq](int){ applyEq(); });
+    connect(mid.second, &QSlider::valueChanged, this, [applyEq](int){ applyEq(); });
+    connect(high.second, &QSlider::valueChanged, this, [applyEq](int){ applyEq(); });
+    connect(filter, &QSlider::valueChanged, this, [deck](int value) {
+        deck->setFilter(value / 100.0f);
+    });
     auto *pitchRow = new QHBoxLayout;
     pitchRow->addWidget(new QLabel("PITCH ±8%"));
     QSlider *pitch = new QSlider(Qt::Horizontal);
