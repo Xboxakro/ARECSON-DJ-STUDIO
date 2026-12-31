@@ -258,6 +258,8 @@ std::size_t AudioEngine::readFrames(Stream& s, float* destination, std::size_t f
     const auto whole = static_cast<std::uint64_t>(std::floor(cursor));
     s.readPhase.store(cursor - static_cast<double>(whole), std::memory_order_relaxed);
     s.readFrame.store(whole, std::memory_order_release);
+    s.position.store(s.positionBaseMs.load(std::memory_order_relaxed) +
+                     cursor * 1000.0 / 48000.0, std::memory_order_relaxed);
     if (produced < frames)
         std::fill(destination + produced * 2, destination + frames * 2, 0.0f);
     return produced;
@@ -347,7 +349,8 @@ void AudioEngine::workerLoop(int index)
                 const double ms = hasLength && s.decoder.outputSampleRate > 0
                     ? static_cast<double>(totalFrames) * 1000.0 / s.decoder.outputSampleRate : 0.0;
                 s.duration.store(ms, std::memory_order_relaxed);
-                s.position.store(0.0, std::memory_order_relaxed);
+                s.positionBaseMs.store(0.0, std::memory_order_relaxed);
+            s.position.store(0.0, std::memory_order_relaxed);
             } else {
                 s.isLoaded.store(false, std::memory_order_release);
                 s.duration.store(0.0, std::memory_order_relaxed);
@@ -359,6 +362,7 @@ void AudioEngine::workerLoop(int index)
             s.readFrame.store(0, std::memory_order_relaxed);
             s.writeFrame.store(0, std::memory_order_relaxed);
             s.readPhase.store(0.0, std::memory_order_relaxed);
+            s.positionBaseMs.store(seekMs, std::memory_order_relaxed);
             s.position.store(seekMs, std::memory_order_relaxed);
         }
         if (s.decoderReady && s.playing.load(std::memory_order_acquire)) {
@@ -376,15 +380,8 @@ void AudioEngine::workerLoop(int index)
                         s.ring[slot + 1] = decoded[static_cast<std::size_t>(i) * 2 + 1];
                     }
                     s.writeFrame.store(write + got, std::memory_order_release);
-                    ma_uint64 decoderCursor = 0;
-                    if (ma_data_source_get_cursor_in_pcm_frames(&s.decoder, &decoderCursor) == MA_SUCCESS &&
-                        s.decoder.outputSampleRate > 0) {
-                        const auto queued = s.writeFrame.load(std::memory_order_relaxed) -
-                                            s.readFrame.load(std::memory_order_acquire);
-                        const auto playedFrames = decoderCursor > queued ? decoderCursor - queued : 0;
-                        s.position.store(static_cast<double>(playedFrames) * 1000.0 /
-                                         s.decoder.outputSampleRate, std::memory_order_relaxed);
-                    }
+                    // Playback position is published by the audio callback from
+                    // the actual read cursor, including backward scratch motion.
                 } else if (got == 0) {
                     s.playing.store(false, std::memory_order_release);
                 }
