@@ -23,6 +23,18 @@ Resolución de diseño: 1920 × 1080. La interfaz debe reducirse sin perder cont
 6. Pitch: fader y lectura numérica fuera del círculo del jog.
 7. Pads y loops: bloque compacto separado, con estado LED inequívoco.
 
+## Efectos por deck — requisito Party Mix Live
+Cada deck dispone de su propio modo EFFECTS y de tres ranuras independientes:
+- PAD 1: activa/desactiva el efecto asignado a FX Slot 1 del deck correspondiente.
+- PAD 2: activa/desactiva FX Slot 2.
+- PAD 3: activa/desactiva FX Slot 3.
+- PAD 4: recorre el multiplicador/división de beats para los efectos sincronizados, desde 1/16 hasta 8 beats.
+- Selector de modo PAD por deck: HOT CUE, LOOP, SAMPLER y EFFECTS. El modo seleccionado se indica claramente y no cambia el modo del otro deck.
+- La interfaz muestra el nombre de cada efecto asignado, estado activo, sincronización y división rítmica.
+- A y B tienen parámetros y estados separados; activar un FX en A no debe alterar B.
+- Los pads deben trabajar como botones momentáneos/toggle según el comportamiento del efecto y el mapeo MIDI de la Party Mix Live. No usar cambios visuales que no correspondan a procesamiento audible real.
+- Efectos iniciales previstos: Echo/Delay, Flanger y Reverb, con arquitectura preparada para sustituir o asignar otros efectos. El procesamiento debe ocurrir en el motor de audio, sin asignar efectos ficticios en la interfaz.
+
 ## Mixer central
 Dos channel strips simétricos con LEVEL, HIGH, MID, LOW, FILTER, medidor y fader. En la base: master y crossfader. Potenciómetros con dial gráfico, indicador de posición y valor discreto. No comprimir el mixer hasta que las etiquetas sean ilegibles.
 
