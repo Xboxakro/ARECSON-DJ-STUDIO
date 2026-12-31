@@ -1537,16 +1537,19 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto *cueSet = new QPushButton("FIJAR CUE");
     cueSet->setIcon(style()->standardIcon(QStyle::SP_DialogSaveButton));
     cueSet->setIconSize(QSize(15,15));
-    // The physical Party Mix transport is a compact vertical bank on the
-    // outside edge of each deck. Extra software transport commands stay below.
+    // Compact vertical transport bank. Keep the actual CUE return and
+    // PLAY controls on the deck edge; headphone monitoring and utility
+    // commands remain in the secondary software row.
     auto *physicalTransport = new QVBoxLayout;
     physicalTransport->setSpacing(7);
-    for (auto *control : {play, cue, stop}) {
+    for (auto *control : {play, returnCue, cueSet}) {
         control->setMinimumSize(66, 48);
         control->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         physicalTransport->addWidget(control);
     }
-    for (auto *control : {pause, returnCue, cueSet}) {
+    returnCue->setText("CUE");
+    cueSet->setText("SET CUE");
+    for (auto *control : {pause, cue, stop}) {
         control->setMinimumWidth(0);
         control->setMinimumHeight(26);
         control->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
