@@ -1,0 +1,72 @@
+#pragma once
+
+#include <atomic>
+#include <cstddef>
+#include <array>
+
+class AudioMixerCore final
+{
+public:
+    struct DeckControls {
+        float gain = 1.0f;
+        float lowDb = 0.0f;
+        float midDb = 0.0f;
+        float highDb = 0.0f;
+        float filter = 0.0f; // -1 = low-pass, 0 = neutral, +1 = high-pass
+        bool enabled = true;
+    };
+
+    explicit AudioMixerCore(double sampleRate = 48000.0);
+
+    void setSampleRate(double sampleRate);
+    void setDeckControls(int deck, const DeckControls &controls);
+    void setMasterGain(float gain);
+    void setCrossfader(float position); // 0 = A, 0.5 = centre, 1 = B
+
+    // Audio-thread entry point. Buffers are interleaved stereo float PCM.
+    // The function performs no allocation, logging, file I/O, or locking.
+    void process(const float *deckA, const float *deckB, float *output,
+                 std::size_t frames) noexcept;
+
+private:
+    struct AtomicControls {
+        std::atomic<float> gain{1.0f};
+        std::atomic<float> lowDb{0.0f};
+        std::atomic<float> midDb{0.0f};
+        std::atomic<float> highDb{0.0f};
+        std::atomic<float> filter{0.0f};
+        std::atomic<bool> enabled{true};
+    };
+    struct Biquad {
+        double b0=1.0, b1=0.0, b2=0.0, a1=0.0, a2=0.0;
+        double z1=0.0, z2=0.0;
+        float run(float input) noexcept;
+        void reset() noexcept { z1 = z2 = 0.0; }
+    };
+    struct DeckDsp {
+        Biquad low, mid, high, lowPass, highPass;
+        float lastLowDb = 999.0f, lastMidDb = 999.0f, lastHighDb = 999.0f;
+        float lastFilter = 999.0f;
+    };
+
+    static float clamp(float value, float low, float high) noexcept;
+    static void makePeaking(Biquad &filter, double sampleRate, double frequency,
+                            double gainDb, double q) noexcept;
+    static void makeLowShelf(Biquad &filter, double sampleRate, double frequency,
+                             double gainDb) noexcept;
+    static void makeHighShelf(Biquad &filter, double sampleRate, double frequency,
+                              double gainDb) noexcept;
+    static void makeLowPass(Biquad &filter, double sampleRate, double frequency,
+                            double q) noexcept;
+    static void makeHighPass(Biquad &filter, double sampleRate, double frequency,
+                             double q) noexcept;
+    float processDeckSample(float sample, DeckDsp &dsp,
+                            const DeckControls &controls) noexcept;
+    DeckControls readControls(const AtomicControls &controls) const noexcept;
+
+    double sampleRate_;
+    AtomicControls controls_[2];
+    std::atomic<float> masterGain_{0.85f};
+    std::atomic<float> crossfader_{0.5f};
+    DeckDsp dsp_[2];
+};
