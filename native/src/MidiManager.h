@@ -26,6 +26,7 @@ public:
     QStringList availableOutputs() const;
     bool isAvailable() const;
     void refresh();
+    bool checkForDeviceChanges();
     bool openInput(int index);
     bool openOutput(int index);
     void closeOutput();
