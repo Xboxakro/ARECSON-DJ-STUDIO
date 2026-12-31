@@ -679,7 +679,19 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *refresh = new QPushButton("Actualizar");
     deviceRow->addWidget(refresh);
     midiLayout->addLayout(deviceRow);
-    midiActivity = new QLabel("Conecta la Numark, selecciona su entrada MIDI y mueve un control.");
+    auto *outputRow = new QHBoxLayout;
+    midiOutputDevices = new QComboBox;
+    outputRow->addWidget(new QLabel("Salida MIDI / LED:"));
+    outputRow->addWidget(midiOutputDevices, 1);
+    midiLayout->addLayout(outputRow);
+    connect(midiOutputDevices, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int index) {
+        if (index < 0) return;
+        const bool ok = midi.openOutput(index);
+        midiActivity->setText(ok
+            ? "Salida MIDI abierta: " + midiOutputDevices->currentText() + ". LED físicos pendientes de confirmar el protocolo."
+            : "No se pudo abrir la salida MIDI: " + midi.lastError());
+    });
+    midiActivity = new QLabel("Conecta la Numark por USB y selecciona sus entradas y salidas MIDI.");
     midiActivity->setObjectName("activity");
     midiLayout->addWidget(midiActivity);
     auto *learnRow = new QGridLayout;
@@ -989,6 +1001,27 @@ void MainWindow::refreshAudioDevices()
 void MainWindow::refreshMidiDevices()
 {
     midi.refresh();
+
+    // Refresh MIDI feedback ports independently from controller input.
+    midiOutputDevices->blockSignals(true);
+    midiOutputDevices->clear();
+    const QStringList outputPorts = midi.availableOutputs();
+    midiOutputDevices->addItems(outputPorts);
+    int preferredOutput = -1;
+    for (int i = 0; i < outputPorts.size(); ++i) {
+        const QString candidate = outputPorts.at(i);
+        if (candidate.contains("Party Mix", Qt::CaseInsensitive) ||
+            candidate.contains("Numark", Qt::CaseInsensitive)) {
+            preferredOutput = i;
+            break;
+        }
+    }
+    if (preferredOutput < 0 && outputPorts.size() == 1) preferredOutput = 0;
+    midiOutputDevices->setCurrentIndex(preferredOutput);
+    midiOutputDevices->blockSignals(false);
+    if (preferredOutput >= 0 && !midi.openOutput(preferredOutput))
+        midiActivity->setText("No se pudo abrir la salida MIDI: " + midi.lastError());
+
     midiDevices->blockSignals(true);
     midiDevices->clear();
     const QStringList devices = midi.availableInputs();
