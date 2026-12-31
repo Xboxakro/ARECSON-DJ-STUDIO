@@ -63,6 +63,7 @@ private:
     float rightTrim = 1.0f;
     QHash<QString, QString> midiMap;
     QHash<QString, QDial*> midiDials;
+    QHash<QString, QSlider*> midiSliders;
     QHash<QString, QPushButton*> midiButtons;
     QHash<QString, QAction*> keyboardActions;
     QString learningAction;
