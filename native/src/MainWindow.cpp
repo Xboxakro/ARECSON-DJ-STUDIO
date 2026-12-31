@@ -484,24 +484,24 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *midiLayout = new QVBoxLayout(midiBox);
     auto *audioRow = new QHBoxLayout;
     audioOutputs = new QComboBox;
-    audioRow->addWidget(new QLabel("Audio output:"));
+    audioRow->addWidget(new QLabel("Salida de audio:"));
     audioRow->addWidget(audioOutputs, 1);
     midiLayout->addLayout(audioRow);
     connect(audioOutputs, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int index) {
         if (index < 0) return;
         const bool ok = engine.start(index - 1);
         statusBar()->showMessage(ok
-            ? (engine.hasIndependentCueOutput() ? "Audio ready — independent 4-channel headphone CUE available." : "Audio ready — stereo output; independent headphone CUE unavailable on this device.")
-            : "Could not open selected audio output. Try another device.");
+            ? (engine.hasIndependentCueOutput() ? "Audio preparado — preescucha CUE independiente disponible (4 canales)." : "Audio preparado — salida estéreo; este dispositivo no ofrece CUE independiente.")
+            : "No se pudo abrir la salida de audio seleccionada. Prueba otro dispositivo.");
     });
     auto *deviceRow = new QHBoxLayout;
     midiDevices = new QComboBox;
-    deviceRow->addWidget(new QLabel("MIDI input:"));
+    deviceRow->addWidget(new QLabel("Entrada MIDI:"));
     deviceRow->addWidget(midiDevices, 1);
-    auto *refresh = new QPushButton("Refresh");
+    auto *refresh = new QPushButton("Actualizar");
     deviceRow->addWidget(refresh);
     midiLayout->addLayout(deviceRow);
-    midiActivity = new QLabel("Connect the Numark, select its MIDI input and move one control.");
+    midiActivity = new QLabel("Conecta la Numark, selecciona su entrada MIDI y mueve un control.");
     midiActivity->setObjectName("activity");
     midiLayout->addWidget(midiActivity);
     auto *learnRow = new QGridLayout;
@@ -653,7 +653,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         if (index >= 0) midi.openInput(index);
     });
     connect(&midi, &MidiManager::inputOpened, this, [this](const QString &name) {
-        midiActivity->setText("Listening: " + name + " — move a knob, fader, jog or pad.");
+        midiActivity->setText("Recibiendo MIDI: " + name + " — move a knob, fader, jog or pad.");
         statusBar()->showMessage("MIDI input connected: " + name);
     });
     connect(&midi, &MidiManager::inputError, this, [this](const QString &message) {
@@ -693,7 +693,7 @@ void MainWindow::refreshAudioDevices()
 {
     audioOutputs->blockSignals(true);
     audioOutputs->clear();
-    audioOutputs->addItem("System default output");
+    audioOutputs->addItem("Salida predeterminada del sistema");
     const auto devices = engine.outputDevices();
     for (const auto &device : devices) {
         QString label = QString::fromStdString(device.name);
@@ -704,8 +704,8 @@ void MainWindow::refreshAudioDevices()
     audioOutputs->setCurrentIndex(0);
     const bool ok = engine.start(-1);
     statusBar()->showMessage(ok
-        ? (engine.hasIndependentCueOutput() ? "Audio ready — 4-channel output detected." : "Audio ready — stereo output. Choose a 4-channel device for headphone CUE.")
-        : "No audio output could be opened.");
+        ? (engine.hasIndependentCueOutput() ? "Audio preparado — salida de 4 canales detectada." : "Audio preparado — salida estéreo. Para CUE en auriculares necesitas un dispositivo de 4 canales.")
+        : "No se pudo abrir ninguna salida de audio.");
 }
 
 void MainWindow::refreshMidiDevices()
@@ -715,20 +715,20 @@ void MainWindow::refreshMidiDevices()
     midiDevices->clear();
     const QStringList devices = midi.availableInputs();
     midiDevices->addItems(devices);
-    if (devices.isEmpty()) midiDevices->addItem("No MIDI input detected");
+    if (devices.isEmpty()) midiDevices->addItem("No se detecta entrada MIDI");
     midiDevices->blockSignals(false);
     if (!devices.isEmpty()) {
         midiDevices->setCurrentIndex(0);
         midi.openInput(0);
     } else {
-        midiActivity->setText("No MIDI input found. Check the USB cable and MIDI device connection.");
+        midiActivity->setText("No se detecta MIDI. Comprueba el cable USB y la conexión de la controladora.");
     }
 }
 
 QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLabel,
                                QSlider **volume, QSlider **seek, QLabel **timeLabel)
 {
-    auto *box = new QGroupBox(name == "DECK A" ? "PLAYER 1  /  LEFT DECK" : "PLAYER 2  /  RIGHT DECK");
+    auto *box = new QGroupBox(name == "DECK A" ? "PLATO A  /  DECK IZQUIERDO" : "PLATO B  /  DECK DERECHO");
     box->setObjectName(name == "DECK A" ? "deckA" : "deckB");
     auto *v = new QVBoxLayout(box);
     v->setContentsMargins(12, 14, 12, 12);
@@ -738,15 +738,15 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     deckIdentity->setStyleSheet("font-size:13px;font-weight:900;color:#c3b9ff;letter-spacing:2px");
     auto *bpmDisplay = new QLabel("JOG  •  CUE  •  HOT CUE");
     bpmDisplay->setStyleSheet("font-size:11px;font-weight:800;color:#ffb18f;background:#0b0e16;border:1px solid #343b52;border-radius:5px;padding:7px");
-    auto *quickLoad = new QPushButton("＋  OPEN");
+    auto *quickLoad = new QPushButton("＋  ABRIR");
     quickLoad->setObjectName("load");
-    quickLoad->setToolTip("Open a music file for this deck");
+    quickLoad->setToolTip("Abrir un archivo de música en este deck");
     deckTopBar->addWidget(deckIdentity);
     deckTopBar->addStretch(1);
     deckTopBar->addWidget(bpmDisplay);
     deckTopBar->addWidget(quickLoad);
     v->addLayout(deckTopBar);
-    *trackLabel = new QLabel("Drop a song here or press OPEN");
+    *trackLabel = new QLabel("Suelta una canción aquí o pulsa ABRIR");
     (*trackLabel)->setObjectName("track");
     (*trackLabel)->setMinimumHeight(64);
     (*trackLabel)->setWordWrap(true);
@@ -1003,12 +1003,12 @@ void MainWindow::updateMix()
 
 void MainWindow::loadTrackIntoDeck(Deck *deck, WaveformWidget *waveform)
 {
-    const QString file = QFileDialog::getOpenFileName(this, "Open music file", QString(),
+    const QString file = QFileDialog::getOpenFileName(this, "Abrir archivo de música", QString(),
         "Audio files (*.mp3 *.wav *.flac *.ogg *.m4a *.aac);;All files (*)");
     if (file.isEmpty()) return;
     if (waveform) waveform->loadFile(file);
     if (deck) deck->load(QUrl::fromLocalFile(file));
-    statusBar()->showMessage("Loaded: " + QFileInfo(file).fileName(), 4000);
+    statusBar()->showMessage("Canción cargada: " + QFileInfo(file).fileName(), 4000);
 }
 
 void MainWindow::dragEnterEvent(QDragEnterEvent *event)
@@ -1037,7 +1037,7 @@ void MainWindow::dropEvent(QDropEvent *event)
         if (!supported.contains(suffix)) continue;
         if (waveform) waveform->loadFile(file);
         target->load(url);
-        statusBar()->showMessage(QString("Deck %1 loaded: %2").arg(deckA ? "A" : "B", QFileInfo(file).fileName()), 5000);
+        statusBar()->showMessage(QString("Canción cargada en DECK %1: %2").arg(deckA ? "A" : "B", QFileInfo(file).fileName()), 5000);
         event->acceptProposedAction();
         return;
     }
