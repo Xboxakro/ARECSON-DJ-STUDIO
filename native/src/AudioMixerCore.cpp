@@ -1,0 +1,133 @@
+#include "AudioMixerCore.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace {
+constexpr double pi = 3.14159265358979323846;
+}
+
+AudioMixerCore::AudioMixerCore(double sampleRate) : sampleRate_(sampleRate > 1000.0 ? sampleRate : 48000.0) {}
+
+void AudioMixerCore::setSampleRate(double sampleRate)
+{
+    if (sampleRate > 1000.0 && std::isfinite(sampleRate))
+        sampleRate_ = sampleRate;
+}
+
+float AudioMixerCore::clamp(float value, float low, float high) noexcept
+{
+    return std::max(low, std::min(value, high));
+}
+
+void AudioMixerCore::setDeckControls(int deck, const DeckControls &c)
+{
+    if (deck < 0 || deck > 1) return;
+    auto &a = controls_[deck];
+    a.gain.store(clamp(c.gain, 0.0f, 2.0f), std::memory_order_relaxed);
+    a.lowDb.store(clamp(c.lowDb, -24.0f, 12.0f), std::memory_order_relaxed);
+    a.midDb.store(clamp(c.midDb, -24.0f, 12.0f), std::memory_order_relaxed);
+    a.highDb.store(clamp(c.highDb, -24.0f, 12.0f), std::memory_order_relaxed);
+    a.filter.store(clamp(c.filter, -1.0f, 1.0f), std::memory_order_relaxed);
+    a.enabled.store(c.enabled, std::memory_order_relaxed);
+}
+
+void AudioMixerCore::setMasterGain(float gain)
+{
+    masterGain_.store(clamp(gain, 0.0f, 1.5f), std::memory_order_relaxed);
+}
+
+void AudioMixerCore::setCrossfader(float position)
+{
+    crossfader_.store(clamp(position, 0.0f, 1.0f), std::memory_order_relaxed);
+}
+
+float AudioMixerCore::Biquad::run(float x) noexcept
+{
+    const double y = b0 * x + z1;
+    z1 = b1 * x - a1 * y + z2;
+    z2 = b2 * x - a2 * y;
+    return static_cast<float>(y);
+}
+
+void AudioMixerCore::makePeaking(Biquad &f, double sr, double hz, double db, double q) noexcept
+{
+    const double A = std::pow(10.0, db / 40.0);
+    const double w = 2.0 * pi * hz / sr, alpha = std::sin(w) / (2.0 * q), c = std::cos(w);
+    const double a0 = 1.0 + alpha / A;
+    f.b0=(1.0+alpha*A)/a0; f.b1=(-2.0*c)/a0; f.b2=(1.0-alpha*A)/a0;
+    f.a1=(-2.0*c)/a0; f.a2=(1.0-alpha/A)/a0;
+}
+void AudioMixerCore::makeLowShelf(Biquad &f, double sr, double hz, double db) noexcept
+{
+    const double A=std::pow(10.0,db/40.0), w=2*pi*hz/sr, c=std::cos(w), s=std::sin(w);
+    const double alpha=s/std::sqrt(2.0), beta=2.0*std::sqrt(A)*alpha, a0=(A+1)+(A-1)*c+beta;
+    f.b0=A*((A+1)-(A-1)*c+beta)/a0; f.b1=2*A*((A-1)-(A+1)*c)/a0;
+    f.b2=A*((A+1)-(A-1)*c-beta)/a0; f.a1=-2*((A-1)+(A+1)*c)/a0;
+    f.a2=((A+1)+(A-1)*c-beta)/a0;
+}
+void AudioMixerCore::makeHighShelf(Biquad &f, double sr, double hz, double db) noexcept
+{
+    const double A=std::pow(10.0,db/40.0), w=2*pi*hz/sr, c=std::cos(w), s=std::sin(w);
+    const double alpha=s/std::sqrt(2.0), beta=2.0*std::sqrt(A)*alpha, a0=(A+1)-(A-1)*c+beta;
+    f.b0=A*((A+1)+(A-1)*c+beta)/a0; f.b1=-2*A*((A-1)+(A+1)*c)/a0;
+    f.b2=A*((A+1)+(A-1)*c-beta)/a0; f.a1=2*((A-1)-(A+1)*c)/a0;
+    f.a2=((A+1)-(A-1)*c-beta)/a0;
+}
+void AudioMixerCore::makeLowPass(Biquad &f, double sr, double hz, double q) noexcept
+{
+    const double w=2*pi*hz/sr, c=std::cos(w), alpha=std::sin(w)/(2*q), a0=1+alpha;
+    f.b0=(1-c)/(2*a0); f.b1=(1-c)/a0; f.b2=f.b0;
+    f.a1=(-2*c)/a0; f.a2=(1-alpha)/a0;
+}
+void AudioMixerCore::makeHighPass(Biquad &f, double sr, double hz, double q) noexcept
+{
+    const double w=2*pi*hz/sr, c=std::cos(w), alpha=std::sin(w)/(2*q), a0=1+alpha;
+    f.b0=(1+c)/(2*a0); f.b1=-(1+c)/a0; f.b2=f.b0;
+    f.a1=(-2*c)/a0; f.a2=(1-alpha)/a0;
+}
+
+AudioMixerCore::DeckControls AudioMixerCore::readControls(const AtomicControls &a) const noexcept
+{
+    DeckControls c;
+    c.gain=a.gain.load(std::memory_order_relaxed);
+    c.lowDb=a.lowDb.load(std::memory_order_relaxed);
+    c.midDb=a.midDb.load(std::memory_order_relaxed);
+    c.highDb=a.highDb.load(std::memory_order_relaxed);
+    c.filter=a.filter.load(std::memory_order_relaxed);
+    c.enabled=a.enabled.load(std::memory_order_relaxed);
+    return c;
+}
+
+float AudioMixerCore::processDeckSample(float x, DeckDsp &d, const DeckControls &c) noexcept
+{
+    if (!c.enabled) return 0.0f;
+    if (d.lastLowDb != c.lowDb) { makeLowShelf(d.low,sampleRate_,120.0,c.lowDb); d.lastLowDb=c.lowDb; }
+    if (d.lastMidDb != c.midDb) { makePeaking(d.mid,sampleRate_,1000.0,c.midDb,0.8); d.lastMidDb=c.midDb; }
+    if (d.lastHighDb != c.highDb) { makeHighShelf(d.high,sampleRate_,8000.0,c.highDb); d.lastHighDb=c.highDb; }
+    if (d.lastFilter != c.filter) {
+        makeLowPass(d.lowPass,sampleRate_,180.0,0.707);
+        makeHighPass(d.highPass,sampleRate_,180.0,0.707);
+        d.lastFilter=c.filter;
+    }
+    x=d.low.run(x); x=d.mid.run(x); x=d.high.run(x);
+    if (c.filter < -0.001f) x=d.lowPass.run(x);
+    else if (c.filter > 0.001f) x=d.highPass.run(x);
+    return x*c.gain;
+}
+
+void AudioMixerCore::process(const float *a, const float *b, float *out, std::size_t frames) noexcept
+{
+    if (!out) return;
+    const auto ca=readControls(controls_[0]), cb=readControls(controls_[1]);
+    const float x=crossfader_.load(std::memory_order_relaxed);
+    const float master=masterGain_.load(std::memory_order_relaxed);
+    // Constant-power crossfade: centre is approximately -3 dB per deck.
+    const float gainA=std::cos(x*static_cast<float>(pi/2.0))*master;
+    const float gainB=std::sin(x*static_cast<float>(pi/2.0))*master;
+    for (std::size_t i=0; i<frames*2; ++i) {
+        const float sa=a ? processDeckSample(a[i],dsp_[0],ca) : 0.0f;
+        const float sb=b ? processDeckSample(b[i],dsp_[1],cb) : 0.0f;
+        out[i]=clamp(sa*gainA+sb*gainB,-1.0f,1.0f);
+    }
+}
