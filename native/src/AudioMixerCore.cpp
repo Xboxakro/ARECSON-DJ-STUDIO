@@ -107,10 +107,10 @@ float AudioMixerCore::processDeckSample(float x, DeckDsp &d, std::size_t channel
     auto &high = d.high[channel];
     auto &lowPass = d.lowPass[channel];
     auto &highPass = d.highPass[channel];
-    if (d.lastLowDb != c.lowDb) { makeLowShelf(low,sampleRate_,120.0,c.lowDb); d.lastLowDb=c.lowDb; }
-    if (d.lastMidDb != c.midDb) { makePeaking(mid,sampleRate_,1000.0,c.midDb,0.8); d.lastMidDb=c.midDb; }
-    if (d.lastHighDb != c.highDb) { makeHighShelf(high,sampleRate_,8000.0,c.highDb); d.lastHighDb=c.highDb; }
-    if (d.lastFilter != c.filter) {
+    if (d.lastLowDb[channel] != c.lowDb) { makeLowShelf(low,sampleRate_,120.0,c.lowDb); d.lastLowDb[channel]=c.lowDb; }
+    if (d.lastMidDb[channel] != c.midDb) { makePeaking(mid,sampleRate_,1000.0,c.midDb,0.8); d.lastMidDb[channel]=c.midDb; }
+    if (d.lastHighDb[channel] != c.highDb) { makeHighShelf(high,sampleRate_,8000.0,c.highDb); d.lastHighDb[channel]=c.highDb; }
+    if (d.lastFilter[channel] != c.filter) {
         if (c.filter < -0.001f) {
             const double cutoff = 200.0 * std::pow(90.0, static_cast<double>(c.filter) + 1.0);
             makeLowPass(lowPass, sampleRate_, std::min(cutoff, sampleRate_ * 0.45), 0.707);
@@ -118,7 +118,7 @@ float AudioMixerCore::processDeckSample(float x, DeckDsp &d, std::size_t channel
             const double cutoff = 30.0 * std::pow(600.0, static_cast<double>(c.filter));
             makeHighPass(highPass, sampleRate_, std::min(cutoff, sampleRate_ * 0.45), 0.707);
         }
-        d.lastFilter=c.filter;
+        d.lastFilter[channel]=c.filter;
     }
     x=low.run(x); x=mid.run(x); x=high.run(x);
     if (c.filter < -0.001f) x=lowPass.run(x);
