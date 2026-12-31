@@ -56,6 +56,8 @@ private:
     QHash<QString, QString> midiMap;
     QHash<QString, QDial*> midiDials;
     QString learningAction;
+    bool midiJogTouchA = false;
+    bool midiJogTouchB = false;
     void updateMix();
     void loadTrackIntoDeck(Deck *deck, WaveformWidget *waveform);
 protected:
