@@ -20,6 +20,7 @@
 #include <QTextBrowser>
 #include <QMenuBar>
 #include <QAction>
+#include <QKeySequence>
 #include "WaveformWidget.h"
 #include <utility>
 
@@ -33,6 +34,38 @@ static QString timeText(qint64 ms)
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine, 0), rightDeck(&engine, 1)
 {
     setWindowTitle("ARECSON DJ STUDIO — Native Edition");
+    auto *songsMenu = menuBar()->addMenu("CANCIONES");
+    auto *openDeckA = songsMenu->addAction("Abrir canción en DECK A…");
+    openDeckA->setShortcut(QKeySequence("Ctrl+1"));
+    connect(openDeckA, &QAction::triggered, this, [this] {
+        loadTrackIntoDeck(&leftDeck, leftWaveform);
+    });
+    auto *openDeckB = songsMenu->addAction("Abrir canción en DECK B…");
+    openDeckB->setShortcut(QKeySequence("Ctrl+2"));
+    connect(openDeckB, &QAction::triggered, this, [this] {
+        loadTrackIntoDeck(&rightDeck, rightWaveform);
+    });
+    songsMenu->addSeparator();
+    auto *openAnyDeck = songsMenu->addAction("Abrir canción y elegir deck…");
+    connect(openAnyDeck, &QAction::triggered, this, [this] {
+        auto *dialog = new QDialog(this);
+        dialog->setWindowTitle("¿En qué deck quieres cargarla?");
+        auto *buttons = new QHBoxLayout(dialog);
+        auto *a = new QPushButton("DECK A");
+        auto *b = new QPushButton("DECK B");
+        buttons->addWidget(a);
+        buttons->addWidget(b);
+        connect(a, &QPushButton::clicked, dialog, [this, dialog] {
+            dialog->accept();
+            loadTrackIntoDeck(&leftDeck, leftWaveform);
+        });
+        connect(b, &QPushButton::clicked, dialog, [this, dialog] {
+            dialog->accept();
+            loadTrackIntoDeck(&rightDeck, rightWaveform);
+        });
+        dialog->exec();
+        dialog->deleteLater();
+    });
     auto *guideAction = menuBar()->addAction("GUÍA PARA APRENDER");
     connect(guideAction, &QAction::triggered, this, [this] {
         auto *dialog = new QDialog(this);
