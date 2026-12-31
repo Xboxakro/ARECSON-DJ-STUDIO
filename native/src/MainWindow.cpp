@@ -474,7 +474,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         dialog->deleteLater();
     });
     resize(1440, 900);
-    setMinimumSize(1024, 680);
+    setMinimumSize(1100, 680);
     setAcceptDrops(true);
     setStyleSheet(R"(
         QMainWindow, QWidget { background:#10131b; color:#edf0fa; }
@@ -1253,7 +1253,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
 {
     auto *box = new QGroupBox(name == "DECK A" ? "PLATO A  /  DECK IZQUIERDO" : "PLATO B  /  DECK DERECHO");
     box->setObjectName(name == "DECK A" ? "deckA" : "deckB");
-    box->setMinimumWidth(450);
+    box->setMinimumWidth(390);
     box->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     auto *v = new QVBoxLayout(box);
     v->setContentsMargins(8, 10, 8, 8);
