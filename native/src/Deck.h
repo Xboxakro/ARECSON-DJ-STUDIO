@@ -59,6 +59,7 @@ private:
     int pendingPlayAttempts_ = 0;
     int loadGeneration_ = 0;
     bool loopActive_ = false;
+    double activeBeatLoopBeats_ = 0.0;
     bool manualLoopInSet_ = false;
     qint64 loopStartMs_ = 0;
     qint64 loopEndMs_ = 0;
