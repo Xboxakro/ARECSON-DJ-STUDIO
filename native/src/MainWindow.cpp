@@ -1871,7 +1871,7 @@ void MainWindow::activateMidiAction(const QString &action, int value)
 
         const bool platterTouched = deckA ? midiJogTouchA : midiJogTouchB;
         if (JogPlatterWidget *platter = deckA ? leftJogWidget : rightJogWidget)
-            platter->advanceMarker(delta * 2.5);
+            platter->advanceMarker(delta * (360.0 / 310.0));
         const quint64 thisImpulse = ++sequence;
         quint64 *sequencePtr = &sequence;
         if (platterTouched) {
