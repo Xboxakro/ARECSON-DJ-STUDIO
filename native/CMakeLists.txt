@@ -12,19 +12,29 @@ find_package(Threads REQUIRED)
 
 include(FetchContent)
 set(MA_ENABLE_ONLY_SPECIFIC_BACKENDS ON CACHE BOOL "" FORCE)
-set(MA_ENABLE_WASAPI ON CACHE BOOL "" FORCE)
-set(MA_ENABLE_ALSA ON CACHE BOOL "" FORCE)
-set(MA_ENABLE_PULSEAUDIO ON CACHE BOOL "" FORCE)
-set(MA_ENABLE_JACK OFF CACHE BOOL "" FORCE)
+if(ANDROID)
+  # Android's native low-latency audio backends. Do not enable desktop APIs.
+  set(MA_ENABLE_AAUDIO ON CACHE BOOL "" FORCE)
+  set(MA_ENABLE_OPENSL ON CACHE BOOL "" FORCE)
+else()
+  set(MA_ENABLE_WASAPI ON CACHE BOOL "" FORCE)
+  set(MA_ENABLE_ALSA ON CACHE BOOL "" FORCE)
+  set(MA_ENABLE_PULSEAUDIO ON CACHE BOOL "" FORCE)
+  set(MA_ENABLE_JACK OFF CACHE BOOL "" FORCE)
+endif()
+
 FetchContent_Declare(miniaudio
   GIT_REPOSITORY https://github.com/mackron/miniaudio.git
   GIT_TAG 877ea4a7c2601c7b0f2a44e83dfac42e6470fea6
   GIT_SHALLOW FALSE
 )
 FetchContent_MakeAvailable(miniaudio)
-find_package(PkgConfig QUIET)
-if(PkgConfig_FOUND)
-  pkg_check_modules(RTMIDI QUIET IMPORTED_TARGET rtmidi)
+
+if(NOT ANDROID)
+  find_package(PkgConfig QUIET)
+  if(PkgConfig_FOUND)
+    pkg_check_modules(RTMIDI QUIET IMPORTED_TARGET rtmidi)
+  endif()
 endif()
 
 qt_add_executable(arecson-dj
@@ -44,6 +54,7 @@ qt_add_executable(arecson-dj
 
 target_include_directories(arecson-dj PRIVATE ${miniaudio_SOURCE_DIR})
 target_link_libraries(arecson-dj PRIVATE Qt6::Widgets Qt6::Multimedia Threads::Threads)
+
 if(TARGET PkgConfig::RTMIDI)
   target_link_libraries(arecson-dj PRIVATE PkgConfig::RTMIDI)
   target_compile_definitions(arecson-dj PRIVATE ARECSON_HAS_RTMIDI=1)
@@ -53,26 +64,36 @@ if(WIN32)
   target_link_libraries(arecson-dj PRIVATE winmm)
 endif()
 
-install(TARGETS arecson-dj
-  RUNTIME DESTINATION bin
-  BUNDLE DESTINATION .
-)
-
-include(InstallRequiredSystemLibraries)
-set(CPACK_PACKAGE_NAME "arecson-dj-studio")
-set(CPACK_PACKAGE_VENDOR "ARECSON")
-set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Native DJ software for ARECSON and Numark Party Mix Live")
-set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
-set(CPACK_PACKAGE_CONTACT "ARECSON")
-set(CPACK_GENERATOR "DEB")
-set(CPACK_DEBIAN_PACKAGE_MAINTAINER "ARECSON")
-set(CPACK_DEBIAN_PACKAGE_SECTION "sound")
-set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "amd64")
-set(CPACK_DEBIAN_PACKAGE_DEPENDS "libqt6widgets6, libqt6multimedia6, libqt6gui6, libqt6core6t64")
-include(CPack)
+if(ANDROID)
+  set_property(TARGET arecson-dj PROPERTY
+    QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android")
+  set_property(TARGET arecson-dj PROPERTY
+    QT_ANDROID_APP_NAME "ARECSON DJ STUDIO")
+  set_property(TARGET arecson-dj PROPERTY
+    QT_ANDROID_MIN_SDK_VERSION 23)
+  set_property(TARGET arecson-dj PROPERTY
+    QT_ANDROID_TARGET_SDK_VERSION 35)
+else()
+  install(TARGETS arecson-dj
+    RUNTIME DESTINATION bin
+    BUNDLE DESTINATION .
+  )
+  include(InstallRequiredSystemLibraries)
+  set(CPACK_PACKAGE_NAME "arecson-dj-studio")
+  set(CPACK_PACKAGE_VENDOR "ARECSON")
+  set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Native DJ software for ARECSON and Numark Party Mix Live")
+  set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+  set(CPACK_PACKAGE_CONTACT "ARECSON")
+  set(CPACK_GENERATOR "DEB")
+  set(CPACK_DEBIAN_PACKAGE_MAINTAINER "ARECSON")
+  set(CPACK_DEBIAN_PACKAGE_SECTION "sound")
+  set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "amd64")
+  set(CPACK_DEBIAN_PACKAGE_DEPENDS "libqt6widgets6, libqt6multimedia6, libqt6gui6, libqt6core6t64")
+  include(CPack)
+endif()
 
 include(CTest)
-if(BUILD_TESTING)
+if(BUILD_TESTING AND NOT ANDROID)
   add_executable(audio-mixer-core-tests
     tests/AudioMixerCoreTests.cpp
     src/AudioMixerCore.cpp
