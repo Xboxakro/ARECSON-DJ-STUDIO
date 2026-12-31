@@ -21,6 +21,11 @@ MidiManager::MidiManager(QObject *parent) : QObject(parent)
 #endif
     refreshInputs();
 }
+MidiManager *MidiManager::instanceForAndroid() noexcept
+{
+    return androidInstance.load(std::memory_order_acquire);
+}
+
 MidiManager::~MidiManager()
 {
     closeInput();
@@ -185,7 +190,7 @@ extern "C" JNIEXPORT void JNICALL
 Java_org_arecson_dj_UsbMidiActivity_nativeOnMidiMessage(
     JNIEnv*, jclass, jint status, jint data1, jint data2)
 {
-    MidiManager *self = MidiManager::androidInstance.load(std::memory_order_acquire);
+    MidiManager *self = MidiManager::instanceForAndroid();
     if (!self) return;
     QMetaObject::invokeMethod(self, [self, status, data1, data2] {
         emit self->midiMessage(status, data1, data2);
