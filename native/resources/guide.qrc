@@ -1,1 +1,8 @@
-<RCC><qresource prefix="/guide"><file alias="index.html">../../docs/party-mix-live-guide.html</file></qresource></RCC>
+<RCC>
+  <qresource prefix="/guide">
+    <file alias="index.html">../../docs/party-mix-live-guide.html</file>
+  </qresource>
+  <qresource prefix="/branding">
+    <file alias="arecson-logo.jpg">../../assets/branding/image_a8ff11f8.jpg</file>
+  </qresource>
+</RCC>
