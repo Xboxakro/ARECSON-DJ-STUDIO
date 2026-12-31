@@ -998,9 +998,9 @@ void MainWindow::activateMidiAction(const QString &action, int value)
         static quint64 jogBSequence = 0;
         const bool deckA = action == "JOG_A";
         quint64 &sequence = deckA ? jogASequence : jogBSequence;
-        // Party Mix MKII / Live wheelTurn sends a signed 7-bit delta:
-        // 0..63 forward, 64..127 reverse (64 represents -64).
-        const int delta = value < 64 ? value : value - 128;
+        // Relative 7-bit encoder: 0 and 64 are neutral; 1..63 move forward,
+        // and 65..127 encode reverse steps (-63..-1).
+        const int delta = (value == 0 || value == 64) ? 0 : (value < 64 ? value : value - 128);
         Deck *target = deckA ? &leftDeck : &rightDeck;
         if (delta != 0) {
             // Some mappings expose the encoder but not a separate touch message.
