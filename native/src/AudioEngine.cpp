@@ -98,6 +98,8 @@ void AudioEngine::load(int deck, const std::string& path)
     }
     s.playing.store(false, std::memory_order_release);
     s.paused.store(true, std::memory_order_release);
+    s.jogDeltaFrames.store(0, std::memory_order_relaxed);
+    s.jogRate.store(0.0f, std::memory_order_relaxed);
     s.isLoaded.store(false, std::memory_order_release);
     s.wake.notify_one();
 }
@@ -399,6 +401,8 @@ void AudioEngine::workerLoop(int index)
             s.readFrame.store(0, std::memory_order_relaxed);
             s.writeFrame.store(0, std::memory_order_relaxed);
             s.readPhase.store(0.0, std::memory_order_relaxed);
+            s.jogDeltaFrames.store(0, std::memory_order_relaxed);
+            s.jogRate.store(0.0f, std::memory_order_relaxed);
             ma_decoder_config cfg = ma_decoder_config_init(ma_format_f32, 2, 48000);
             if (ma_decoder_init_file(path.c_str(), &cfg, &s.decoder) == MA_SUCCESS) {
                 s.decoderReady = true;
@@ -421,6 +425,8 @@ void AudioEngine::workerLoop(int index)
             s.readFrame.store(0, std::memory_order_relaxed);
             s.writeFrame.store(0, std::memory_order_relaxed);
             s.readPhase.store(0.0, std::memory_order_relaxed);
+            s.jogDeltaFrames.store(0, std::memory_order_relaxed);
+            s.jogRate.store(0.0f, std::memory_order_relaxed);
             s.positionBaseMs.store(seekMs, std::memory_order_relaxed);
             s.position.store(seekMs, std::memory_order_relaxed);
         }
