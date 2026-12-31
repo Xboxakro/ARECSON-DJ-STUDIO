@@ -205,8 +205,10 @@ void AudioEngine::workerLoop(int index)
             if (ma_decoder_init_file(path.c_str(), &cfg, &s.decoder) == MA_SUCCESS) {
                 s.decoderReady = true;
                 s.isLoaded.store(true, std::memory_order_release);
-                const double ms = s.decoder.outputSampleRate > 0
-                    ? static_cast<double>(s.decoder.lengthInPCMFrames) * 1000.0 / s.decoder.outputSampleRate : 0.0;
+                ma_uint64 totalFrames = 0;
+                const bool hasLength = ma_data_source_get_length_in_pcm_frames(&s.decoder, &totalFrames) == MA_SUCCESS;
+                const double ms = hasLength && s.decoder.outputSampleRate > 0
+                    ? static_cast<double>(totalFrames) * 1000.0 / s.decoder.outputSampleRate : 0.0;
                 s.duration.store(ms, std::memory_order_relaxed);
                 s.position.store(0.0, std::memory_order_relaxed);
             } else {
@@ -236,7 +238,15 @@ void AudioEngine::workerLoop(int index)
                         s.ring[slot + 1] = decoded[static_cast<std::size_t>(i) * 2 + 1];
                     }
                     s.writeFrame.store(write + got, std::memory_order_release);
-                    s.position.store(static_cast<double>(s.decoder.cursorInPCMFrames) * 1000.0 / s.decoder.outputSampleRate, std::memory_order_relaxed);
+                    ma_uint64 decoderCursor = 0;
+                    if (ma_data_source_get_cursor_in_pcm_frames(&s.decoder, &decoderCursor) == MA_SUCCESS &&
+                        s.decoder.outputSampleRate > 0) {
+                        const auto queued = s.writeFrame.load(std::memory_order_relaxed) -
+                                            s.readFrame.load(std::memory_order_acquire);
+                        const auto playedFrames = decoderCursor > queued ? decoderCursor - queued : 0;
+                        s.position.store(static_cast<double>(playedFrames) * 1000.0 /
+                                         s.decoder.outputSampleRate, std::memory_order_relaxed);
+                    }
                 } else if (got == 0) {
                     s.playing.store(false, std::memory_order_release);
                 }
