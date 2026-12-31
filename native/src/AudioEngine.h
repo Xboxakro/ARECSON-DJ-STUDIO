@@ -32,6 +32,7 @@ public:
     double durationMs(int deck) const;
     bool loaded(int deck) const;
     float deckPeak(int deck) const noexcept;
+    float frequencyLevel(int deck, int band) const noexcept;
 
     void setDeckGain(int deck, float gain);
     void setDeckEq(int deck, float low, float mid, float high);
@@ -89,5 +90,6 @@ private:
     AudioMixerCore::DeckControls deckControls_[2];
     std::array<std::atomic<bool>, 2> cueMonitor_{{false, false}};
     std::array<std::atomic<float>, 2> deckPeak_{{0.0f, 0.0f}};
+    std::array<std::array<std::atomic<float>, 8>, 2> frequencyBands_{};
     std::atomic<bool> shuttingDown_{false};
 };
