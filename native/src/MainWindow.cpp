@@ -431,9 +431,21 @@ public:
 protected:
     void paintEvent(QPaintEvent *) override
     {
-        // The controller photograph is the visible skin. Keep this widget
-        // as an invisible hit target so mouse scratch/touch handling remains
-        // active without painting a second, artificial platter over the photo.
+        // The faceplate owns the platter body; this live overlay rotates with
+        // playback and remains responsive to touch/scratch without moving hit zones.
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        const qreal d = qMin(width(), height()) * .91;
+        const QPointF c(width()/2.0, height()/2.0);
+        const qreal a = markerAngle_ * 3.141592653589793 / 180.0;
+        const QPointF inner(c.x()+std::cos(a)*d*.36, c.y()+std::sin(a)*d*.36);
+        const QPointF outer(c.x()+std::cos(a)*d*.445, c.y()+std::sin(a)*d*.445);
+        p.setPen(QPen(touched_ ? QColor("#ffbd78") : QColor("#6ce2d0"),
+                      touched_ ? 3.2 : 2.2, Qt::SolidLine, Qt::RoundCap));
+        p.drawLine(inner, outer);
+        p.setPen(Qt::NoPen);
+        p.setBrush(touched_ ? QColor("#ffbd78") : QColor("#d9fff8"));
+        p.drawEllipse(outer, 2.5, 2.5);
     }
     void mousePressEvent(QMouseEvent *e) override
     {
@@ -1283,6 +1295,19 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     // integrated-speaker area, followed immediately by the control surface.
     shellLayout->addWidget(diyExpansionRail, 0);
     shellLayout->addLayout(console, 1);
+    // The vector artwork is painted by the shell, so refresh it whenever a
+    // transparent control changes value or LED state.
+    const auto refreshFaceplate = [this] {
+        if (controllerShell) controllerShell->update();
+    };
+    for (QDial *control : controllerShell->findChildren<QDial*>())
+        connect(control, &QDial::valueChanged, this, [refreshFaceplate](int) { refreshFaceplate(); });
+    for (QSlider *control : controllerShell->findChildren<QSlider*>())
+        connect(control, &QSlider::valueChanged, this, [refreshFaceplate](int) { refreshFaceplate(); });
+    for (QPushButton *control : controllerShell->findChildren<QPushButton*>()) {
+        connect(control, &QPushButton::toggled, this, [refreshFaceplate](bool) { refreshFaceplate(); });
+        connect(control, &QPushButton::clicked, this, [refreshFaceplate](bool) { refreshFaceplate(); });
+    }
     auto *pageLayout = new QVBoxLayout(performancePage);
     pageLayout->setContentsMargins(0, 0, 0, 0);
     pageLayout->setSpacing(6);
