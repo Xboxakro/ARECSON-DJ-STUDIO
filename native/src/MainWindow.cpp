@@ -2635,7 +2635,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *voiceInput = new QComboBox(voiceFxPage); voiceInput->setObjectName("voiceFxDockInput"); voiceInput->addItem("Entrada predeterminada");
     const auto voiceInputs = engine.inputDevices();
     for (const auto &device : voiceInputs) voiceInput->addItem(QString::fromStdString(device.name));
-    voiceFxLayout->addWidget(new QLabel("ENTRADA", voiceFxPage)); voiceFxLayout->addWidget(voiceInput);
+    voiceFxLayout->addWidget(new QLabel("ENTRADA DE AUDIO INDEPENDIENTE", voiceFxPage)); voiceFxLayout->addWidget(voiceInput);
+    auto *voiceChannel = new QComboBox(voiceFxPage);
+    voiceChannel->addItems({"CANAL 1 · IN 1", "CANAL 2 · IN 2", "MIX 1+2 · MONO"});
+    voiceChannel->setCurrentIndex(2);
+    voiceFxLayout->addWidget(new QLabel("CANAL DE CAPTURA", voiceFxPage)); voiceFxLayout->addWidget(voiceChannel);
+    engine.setMicrophoneChannel(2);
     auto *voiceStatus = new QLabel(engine.microphoneAvailable() ? "Micrófono disponible" : "Micrófono sin abrir", voiceFxPage); voiceStatus->setWordWrap(true); voiceFxLayout->addWidget(voiceStatus);
     auto *voiceMeter = new QProgressBar(voiceFxPage); voiceMeter->setRange(0, 1000); voiceMeter->setTextVisible(false); voiceMeter->setFixedHeight(12); voiceFxLayout->addWidget(voiceMeter);
     auto *voiceOn = new QCheckBox("MIC ON / MONITORIZAR", voiceFxPage); voiceOn->setEnabled(engine.microphoneAvailable()); voiceFxLayout->addWidget(voiceOn);
@@ -2654,9 +2659,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *voiceNote = new QLabel("Pitch/Formant independiente requiere un procesador de cambio de tono con preservación de envolvente espectral; no se simula con un simple filtro.", voiceFxPage); voiceNote->setWordWrap(true); voiceNote->setStyleSheet("color:#91a0b6;font-size:8px;"); voiceFxLayout->addWidget(voiceNote);
     auto *voiceMeterTimer = new QTimer(voiceFxPage); voiceMeterTimer->setInterval(40);
     connect(voiceMeterTimer, &QTimer::timeout, voiceFxPage, [this, voiceMeter] { voiceMeter->setValue(qRound(std::clamp(engine.microphonePeak(), 0.0f, 1.0f) * 1000.0f)); }); voiceMeterTimer->start();
-    connect(voiceInput, qOverload<int>(&QComboBox::currentIndexChanged), voiceFxPage, [this, voiceInput, voiceStatus, voiceOn, voiceGain, voiceEcho, voiceReverb, voiceCharacter, voiceFilter](int index) {
+    connect(voiceChannel, qOverload<int>(&QComboBox::currentIndexChanged), voiceFxPage, [this](int index) { engine.setMicrophoneChannel(index); });
+    connect(voiceInput, qOverload<int>(&QComboBox::currentIndexChanged), voiceFxPage, [this, voiceInput, voiceChannel, voiceStatus, voiceOn, voiceGain, voiceEcho, voiceReverb, voiceCharacter, voiceFilter](int index) {
+        engine.setMicrophoneChannel(voiceChannel->currentIndex());
         const bool opened = engine.startMicrophone(index == 0 ? -1 : index - 1);
-        voiceStatus->setText(opened ? QString("Entrada activa: %1").arg(voiceInput->currentText()) : "No se pudo abrir la entrada seleccionada.");
+        voiceStatus->setText(opened ? QString("Captura independiente activa: %1 · %2").arg(voiceInput->currentText(), voiceChannel->currentText()) : "No se pudo abrir la entrada seleccionada.");
         voiceOn->setEnabled(opened); voiceGain->setEnabled(opened); voiceEcho->setEnabled(opened); voiceReverb->setEnabled(opened); voiceCharacter->setEnabled(opened); voiceFilter->setEnabled(opened); if (!opened) voiceOn->setChecked(false);
     });
     connect(voiceOn, &QCheckBox::toggled, this, [this](bool on) { engine.setMicrophoneEnabled(on); });
