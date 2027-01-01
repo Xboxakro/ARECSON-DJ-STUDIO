@@ -11,6 +11,7 @@
 #include <QHash>
 #include <QDial>
 #include <QProgressBar>
+#include <QPlainTextEdit>
 #include "WaveformWidget.h"
 #include "Deck.h"
 #include "MidiManager.h"
@@ -50,6 +51,7 @@ private:
     QLabel *leftTime = nullptr;
     QLabel *rightTime = nullptr;
     QLabel *midiActivity = nullptr;
+    QPlainTextEdit *midiMonitor = nullptr;
     QComboBox *midiDevices = nullptr;
     QComboBox *midiOutputDevices = nullptr;
     QComboBox *audioOutputs = nullptr;
