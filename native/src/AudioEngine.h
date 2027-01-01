@@ -113,6 +113,8 @@ private:
     std::atomic<float> masterPeak_{0.0f};
     std::array<std::array<std::atomic<float>, 8>, 2> frequencyBands_{};
     std::array<std::atomic<float>, 2> detectedBpm_{{0.0f, 0.0f}};
+    std::array<std::atomic<bool>, 2> bpmCancel_{{false, false}};
+    std::array<std::thread, 2> bpmWorkers_;
     std::atomic<bool> shuttingDown_{false};
     static constexpr std::size_t RecordingRingFrames = 262144;
     std::vector<float> recordingRing_ = std::vector<float>(RecordingRingFrames * 2, 0.0f);
