@@ -764,16 +764,15 @@ protected:
         haze.setColorAt(1, QColor(0, 0, 0, 0));
         p.fillRect(rect(), haze);
 
-        const float bassA = audio_ ? audio_->frequencyLevel(0, 0) : 0.0f;
-        const float bassB = audio_ ? audio_->frequencyLevel(1, 0) : 0.0f;
-        const float midA = audio_ ? (audio_->frequencyLevel(0, 2) + audio_->frequencyLevel(0, 3)) * .5f : 0.0f;
-        const float midB = audio_ ? (audio_->frequencyLevel(1, 2) + audio_->frequencyLevel(1, 3)) * .5f : 0.0f;
-        const float highA = audio_ ? (audio_->frequencyLevel(0, 5) + audio_->frequencyLevel(0, 6) + audio_->frequencyLevel(0, 7)) / 3.0f : 0.0f;
-        const float highB = audio_ ? (audio_->frequencyLevel(1, 5) + audio_->frequencyLevel(1, 6) + audio_->frequencyLevel(1, 7)) / 3.0f : 0.0f;
+        // Read the post-crossfader master spectrum: muted decks and silent
+        // channels therefore cannot keep the room lights dancing.
+        const float bass = audio_ ? audio_->masterFrequencyLevel(0) : 0.0f;
+        const float mid = audio_ ? (audio_->masterFrequencyLevel(2) + audio_->masterFrequencyLevel(3)) * .5f : 0.0f;
+        const float high = audio_ ? (audio_->masterFrequencyLevel(5) + audio_->masterFrequencyLevel(6) + audio_->masterFrequencyLevel(7)) / 3.0f : 0.0f;
         const std::array<float, 3> energy{{
-            std::clamp((bassA + bassB) * 1.8f, 0.0f, 1.0f),
-            std::clamp((midA + midB) * 1.6f, 0.0f, 1.0f),
-            std::clamp((highA + highB) * 2.0f, 0.0f, 1.0f)
+            std::clamp(bass * 2.2f, 0.0f, 1.0f),
+            std::clamp(mid * 2.0f, 0.0f, 1.0f),
+            std::clamp(high * 2.4f, 0.0f, 1.0f)
         }};
         // STROBE is triggered by a real low-frequency rise, not a free-running
         // timer. Keep the flash tinted and brief instead of flashing white.
