@@ -2248,8 +2248,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     returnCue->setToolTip("Detiene el deck y vuelve al punto CUE guardado");
     auto *sync = new QPushButton("SYNC");
     sync->setObjectName("physicalSync");
-    sync->setEnabled(false);
-    sync->setToolTip("SYNC físico: función de sincronización pendiente de implementar");
+    sync->setEnabled(true);
+    sync->setToolTip("Analiza el BPM de ambas pistas y sincroniza tempo y fase de beat (rango pitch ±8%).");
     sync->setMinimumSize(66, 48);
     sync->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     sync->setStyleSheet("QPushButton{background:transparent;color:transparent;border:0;padding:0;} QPushButton:disabled{background:transparent;color:transparent;border:0;}");
@@ -2263,6 +2263,15 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     physicalTransport->setSpacing(7);
     // Keep the three physical transport keys compact instead of stretching
     // them across the full deck width. Their spacing mirrors real hardware keys.
+    connect(sync, &QPushButton::clicked, this, [this, deck, sync] {
+        Deck *master = deck == &leftDeck ? &rightDeck : &leftDeck;
+        if (!deck->syncTo(*master)) {
+            statusBar()->showMessage("SYNC no aplicado: carga ambas pistas, espera al análisis BPM y comprueba que la diferencia cabe en ±8%.", 5000);
+            return;
+        }
+        statusBar()->showMessage(QString("SYNC aplicado · DECK %1 ajustado a %2 BPM")
+            .arg(deck == &leftDeck ? "A" : "B").arg(master->bpm(), 0, 'f', 1), 4000);
+    });
     const QList<QPushButton*> transportOrder{sync, returnCue, play};
     for (auto *control : transportOrder) {
         control->setFixedSize(76, 42);
