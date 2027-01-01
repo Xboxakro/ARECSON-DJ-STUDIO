@@ -690,9 +690,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     // Remove software-card captions: the surrounding shell represents one physical surface.
     deckA->setTitle(QString());
     deckB->setTitle(QString());
-    const QString deckSurfaceStyle = "QGroupBox{background:transparent;border:0;margin:0;padding:0;}";
-    deckA->setStyleSheet(deckSurfaceStyle);
-    deckB->setStyleSheet(deckSurfaceStyle);
+    deckA->setStyleSheet("QGroupBox#deckA{background:transparent;border:0;margin:0;padding:0;}");
+    deckB->setStyleSheet("QGroupBox#deckB{background:transparent;border:0;margin:0;padding:0;}");
     console->addWidget(deckA, 10);
     auto *mixer = new QGroupBox("MEZCLADOR CENTRAL");
     auto *mixLayout = new QVBoxLayout(mixer);
@@ -938,7 +937,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     mixer->setMinimumWidth(280);
     mixer->setMaximumWidth(340);
     mixer->setTitle(QString());
-    mixer->setStyleSheet(deckSurfaceStyle);
+    mixer->setObjectName("centralMixerSurface");
+    mixer->setStyleSheet("QGroupBox#centralMixerSurface{background:transparent;border:0;margin:0;padding:0;}");
     console->addWidget(mixer, 6);
     console->addWidget(deckB, 10);
     // Keep the performance surface uncluttered; MIDI setup lives on its own tab.
