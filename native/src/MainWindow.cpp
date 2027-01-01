@@ -1697,7 +1697,10 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // as unavailable until its real beat-matching function is implemented.
     auto *physicalTransport = new QHBoxLayout;
     physicalTransport->setSpacing(7);
-    for (auto *control : {sync, returnCue, play}) {
+    const QList<QPushButton*> transportOrder = deck == &leftDeck
+        ? QList<QPushButton*>{sync, returnCue, play}
+        : QList<QPushButton*>{play, returnCue, sync};
+    for (auto *control : transportOrder) {
         control->setMinimumSize(66, 42);
         control->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         physicalTransport->addWidget(control, 1);
@@ -1923,8 +1926,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     connect(deck, &Deck::trackLoaded, box, [loopButtons](const QString &) {
         for (auto *button : *loopButtons) button->setChecked(false);
     });
-    // Physical deck geometry: pads stay outside the jog, the pitch fader
-    // stays on the inner edge, and SYNC/CUE/PLAY form a horizontal lower bank.
+    // Physical top zone: the jog dominates each deck and the pitch
+    // fader remains on the inner edge beside the central mixer.
     auto *performanceRow = new QHBoxLayout;
     performanceRow->setContentsMargins(0, 2, 0, 2);
     performanceRow->setSpacing(4);
@@ -1936,16 +1939,27 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     jog->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     jog->setMinimumSize(104, 104);
     if (deck == &leftDeck) {
-        performanceRow->addLayout(padBank, 2);
         performanceRow->addWidget(jog, 3, Qt::AlignVCenter);
         performanceRow->addLayout(pitchRow, 0);
     } else {
         performanceRow->addLayout(pitchRow, 0);
         performanceRow->addWidget(jog, 3, Qt::AlignVCenter);
-        performanceRow->addLayout(padBank, 2);
     }
-    v->addLayout(performanceRow, 1);
-    v->addLayout(physicalTransport, 0);
+
+    // The four-pad bank occupies the lower outer corner; transport keys
+    // sit beside it toward the mixer. Both sides mirror the physical panel.
+    auto *lowerControlRow = new QHBoxLayout;
+    lowerControlRow->setContentsMargins(0, 2, 0, 2);
+    lowerControlRow->setSpacing(6);
+    if (deck == &leftDeck) {
+        lowerControlRow->addLayout(padBank, 2);
+        lowerControlRow->addLayout(physicalTransport, 3);
+    } else {
+        lowerControlRow->addLayout(physicalTransport, 3);
+        lowerControlRow->addLayout(padBank, 2);
+    }
+    v->addLayout(performanceRow, 3);
+    v->addLayout(lowerControlRow, 2);
     return box;
 }
 
