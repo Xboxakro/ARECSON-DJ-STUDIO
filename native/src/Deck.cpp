@@ -178,12 +178,11 @@ void Deck::toggleBeatLoop(double beats)
     }
     if (!isLoaded() || duration() <= 0) return;
     const double tempo = bpm();
+    // Use the estimated tempo for loop length only. Until a reliable beat-grid
+    // phase is available, start exactly where the user presses the pad rather
+    // than jumping to a guessed grid position.
     const double beatMs = (tempo >= 60.0 && tempo <= 200.0) ? 60000.0 / tempo : 500.0;
-    const qint64 currentPosition = position();
-    // Quantize the loop entrance to the next beat on the analyzed track grid.
-    loopStartMs_ = tempo >= 60.0 && tempo <= 200.0
-        ? qRound64(std::ceil(currentPosition / beatMs) * beatMs)
-        : currentPosition;
+    loopStartMs_ = position();
     const qint64 lengthMs = qMax<qint64>(80, qRound64(beats * beatMs));
     loopEndMs_ = qMin(duration(), loopStartMs_ + lengthMs);
     if (loopEndMs_ - loopStartMs_ < 100) return;
