@@ -1811,7 +1811,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     connect(&rightDeck, &Deck::durationChanged, this, [this](qint64 d){ rightSeek->setRange(0, int(qMin<qint64>(d, INT_MAX))); });
     connect(refresh, &QPushButton::clicked, this, &MainWindow::refreshMidiDevices);
     connect(midiDevices, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int index) {
-        if (index >= 0) midi.openInput(index);
+        if (index < 0) return;
+        QSettings settings("ARECSON", "DJ STUDIO");
+        settings.setValue("midi/selectedInputName", midiDevices->itemText(index));
+        if (!midi.openInput(index))
+            midiActivity->setText("No se pudo abrir " + midiDevices->itemText(index) + ": " + midi.lastError());
     });
     connect(&midi, &MidiManager::inputOpened, this, [this](const QString &name) {
         midiActivity->setText("Recibiendo MIDI: " + name + " — mueve un potenciómetro, fader, jog o pad.");
@@ -2083,8 +2087,10 @@ void MainWindow::refreshMidiDevices()
     midiOutputDevices->clear();
     const QStringList outputPorts = midi.availableOutputs();
     midiOutputDevices->addItems(outputPorts);
-    int preferredOutput = -1;
-    for (int i = 0; i < outputPorts.size(); ++i) {
+    QSettings midiSettings("ARECSON", "DJ STUDIO");
+    const QString savedOutputName = midiSettings.value("midi/selectedOutputName").toString();
+    int preferredOutput = savedOutputName.isEmpty() ? -1 : outputPorts.indexOf(savedOutputName);
+    for (int i = 0; preferredOutput < 0 && i < outputPorts.size(); ++i) {
         const QString candidate = outputPorts.at(i);
         if (candidate.contains("Party Mix", Qt::CaseInsensitive) ||
             candidate.contains("Numark", Qt::CaseInsensitive)) {
@@ -2095,8 +2101,11 @@ void MainWindow::refreshMidiDevices()
     if (preferredOutput < 0 && outputPorts.size() == 1) preferredOutput = 0;
     midiOutputDevices->setCurrentIndex(preferredOutput);
     midiOutputDevices->blockSignals(false);
-    if (preferredOutput >= 0 && !midi.openOutput(preferredOutput))
-        midiActivity->setText("No se pudo abrir la salida MIDI: " + midi.lastError());
+    if (preferredOutput >= 0) {
+        midiSettings.setValue("midi/selectedOutputName", outputPorts.at(preferredOutput));
+        if (!midi.openOutput(preferredOutput))
+            midiActivity->setText("No se pudo abrir la salida MIDI: " + midi.lastError());
+    }
 
     midiDevices->blockSignals(true);
     midiDevices->clear();
@@ -2115,8 +2124,10 @@ void MainWindow::refreshMidiDevices()
     // only one generic MIDI port, opening it is unambiguous. With multiple
     // unnamed ports, never connect an arbitrary device silently: that can
     // leave the real controller selected in the OS but ignored by the app.
-    int preferredIndex = -1;
-    for (int i = 0; i < devices.size(); ++i) {
+    QSettings midiSettings("ARECSON", "DJ STUDIO");
+    const QString savedInputName = midiSettings.value("midi/selectedInputName").toString();
+    int preferredIndex = savedInputName.isEmpty() ? -1 : devices.indexOf(savedInputName);
+    for (int i = 0; preferredIndex < 0 && i < devices.size(); ++i) {
         const QString candidate = devices.at(i);
         if (candidate.contains("Party Mix", Qt::CaseInsensitive) ||
             candidate.contains("Numark", Qt::CaseInsensitive)) {
@@ -2126,6 +2137,8 @@ void MainWindow::refreshMidiDevices()
     }
     if (preferredIndex < 0 && devices.size() == 1)
         preferredIndex = 0;
+    if (preferredIndex >= 0)
+        midiSettings.setValue("midi/selectedInputName", devices.at(preferredIndex));
 
     midiDevices->setCurrentIndex(preferredIndex);
     midiDevices->blockSignals(false);
