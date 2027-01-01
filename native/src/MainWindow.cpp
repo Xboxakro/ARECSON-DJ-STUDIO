@@ -2850,7 +2850,22 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
                 for (auto *otherPad : padButtons) otherPad->setChecked(false);
                 if (deck->loopActive()) pad->setChecked(true);
             } else if (*currentPadMode == "SAMPLE") {
-                statusBar()->showMessage("SAMPLE pendiente: falta integrar los samples en el mezclador principal.", 4000);
+                const int sampleSlot = (deck == &leftDeck ? 0 : 4) + i;
+                if (!engine.sampleLoaded(sampleSlot)) {
+                    const QString samplePath = QFileDialog::getOpenFileName(
+                        this, QString("Cargar SAMPLE %1").arg(i + 1), QDir::homePath(),
+                        "Audio (*.wav *.mp3 *.flac *.ogg *.aiff *.m4a);;Todos los archivos (*)");
+                    if (samplePath.isEmpty()) { pad->setChecked(false); return; }
+                    if (!engine.loadSample(sampleSlot, samplePath.toStdString())) {
+                        statusBar()->showMessage("No se pudo cargar el sample. Comprueba el formato de audio.", 5000);
+                        pad->setChecked(false);
+                        return;
+                    }
+                    statusBar()->showMessage(QString("SAMPLE %1 cargado · vuelve a pulsar para dispararlo").arg(i + 1), 4000);
+                } else {
+                    engine.triggerSample(sampleSlot);
+                    statusBar()->showMessage(QString("SAMPLE %1 disparado").arg(i + 1), 1800);
+                }
                 pad->setChecked(false);
             } else if (*currentPadMode == "EFFECT") {
                 // Three real-time filter effects plus a one-beat repeat.
@@ -2877,7 +2892,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         for (int i = 0; i < padButtons.size(); ++i) {
             QString label;
             QString tip;
-            bool enabled = (*currentPadMode != "SAMPLE");
+            bool enabled = true;
             if (*currentPadMode == "HOT CUE") {
                 label = QString::number(i + 1);
                 tip = QString("Guardar o disparar el punto HOT CUE %1").arg(i + 1);
@@ -2888,7 +2903,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             } else if (*currentPadMode == "SAMPLE") {
                 static const QStringList sampleLabels = {"S1", "S2", "S3", "S4"};
                 label = sampleLabels.at(i);
-                tip = "SAMPLE pendiente: los pads se activarán cuando el audio salga por el mezclador principal.";
+                tip = "Primera pulsación: cargar un archivo de audio. Siguientes pulsaciones: disparar el sample.";
             } else {
                 static const QStringList effectLabels = {"LPF", "HPF", "SOFT", "1 BEAT"};
                 static const QStringList effectTips = {
