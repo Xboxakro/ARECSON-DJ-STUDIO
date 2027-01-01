@@ -3572,10 +3572,13 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             else colour = "#e58aff";
         }
         bpmBadge->setText(valid ? QString::number(qRound(tempo)) : "—");
-        bpmBadge->setStyleSheet(QString(
-            "QLabel{background:#0b111c;color:%1;border:2px solid %1;"
-            "border-radius:24px;font-size:13px;font-weight:900;"
-            "font-family:monospace;padding:0px;}").arg(colour));
+        // Keep the platter-side BPM control visually restrained and consistent.
+        // Tempo category colours remain available in the BPM / COLOR panel;
+        // the compact deck badge uses a neutral dark face and a cool accent.
+        bpmBadge->setStyleSheet(
+            "QLabel{background:#111a29;color:#f2f6ff;border:2px solid #55c8e8;"
+            "border-radius:24px;font-size:13px;font-weight:1000;"
+            "font-family:monospace;padding:0px;}");
     });
     bpmBadgeTimer->start();
 
