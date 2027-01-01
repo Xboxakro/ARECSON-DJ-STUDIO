@@ -393,7 +393,7 @@ bool AudioEngine::startMicrophone(int inputDeviceIndex)
         ? &inputDevices_[static_cast<std::size_t>(inputDeviceIndex)].id : nullptr;
     ma_device_config inputConfig = ma_device_config_init(ma_device_type_capture);
     inputConfig.capture.format = ma_format_f32;
-    inputConfig.capture.channels = 1;
+    inputConfig.capture.channels = 2;
     inputConfig.capture.pDeviceID = selectedId;
     inputConfig.sampleRate = 48000;
     inputConfig.periodSizeInFrames = 256;
@@ -418,6 +418,7 @@ void AudioEngine::setMicrophoneEcho(float amount) noexcept { microphoneEcho_.sto
 void AudioEngine::setMicrophoneReverb(float amount) noexcept { microphoneReverb_.store(std::clamp(amount, 0.0f, 0.9f), std::memory_order_relaxed); }
 void AudioEngine::setMicrophoneEffect(int effect) noexcept { microphoneEffect_.store(std::clamp(effect, 0, 3), std::memory_order_relaxed); }
 void AudioEngine::setMicrophoneFilter(int mode) noexcept { microphoneFilterMode_.store(std::clamp(mode, 0, 3), std::memory_order_relaxed); }
+void AudioEngine::setMicrophoneChannel(int channelMode) noexcept { microphoneChannelMode_.store(std::clamp(channelMode, 0, 2), std::memory_order_relaxed); }
 void AudioEngine::setRollSubdivision(int subdivisionIndex) noexcept { rollSubdivisionIndex_.store(std::clamp(subdivisionIndex, 0, 3), std::memory_order_relaxed); }
 
 void AudioEngine::microphoneCallback(ma_device* device, void*, const void* input, ma_uint32 frames)
@@ -426,14 +427,19 @@ void AudioEngine::microphoneCallback(ma_device* device, void*, const void* input
     auto* self = static_cast<AudioEngine*>(device->pUserData);
     if (!self) return;
     const auto* samples = static_cast<const float*>(input);
+    const ma_uint32 channels = std::max<ma_uint32>(1, device->capture.channels);
+    const int channelMode = self->microphoneChannelMode_.load(std::memory_order_relaxed);
     auto write = self->microphoneWrite_.load(std::memory_order_relaxed);
     const auto read = self->microphoneRead_.load(std::memory_order_acquire);
     const auto available = MicrophoneRingFrames - static_cast<std::size_t>(write - read);
     const auto count = std::min<std::size_t>(frames, available);
     float peak = 0.0f;
     for (std::size_t i = 0; i < count; ++i) {
-        self->microphoneRing_[static_cast<std::size_t>((write + i) % MicrophoneRingFrames)] = samples[i];
-        peak = std::max(peak, std::abs(samples[i]));
+        const float left = samples[i * channels];
+        const float right = channels > 1 ? samples[i * channels + 1] : left;
+        const float mono = channelMode == 0 ? left : (channelMode == 1 ? right : 0.5f * (left + right));
+        self->microphoneRing_[static_cast<std::size_t>((write + i) % MicrophoneRingFrames)] = mono;
+        peak = std::max(peak, std::abs(mono));
     }
     self->microphonePeak_.store(peak, std::memory_order_relaxed);
     self->microphoneWrite_.store(write + count, std::memory_order_release);
