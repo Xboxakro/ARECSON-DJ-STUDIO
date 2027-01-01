@@ -649,38 +649,65 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     connect(recordingButton, &QPushButton::clicked, recordAction, &QAction::trigger);
     layout->addLayout(header);
     // Upper ARECSON rail: part of the continuous physical controller shell.
-    // Both speaker positions remain empty white openings, without grilles or cones.
+    // Dual-deck information display replacing the Party Mix Live speaker openings.
+    // The monitor shows only live deck data; BPM stays explicitly unavailable until
+    // the audio engine provides a real analysis result.
     auto *diyExpansionRail = new QFrame;
     diyExpansionRail->setObjectName("diyExpansionRail");
     diyExpansionRail->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    diyExpansionRail->setMinimumHeight(78);
-    diyExpansionRail->setMaximumHeight(104);
+    diyExpansionRail->setMinimumHeight(112);
+    diyExpansionRail->setMaximumHeight(148);
     diyExpansionRail->setStyleSheet(
         "#diyExpansionRail{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #202633,stop:0.45 #111722,stop:1 #090d14);"
         "border:1px solid #3b4352;border-radius:7px;}");
     auto *diyRailLayout = new QHBoxLayout(diyExpansionRail);
-    diyRailLayout->setContentsMargins(18, 5, 18, 5);
-    diyRailLayout->setSpacing(12);
-    auto makeSpeakerOpening = [diyExpansionRail](const QString &name) {
-        auto *speaker = new SpeakerOpeningWidget(diyExpansionRail);
-        speaker->setObjectName(name);
-        return speaker;
+    diyRailLayout->setContentsMargins(10, 7, 10, 7);
+    diyRailLayout->setSpacing(10);
+    QLabel *railTrackA = nullptr, *railTimeA = nullptr, *railBpmA = nullptr;
+    QLabel *railTrackB = nullptr, *railTimeB = nullptr, *railBpmB = nullptr;
+    auto makeDeckMonitor = [diyExpansionRail](const QString &deckName,
+            QLabel **trackOut, QLabel **timeOut, QLabel **bpmOut) {
+        auto *panel = new QFrame(diyExpansionRail);
+        panel->setObjectName("deckMonitor" + deckName);
+        panel->setMinimumWidth(180);
+        panel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+        panel->setStyleSheet("QFrame#deckMonitor" + deckName +
+            "{background:#080c14;border:1px solid #46516a;border-radius:6px;}");
+        auto *v = new QVBoxLayout(panel);
+        v->setContentsMargins(10, 5, 10, 5);
+        v->setSpacing(3);
+        auto *heading = new QLabel(deckName);
+        heading->setStyleSheet("color:#a99aff;font-size:10px;font-weight:900;letter-spacing:2px;border:0;");
+        auto *track = new QLabel("SIN CANCIÓN CARGADA");
+        track->setMinimumWidth(0);
+        track->setWordWrap(false);
+        track->setTextInteractionFlags(Qt::NoTextInteraction);
+        track->setStyleSheet("color:#f2f4fb;font-size:13px;font-weight:900;border:0;");
+        auto *time = new QLabel("00:00 / 00:00  ·  EN ESPERA");
+        time->setStyleSheet("color:#ffb18f;font-size:10px;font-weight:800;border:0;");
+        auto *bpm = new QLabel("BPM  —  ·  SIN ANÁLISIS");
+        bpm->setStyleSheet("color:#91d8ff;font-size:10px;font-weight:900;border:0;");
+        v->addWidget(heading);
+        v->addWidget(track, 1);
+        v->addWidget(time);
+        v->addWidget(bpm);
+        *trackOut = track;
+        *timeOut = time;
+        *bpmOut = bpm;
+        return panel;
     };
-    auto *leftSpeaker = makeSpeakerOpening("leftSpeakerOpening");
-    auto *rightSpeaker = makeSpeakerOpening("rightSpeakerOpening");
+    auto *leftMonitor = makeDeckMonitor("DECK A", &railTrackA, &railTimeA, &railBpmA);
+    auto *rightMonitor = makeDeckMonitor("DECK B", &railTrackB, &railTimeB, &railBpmB);
     auto *diyRailLabel = new QLabel("ARECSON");
     diyRailLabel->setAlignment(Qt::AlignCenter);
-    diyRailLabel->setMinimumWidth(120);
-    diyRailLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    diyRailLabel->setMinimumWidth(112);
+    diyRailLabel->setMaximumWidth(150);
     diyRailLabel->setStyleSheet(
-        "color:#aeb6c5;font-size:31px;font-weight:1000;letter-spacing:8px;"
-        "background:transparent;border:0;padding:4px;"
-        "qproperty-alignment: AlignCenter;");
-    diyRailLayout->addWidget(leftSpeaker, 0, Qt::AlignVCenter);
-    diyRailLayout->addStretch(1);
+        "color:#d5d9e4;font-size:20px;font-weight:1000;letter-spacing:4px;"
+        "background:transparent;border:0;padding:4px;");
+    diyRailLayout->addWidget(leftMonitor, 1);
     diyRailLayout->addWidget(diyRailLabel, 0, Qt::AlignCenter);
-    diyRailLayout->addStretch(1);
-    diyRailLayout->addWidget(rightSpeaker, 0, Qt::AlignVCenter);
+    diyRailLayout->addWidget(rightMonitor, 1);
     // The upper rail is inserted into the same controller shell below.
 
     // Three-column console: left player, physical-style centre mixer, right player.
@@ -1295,7 +1322,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     });
     connect(&midi, &MidiManager::midiMessage, this, &MainWindow::handleMidiMessage);
     auto *positionTimer = new QTimer(this);
-    connect(positionTimer, &QTimer::timeout, this, [this, multiTrackA, multiTrackB, multiTimeA, multiTimeB, loopStatus, recordingButton, recordingTime, recordIndicator] {
+    connect(positionTimer, &QTimer::timeout, this, [this, multiTrackA, multiTrackB, multiTimeA, multiTimeB, railTrackA, railTrackB, railTimeA, railTimeB, loopStatus, recordingButton, recordingTime, recordIndicator] {
         static QElapsedTimer recordingClock;
         static bool recordingWasActive = false;
         static qint64 lastRecordingSeconds = 0;
@@ -1362,6 +1389,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         };
         multiTimeA->setText(formatMultiTime(&leftDeck) + (leftDeck.loopActive() ? "  ·  BUCLE ACTIVO" : "  ·  SIN BUCLE"));
         multiTimeB->setText(formatMultiTime(&rightDeck) + (rightDeck.loopActive() ? "  ·  BUCLE ACTIVO" : "  ·  SIN BUCLE"));
+        railTrackA->setText(leftDeck.isLoaded() ? leftTrack->text() : "SIN CANCIÓN CARGADA");
+        railTrackB->setText(rightDeck.isLoaded() ? rightTrack->text() : "SIN CANCIÓN CARGADA");
+        railTimeA->setText(formatMultiTime(&leftDeck));
+        railTimeB->setText(formatMultiTime(&rightDeck));
         loopStatus->setText(QString("DECK A: %1  ·  DECK B: %2").arg(leftDeck.loopActive() ? "BUCLE ACTIVO" : "SIN BUCLE", rightDeck.loopActive() ? "BUCLE ACTIVO" : "SIN BUCLE"));
         if (leftWaveform) leftWaveform->setPosition(leftPosition, leftDeck.duration());
         if (rightWaveform) rightWaveform->setPosition(rightPosition, rightDeck.duration());
