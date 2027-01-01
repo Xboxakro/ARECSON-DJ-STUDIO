@@ -522,6 +522,12 @@ void AudioEngine::setDeckFilter(int deck, float filter)
     deckControls_[deck].filter = filter;
     mixer_.setDeckControls(deck, deckControls_[deck]);
 }
+void AudioEngine::setDeckEcho(int deck, float amount)
+{
+    if (deck < 0 || deck > 1) return;
+    deckControls_[deck].echo = std::clamp(amount, 0.0f, 1.0f);
+    mixer_.setDeckControls(deck, deckControls_[deck]);
+}
 void AudioEngine::setDeckPitch(int deck, float percent)
 {
     if (deck < 0 || deck > 1) return;
