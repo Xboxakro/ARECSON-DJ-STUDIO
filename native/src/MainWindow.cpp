@@ -1118,9 +1118,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     libraryDock->setObjectName("musicLibraryDock");
     libraryDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
     libraryDock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
-    libraryDock->setMinimumWidth(240);
-    // Cap the dock at roughly 28% of a 1920px workspace so the mixer and both decks retain breathing room.
-    libraryDock->setMaximumWidth(540);
+    libraryDock->setMinimumWidth(320);
+    libraryDock->setMaximumWidth(360);
     multiView->setObjectName("multifunctionPanel");
     multiView->setMinimumHeight(100);
     multiView->setMaximumHeight(120);
@@ -2302,8 +2301,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         "QTabWidget::pane{border:1px solid #344158;background:#111925;}"
         "QTabBar::tab{background:#1b2636;color:#9eafc6;padding:8px 9px;font-size:9px;font-weight:900;border:1px solid #344158;}"
         "QTabBar::tab:selected{background:#354866;color:#ffffff;border-bottom:2px solid #59d8cb;}");
-    leftTabs->addTab(libraryPanel, "MÚSICA");
-    libraryDock->setWidget(leftTabs);
+    libraryDock->setWidget(libraryPanel);
     connect(librarySearch, &QLineEdit::textChanged, trackLibrary, [trackLibrary](const QString &query) {
         const QString needle = query.trimmed();
         for (int i = 0; i < trackLibrary->count(); ++i) {
@@ -2567,7 +2565,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     // Keep the left library/tools dock deliberately narrow so the controller
     // receives most of the horizontal workspace.
     addDockWidget(Qt::LeftDockWidgetArea, libraryDock);
-    resizeDocks({libraryDock}, {270}, Qt::Horizontal);
+    resizeDocks({libraryDock}, {340}, Qt::Horizontal);
     // Unified right-side performance workspace: the Numark controller itself
     // remains untouched. The dock only adds software tools around it.
     // All performance tools share the library's left-hand tab column.
@@ -2601,6 +2599,41 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     fxToolsLayout->addStretch(1);
     leftTabs->addTab(fxToolsPage, "FX");
 
+    auto *voiceFxPage = new QWidget(leftTabs);
+    auto *voiceFxLayout = new QVBoxLayout(voiceFxPage);
+    voiceFxLayout->setContentsMargins(10, 10, 10, 10); voiceFxLayout->setSpacing(6);
+    auto *voiceTitle = new QLabel("VOICE FX · MICRÓFONO"); voiceTitle->setStyleSheet("color:#9fe9df;font-size:11px;font-weight:900;"); voiceFxLayout->addWidget(voiceTitle);
+    auto *voiceInput = new QComboBox(voiceFxPage); voiceInput->setObjectName("voiceFxDockInput"); voiceInput->addItem("Entrada predeterminada");
+    const auto voiceInputs = engine.inputDevices();
+    for (const auto &device : voiceInputs) voiceInput->addItem(QString::fromStdString(device.name));
+    voiceFxLayout->addWidget(new QLabel("ENTRADA", voiceFxPage)); voiceFxLayout->addWidget(voiceInput);
+    auto *voiceStatus = new QLabel(engine.microphoneAvailable() ? "Micrófono disponible" : "Micrófono sin abrir", voiceFxPage); voiceStatus->setWordWrap(true); voiceFxLayout->addWidget(voiceStatus);
+    auto *voiceMeter = new QProgressBar(voiceFxPage); voiceMeter->setRange(0, 1000); voiceMeter->setTextVisible(false); voiceMeter->setFixedHeight(12); voiceFxLayout->addWidget(voiceMeter);
+    auto *voiceOn = new QCheckBox("MIC ON / MONITORIZAR", voiceFxPage); voiceOn->setEnabled(engine.microphoneAvailable()); voiceFxLayout->addWidget(voiceOn);
+    auto addVoiceSlider = [voiceFxPage, voiceFxLayout](const QString &caption, int maximum, int initial) {
+        auto *label = new QLabel(caption, voiceFxPage); label->setStyleSheet("color:#cbd5e4;font-size:9px;font-weight:800;");
+        auto *slider = new QSlider(Qt::Horizontal, voiceFxPage); slider->setRange(0, maximum); slider->setValue(initial); slider->setEnabled(false);
+        voiceFxLayout->addWidget(label); voiceFxLayout->addWidget(slider); return slider;
+    };
+    auto *voiceGain = addVoiceSlider("NIVEL DE VOZ", 200, 80);
+    auto *voiceEcho = addVoiceSlider("ECHO / DELAY", 85, 0);
+    auto *voiceReverb = addVoiceSlider("REVERB", 90, 0);
+    auto *voiceCharacter = new QComboBox(voiceFxPage); voiceCharacter->addItems({"CLEAN", "RADIO", "DISTORTION", "ROBOT"}); voiceCharacter->setEnabled(false);
+    voiceFxLayout->addWidget(new QLabel("CARÁCTER DE VOZ", voiceFxPage)); voiceFxLayout->addWidget(voiceCharacter);
+    auto *voiceNote = new QLabel("Pitch/Formant y filtro vocal dedicado requieren nuevos parámetros DSP; quedan pendientes.", voiceFxPage); voiceNote->setWordWrap(true); voiceNote->setStyleSheet("color:#91a0b6;font-size:8px;"); voiceFxLayout->addWidget(voiceNote);
+    auto *voiceMeterTimer = new QTimer(voiceFxPage); voiceMeterTimer->setInterval(40);
+    connect(voiceMeterTimer, &QTimer::timeout, voiceFxPage, [this, voiceMeter] { voiceMeter->setValue(qRound(std::clamp(engine.microphonePeak(), 0.0f, 1.0f) * 1000.0f)); }); voiceMeterTimer->start();
+    connect(voiceInput, qOverload<int>(&QComboBox::currentIndexChanged), voiceFxPage, [this, voiceInput, voiceStatus, voiceOn, voiceGain, voiceEcho, voiceReverb, voiceCharacter](int index) {
+        const bool opened = engine.startMicrophone(index == 0 ? -1 : index - 1);
+        voiceStatus->setText(opened ? QString("Entrada activa: %1").arg(voiceInput->currentText()) : "No se pudo abrir la entrada seleccionada.");
+        voiceOn->setEnabled(opened); voiceGain->setEnabled(opened); voiceEcho->setEnabled(opened); voiceReverb->setEnabled(opened); voiceCharacter->setEnabled(opened); if (!opened) voiceOn->setChecked(false);
+    });
+    connect(voiceOn, &QCheckBox::toggled, this, [this](bool on) { engine.setMicrophoneEnabled(on); });
+    connect(voiceGain, &QSlider::valueChanged, this, [this](int value) { engine.setMicrophoneGain(value / 100.0f); });
+    connect(voiceEcho, &QSlider::valueChanged, this, [this](int value) { engine.setMicrophoneEcho(value / 100.0f); });
+    connect(voiceReverb, &QSlider::valueChanged, this, [this](int value) { engine.setMicrophoneReverb(value / 100.0f); });
+    connect(voiceCharacter, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int index) { engine.setMicrophoneEffect(index); });
+    leftTabs->addTab(voiceFxPage, "VOICE FX");
     auto *samplesPage = new QWidget(leftTabs);
     auto *samplesLayout = new QVBoxLayout(samplesPage);
     samplesLayout->setContentsMargins(12, 12, 12, 12);
@@ -2675,9 +2708,17 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     });
     lightsLayout->addWidget(lightsToggle);
     lightsLayout->addStretch(1);
-    leftTabs->addTab(lightsPage, "LUCES");
+    leftTabs->addTab(lightsPage, "LUCES");    auto *rightDock = new QDockWidget("LOOPS / VOICE FX", this);
+    rightDock->setObjectName("arecsonRightToolsDock");
+    rightDock->setAllowedAreas(Qt::RightDockWidgetArea | Qt::LeftDockWidgetArea);
+    rightDock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
+    rightDock->setMinimumWidth(320); rightDock->setMaximumWidth(360);
+    rightDock->setWidget(leftTabs);
+    addDockWidget(Qt::RightDockWidgetArea, rightDock);
+    resizeDocks({rightDock}, {340}, Qt::Horizontal);
+
     libraryDock->setWindowTitle("ARECSON · BIBLIOTECA Y PERFORMANCE");
-    resizeDocks({libraryDock}, {500}, Qt::Horizontal);
+    resizeDocks({libraryDock}, {340}, Qt::Horizontal);
     auto persistLibrary = [trackLibrary] {
         QStringList paths;
         for (int i = 0; i < trackLibrary->count(); ++i)
