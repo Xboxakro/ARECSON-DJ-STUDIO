@@ -3,6 +3,7 @@
 #include <QCryptographicHash>
 #include <QSettings>
 #include <algorithm>
+#include <cmath>
 #include <QTimer>
 
 Deck::Deck(AudioEngine* engine, int index, QObject *parent)
@@ -221,6 +222,41 @@ void Deck::toggleLoop()
 }
 
 bool Deck::loopActive() const noexcept { return loopActive_; }
+
+float Deck::bpm() const noexcept
+{
+    return engine_ ? engine_->detectedBpm(index_) : 0.0f;
+}
+
+bool Deck::syncTo(const Deck& master)
+{
+    if (!isLoaded() || !master.isLoaded()) return false;
+    const float ownBpm = bpm();
+    const float masterBpm = master.bpm();
+    if (ownBpm < 60.0f || ownBpm > 200.0f ||
+        masterBpm < 60.0f || masterBpm > 200.0f) return false;
+
+    const double ratio = static_cast<double>(masterBpm) / ownBpm;
+    const double pitchPercent = (ratio - 1.0) * 100.0;
+    if (pitchPercent < -8.0 || pitchPercent > 8.0) return false;
+
+    // Match the nearest beat-grid phase as well as tempo. The grid is anchored
+    // to the beginning of each file; tracks with an intro offset may need a
+    // manual nudge after SYNC.
+    const double ownBeatMs = 60000.0 / ownBpm;
+    const double masterBeatMs = 60000.0 / masterBpm;
+    const double masterPhase = std::fmod(
+        std::max(0.0, static_cast<double>(master.position())), masterBeatMs);
+    const double ownBase = std::floor(
+        std::max(0.0, static_cast<double>(position())) / ownBeatMs) * ownBeatMs;
+    const qint64 alignedPosition = static_cast<qint64>(std::clamp(
+        ownBase + masterPhase * (ownBeatMs / masterBeatMs),
+        0.0, std::max(0.0, static_cast<double>(duration() - 1))));
+
+    setPitch(static_cast<float>(pitchPercent));
+    seek(alignedPosition);
+    return true;
+}
 
 void Deck::setJogTouch(bool touched)
 {
