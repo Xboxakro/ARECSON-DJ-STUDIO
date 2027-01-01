@@ -1304,7 +1304,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     libraryDock->setObjectName("musicLibraryDock");
     libraryDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
     libraryDock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
-    libraryDock->setMinimumWidth(270);
+    libraryDock->setMinimumWidth(205);
     multiView->setObjectName("multifunctionPanel");
     multiView->setMinimumHeight(145);
     multiView->setMaximumHeight(190);
@@ -2127,9 +2127,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *controllerStage = new QHBoxLayout;
     controllerStage->setContentsMargins(8, 2, 8, 2);
     controllerStage->setSpacing(10);
-    controllerStage->addWidget(leftPortsPanel, 0);
+    // Keep the controller at its natural aspect ratio. Connection and RGB
+    // panels live in the right-side tools tabs, not beside the controller.
     controllerStage->addWidget(shellHost, 1);
-    controllerStage->addWidget(rightPortsPanel, 0);
     pageLayout->addLayout(controllerStage, 1);
 
     auto *portDetectionTimer = new QTimer(this);
@@ -2325,27 +2325,34 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     librarySearch->setClearButtonEnabled(true);
     librarySearch->setStyleSheet("QLineEdit{background:#0b0e16;color:#edf0fa;border:1px solid #414968;border-radius:6px;padding:7px;}");
     libraryLayout->addWidget(librarySearch);
-    auto *libraryToolbar = new QHBoxLayout;
-    auto *addTracks = new QPushButton("AÑADIR CANCIONES");
+    // Compact two-row toolbar: keep every library action readable in a narrow dock.
+    auto *libraryToolbar = new QGridLayout;
+    libraryToolbar->setHorizontalSpacing(5);
+    libraryToolbar->setVerticalSpacing(5);
+    auto *addTracks = new QPushButton("AÑADIR");
     addTracks->setIcon(style()->standardIcon(QStyle::SP_FileDialogNewFolder));
     auto *removeTracks = new QPushButton("QUITAR");
     removeTracks->setIcon(style()->standardIcon(QStyle::SP_TrashIcon));
     auto *clearTracks = new QPushButton("VACIAR");
     clearTracks->setIcon(style()->standardIcon(QStyle::SP_DialogResetButton));
-    auto *sortBpm = new QPushButton("ORDENAR BPM ↑");
+    auto *sortBpm = new QPushButton("BPM ↑");
     sortBpm->setToolTip("Ordena la biblioteca por BPM detectados; los temas pendientes o sin BPM quedan al final.");
     auto *targetDeck = new QComboBox;
     targetDeck->addItems({"DECK A", "DECK B"});
     auto *loadSelected = new QPushButton("CARGAR SELECCIÓN");
     loadSelected->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
-    libraryToolbar->addWidget(addTracks);
-    libraryToolbar->addWidget(removeTracks);
-    libraryToolbar->addWidget(clearTracks);
-    libraryToolbar->addWidget(sortBpm);
-    libraryToolbar->addStretch(1);
-    libraryToolbar->addWidget(new QLabel("Destino:"));
-    libraryToolbar->addWidget(targetDeck);
-    libraryToolbar->addWidget(loadSelected);
+    for (QPushButton *button : {addTracks, removeTracks, clearTracks, sortBpm, loadSelected}) {
+        button->setMinimumWidth(0);
+        button->setMinimumHeight(30);
+        button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    }
+    libraryToolbar->addWidget(addTracks, 0, 0);
+    libraryToolbar->addWidget(removeTracks, 0, 1);
+    libraryToolbar->addWidget(clearTracks, 0, 2);
+    libraryToolbar->addWidget(sortBpm, 0, 3);
+    libraryToolbar->addWidget(new QLabel("Destino:"), 1, 0);
+    libraryToolbar->addWidget(targetDeck, 1, 1);
+    libraryToolbar->addWidget(loadSelected, 1, 2, 1, 2);
     libraryLayout->addLayout(libraryToolbar);
     auto *trackLibrary = new TrackLibraryWidget(libraryPanel);
     // Whole-library BPM analysis runs off the GUI thread. Results are matched
@@ -2657,14 +2664,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     // secondary tools (loops) on the right, leaving the compact controller
     // in the central work area.
     addDockWidget(Qt::LeftDockWidgetArea, libraryDock);
-    resizeDocks({libraryDock}, {320}, Qt::Horizontal);
+    resizeDocks({libraryDock}, {245}, Qt::Horizontal);
     // Unified right-side performance workspace: the Numark controller itself
     // remains untouched. The dock only adds software tools around it.
     auto *toolsDock = new QDockWidget("ARECSON PERFORMANCE", this);
     toolsDock->setObjectName("performanceToolsDock");
     toolsDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
     toolsDock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
-    toolsDock->setMinimumWidth(250);
+    toolsDock->setMinimumWidth(220);
     auto *toolsTabs = new QTabWidget(toolsDock);
     toolsTabs->setObjectName("performanceToolsTabs");
     toolsTabs->setDocumentMode(true);
@@ -2674,6 +2681,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         "font-size:9px;font-weight:900;border:1px solid #344158;}"
         "QTabBar::tab:selected{background:#354866;color:#ffffff;border-bottom:2px solid #59d8cb;}");
     toolsTabs->addTab(loopPage, "LOOPS");
+    toolsTabs->addTab(leftPortsPanel, "CONEXIONES");
 
     auto *fxToolsPage = new QWidget(toolsTabs);
     auto *fxToolsLayout = new QVBoxLayout(fxToolsPage);
@@ -2780,7 +2788,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 
     toolsDock->setWidget(toolsTabs);
     addDockWidget(Qt::RightDockWidgetArea, toolsDock);
-    resizeDocks({libraryDock, toolsDock}, {320, 280}, Qt::Horizontal);
+    resizeDocks({libraryDock, toolsDock}, {245, 255}, Qt::Horizontal);
 
     auto persistLibrary = [trackLibrary] {
         QStringList paths;
