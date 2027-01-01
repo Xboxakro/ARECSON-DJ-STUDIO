@@ -1166,6 +1166,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         micMeter->setRange(0, 1000);
         micMeter->setValue(0);
         micMeter->setTextVisible(false);
+        micMeter->setEnabled(engine.microphoneAvailable());
         micMeter->setFixedHeight(14);
         layout->addWidget(micMeter);
         auto *micMeterTimer = new QTimer(&dialog);
