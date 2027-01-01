@@ -138,6 +138,10 @@ void Deck::setEcho(float amount)
 {
     if (engine_) engine_->setDeckEcho(index_, amount);
 }
+void Deck::setFx(int effect, float wet)
+{
+    if (engine_) engine_->setDeckFx(index_, effect, wet);
+}
 void Deck::setHotCue(int slot)
 {
     if (slot < 0 || slot >= 4) return;
