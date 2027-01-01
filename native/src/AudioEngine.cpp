@@ -628,7 +628,7 @@ void AudioEngine::setDeckEcho(int deck, float amount)
 void AudioEngine::setDeckFx(int deck, int effect, float wet, float parameter)
 {
     if (deck < 0 || deck > 1) return;
-    deckControls_[deck].fxType = std::clamp(effect, 0, 4);
+    deckControls_[deck].fxType = std::clamp(effect, 0, 5);
     deckControls_[deck].fxWet = std::clamp(wet, 0.0f, 1.0f);
     deckControls_[deck].fxParameter = std::clamp(parameter, 0.0f, 1.0f);
     deckControls_[deck].echo = 0.0f;
