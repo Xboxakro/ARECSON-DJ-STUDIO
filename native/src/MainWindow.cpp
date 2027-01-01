@@ -1222,7 +1222,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         }
         persistLibrary();
     }
-    auto addLibraryFiles = [this, trackLibrary, persistLibrary] {
+    auto addLibraryFiles = [this, trackLibrary, persistLibrary, syncBrowseRange] {
         const QStringList files = QFileDialog::getOpenFileNames(this, "Añadir canciones a la biblioteca", QString(),
             "Audio (*.mp3 *.wav *.flac *.ogg *.m4a *.aac);;Todos los archivos (*)");
         for (const QString &path : files) {
@@ -1238,7 +1238,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         syncBrowseRange();
     };
     connect(addTracks, &QPushButton::clicked, this, addLibraryFiles);
-    connect(removeTracks, &QPushButton::clicked, this, [trackLibrary, persistLibrary] {
+    connect(removeTracks, &QPushButton::clicked, this, [trackLibrary, persistLibrary, syncBrowseRange] {
         const auto selected = trackLibrary->selectedItems();
         for (auto *item : selected) delete trackLibrary->takeItem(trackLibrary->row(item));
         persistLibrary();
