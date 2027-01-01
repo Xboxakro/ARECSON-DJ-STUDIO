@@ -1209,7 +1209,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         layout->addWidget(close);
         connect(inputDevice, qOverload<int>(&QComboBox::currentIndexChanged), &dialog,
                 [this, inputDevice, status, enabled, gain, echo, effect](int index) {
+            const bool wasEnabled = enabled->isChecked();
             const bool opened = engine.startMicrophone(index == 0 ? -1 : index - 1);
+            if (opened && wasEnabled) engine.setMicrophoneEnabled(true);
             status->setText(opened
                 ? QString("Micrófono activo: %1").arg(inputDevice->currentText())
                 : QString("No se pudo abrir %1. Comprueba permisos o conexión.")
