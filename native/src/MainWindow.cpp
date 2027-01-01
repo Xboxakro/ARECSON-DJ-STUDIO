@@ -1312,7 +1312,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     deckA->setStyleSheet("QGroupBox#deckA{background:transparent;border:0;margin:0;padding:0;}");
     deckB->setStyleSheet("QGroupBox#deckB{background:transparent;border:0;margin:0;padding:0;}");
     // Symmetric broad decks flank a compact centre strip.
-    console->addWidget(deckA, 9);
+    console->addWidget(deckA, 3);
     auto *mixer = new QGroupBox("MEZCLADOR CENTRAL");
     auto *mixLayout = new QVBoxLayout(mixer);
     mixLayout->setContentsMargins(10, 18, 10, 12);
@@ -1642,8 +1642,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     mixer->setTitle(QString());
     mixer->setObjectName("centralMixerSurface");
     mixer->setStyleSheet("QGroupBox#centralMixerSurface{background:transparent;border:0;margin:0;padding:0;}");
-    console->addWidget(mixer, 3);
-    console->addWidget(deckB, 9);
+    console->addWidget(mixer, 2);
+    console->addWidget(deckB, 3);
     // Keep the performance surface uncluttered; MIDI setup lives on its own tab.
     auto *workspace = new QTabWidget;
     workspace->setDocumentMode(true);
