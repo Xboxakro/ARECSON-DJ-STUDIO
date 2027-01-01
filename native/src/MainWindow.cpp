@@ -278,29 +278,6 @@ private:
     bool touched_=false;
 };
 
-class SpeakerOpeningWidget final : public QFrame
-{
-public:
-    explicit SpeakerOpeningWidget(QWidget *parent = nullptr) : QFrame(parent)
-    {
-        setMinimumSize(54, 54);
-        setMaximumSize(82, 82);
-        setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-        setAttribute(Qt::WA_TranslucentBackground, false);
-    }
-protected:
-    void paintEvent(QPaintEvent *) override
-    {
-        QPainter p(this);
-        p.setRenderHint(QPainter::Antialiasing);
-        const QRectF opening = rect().adjusted(2, 2, -2, -2);
-        // Empty white opening only: no grille, perforations, cone or speaker artwork.
-        p.setPen(QPen(QColor("#687080"), 2.0));
-        p.setBrush(QColor("#ffffff"));
-        p.drawEllipse(opening);
-    }
-};
-
 class FrequencyLinesWidget final : public QWidget
 {
 public:
@@ -648,8 +625,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     header->addWidget(recordPanel);
     connect(recordingButton, &QPushButton::clicked, recordAction, &QAction::trigger);
     layout->addLayout(header);
-    // Upper ARECSON rail: part of the continuous physical controller shell.
-    // Dual-deck information display replacing the Party Mix Live speaker openings.
+    // Separate software status rail. It is deliberately OUTSIDE the physical
+    // controller shell: the speaker-free Party Mix II reference has no speaker
+    // cut-outs and this display must not distort the controller's face geometry.
     // The monitor shows only live deck data; BPM stays explicitly unavailable until
     // the audio engine provides a real analysis result.
     auto *diyExpansionRail = new QFrame;
@@ -1032,10 +1010,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *shellLayout = new QVBoxLayout(controllerShell);
     shellLayout->setContentsMargins(8, 8, 8, 8);
     shellLayout->setSpacing(0);
-    shellLayout->addWidget(diyExpansionRail, 0);
     shellLayout->addLayout(console, 1);
     auto *pageLayout = new QVBoxLayout(performancePage);
     pageLayout->setContentsMargins(0, 0, 0, 0);
+    pageLayout->setSpacing(6);
+    // Keep live track information visible as application chrome, not as part
+    // of the printed/physical controller decal.
+    pageLayout->addWidget(diyExpansionRail, 0);
     pageLayout->addWidget(controllerShell, 1);
     workspace->addTab(performancePage, "  MEZCLA  ");
     auto *midiBox = new QGroupBox("PARTY MIX LIVE — ASIGNACIÓN MIDI / MONITOR DE EVENTOS");
