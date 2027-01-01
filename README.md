@@ -9,7 +9,8 @@ Aplicación DJ nativa de dos decks para Windows 10/11 y Linux x86_64, desarrolla
 - Reproducción, pausa, parada, CUE, búsqueda y visualización de forma de onda.
 - Volumen por canal, volumen master y crossfader.
 - Pitch por deck, ecualización LOW/MID/HIGH y filtro.
-- Controles de Hot Cue y loops básicos en la interfaz.
+- Hot Cues y loops básicos.
+- Ocho slots de samples one-shot (cuatro por deck): carga de archivo en la primera pulsación y disparo desde el mezclador maestro, con hasta 30 segundos por slot.
 - Entrada MIDI mediante RtMidi en Linux y WinMM en Windows.
 - Selección de dispositivo MIDI, monitor de eventos y MIDI Learn con asignaciones persistentes.
 - Base de motor de audio para jog con velocidad positiva/negativa y detección de toque.
@@ -37,7 +38,6 @@ El éxito de compilación no certifica que el programa esté terminado. El proye
 - Verificar preescucha CUE independiente con una salida multicanal adecuada.
 - Comparar la interfaz con la controladora física para certificar la correspondencia visual 1:1; la calcomanía fotográfica fiel sigue pendiente y la interfaz actual aún usa una cara vectorial.
 - Implementar análisis automático de BPM y beatgrid; todavía no están implementados. SYNC permanece deshabilitado hasta que se validen BPM y alineación de beats.
-- Completar la integración de samples en el mezclador principal; el modo SAMPLE todavía está pendiente.
 
 Las pruebas DSP actuales cubren el núcleo de mezcla de audio, no sustituyen las pruebas de hardware ni las escuchas reales.
 
