@@ -3055,8 +3055,10 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     returnCue->setToolTip("Detiene el deck y vuelve al punto CUE guardado");
     auto *sync = new QPushButton("SYNC");
     sync->setObjectName("physicalSync");
-    sync->setEnabled(true);
-    sync->setToolTip("Sincronización básica por BPM estimado y fase aproximada. Requiere dos pistas analizadas.");
+    // Keep SYNC unavailable until beat-grid phase detection and real-controller
+    // validation are complete. Never present approximate seeking as working SYNC.
+    sync->setEnabled(false);
+    sync->setToolTip("SYNC pendiente: requiere detección de beatgrid/fase y validación con la Party Mix Live.");
     sync->setMinimumSize(66, 48);
     sync->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     sync->setStyleSheet("QPushButton{background:transparent;color:transparent;border:0;padding:0;} QPushButton:disabled{background:transparent;color:transparent;border:0;}");
