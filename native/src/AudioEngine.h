@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AudioMixerCore.h"
+#include "AcidSynthCore.h"
 #include <miniaudio.h>
 #include <array>
 #include <atomic>
@@ -40,6 +41,13 @@ public:
     void setMicrophoneFilter(int mode) noexcept;
     void setMicrophoneChannel(int channelMode) noexcept;
     void setRollSubdivision(int subdivisionIndex) noexcept;
+    void setAcidStep(int index, bool enabled, int note, int length) noexcept;
+    void setAcidRunning(bool running) noexcept;
+    void setAcidTempo(float bpm) noexcept;
+    void setAcidWaveform(int waveform) noexcept;
+    void setAcidParameters(float cutoff, float resonance, float envMod, float decay, float drive, float volume) noexcept;
+    float activeDeckBpm() const noexcept;
+    int activeDeckIndex() const noexcept;
     std::vector<OutputDevice> outputDevices() const;
     bool hasIndependentCueOutput() const noexcept;
     bool startRecording(const std::string& path);
@@ -169,6 +177,8 @@ private:
     std::mutex sampleStorageMutex_;
     std::vector<std::unique_ptr<std::vector<float>>> sampleStorage_;
     AudioMixerCore mixer_{48000.0};
+    AcidSynthCore acidSynth_{48000.0};
+    std::atomic<int> activeDeck_{0};
     AudioMixerCore::DeckControls deckControls_[2];
     std::array<std::atomic<bool>, 2> cueMonitor_{{false, false}};
     std::array<std::atomic<float>, 2> deckPeak_{{0.0f, 0.0f}};
