@@ -341,12 +341,19 @@ protected:
             const bool active = button->isChecked();
             QLinearGradient key(r.topLeft(), r.bottomRight());
             const bool transport = object == "physicalSync" || object == "physicalCueReturn";
+            const bool modeKey = object == "physicalPadMode";
             const bool disabled = !button->isEnabled();
-            const QColor accent = object == "physicalCueReturn" ? QColor("#ffb176") : QColor("#62d9c8");
-            key.setColorAt(0, active ? QColor("#57d9c8") : (disabled ? QColor("#394252") : (transport ? accent.darker(175) : QColor("#45536a"))));
-            key.setColorAt(.12, active ? QColor("#245e61") : (disabled ? QColor("#222a37") : (transport ? accent.darker(250) : QColor("#29374a"))));
+            QColor accent = object == "physicalCueReturn" ? QColor("#ffb176") : QColor("#62d9c8");
+            if (modeKey) {
+                const QString mode = button->property("padMode").toString();
+                if (mode == "HOT CUE") accent = QColor("#ff526c");
+                else if (mode == "BUCLE AUTO") accent = QColor("#ffbd5b");
+                else accent = QColor("#b99aff");
+            }
+            key.setColorAt(0, active ? QColor("#57d9c8") : (disabled ? QColor("#394252") : ((transport || modeKey) ? accent.darker(175) : QColor("#45536a"))));
+            key.setColorAt(.12, active ? QColor("#245e61") : (disabled ? QColor("#222a37") : ((transport || modeKey) ? accent.darker(250) : QColor("#29374a"))));
             key.setColorAt(1, QColor("#101925"));
-            p.setPen(QPen(disabled ? QColor("#566174") : (transport ? accent : (active ? QColor("#8bfff0") : QColor("#71839a"))), 1.2));
+            p.setPen(QPen(disabled ? QColor("#566174") : ((transport || modeKey) ? accent : (active ? QColor("#8bfff0") : QColor("#71839a"))), 1.2));
             p.setBrush(key);
             p.drawRoundedRect(r.adjusted(1,1,-1,-1), object == "play" ? 7 : 5,
                               object == "play" ? 7 : 5);
@@ -2168,6 +2175,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             background = "#30204e"; foreground = "#d8c2ff"; border = "#a98bff";
         }
         padModeButton->setStyleSheet("QPushButton{background:transparent;color:transparent;border:0;padding:0;} QPushButton:pressed{background:transparent;color:transparent;border:0;}");
+        padModeButton->setProperty("padMode", *currentPadMode);
         padModeButton->setToolTip("Modo de pads activo: " + *currentPadMode + ". Pulsa para cambiar.");
     };
     connect(padModeButton, &QPushButton::clicked, this,
