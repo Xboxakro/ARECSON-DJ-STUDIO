@@ -239,6 +239,10 @@ float Deck::bpm() const noexcept
 {
     return engine_ ? engine_->detectedBpm(index_) : 0.0f;
 }
+float Deck::beatOffsetMs() const noexcept
+{
+    return engine_ ? engine_->detectedBeatOffsetMs(index_) : -1.0f;
+}
 
 float Deck::pitch() const noexcept { return pitch_; }
 
