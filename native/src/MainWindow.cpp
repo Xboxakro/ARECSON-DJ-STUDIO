@@ -348,9 +348,9 @@ protected:
                 (object == "physicalCueReturn" ? QColor("#ffb176") : QColor("#62d9c8"));
             if (modeKey) {
                 const QString mode = button->property("padMode").toString();
-                if (mode == "CUE") accent = QColor("#ff526c");
+                if (mode == "HOT CUE") accent = QColor("#ff526c");
                 else if (mode == "LOOP") accent = QColor("#ffbd5b");
-                else if (mode == "SAMPLER") accent = QColor("#63b7ff");
+                else if (mode == "SAMPLE") accent = QColor("#63b7ff");
                 else accent = QColor("#b99aff");
             }
             key.setColorAt(0, active ? (cueMonitor ? QColor("#b62d70") : QColor("#57d9c8")) : (disabled ? QColor("#394252") : ((transport || modeKey) ? accent.darker(175) : QColor("#45536a"))));
@@ -2169,17 +2169,17 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     padModeLegend->setStyleSheet("QLabel{background:#e8e8e8;color:#292929;font-size:8px;font-weight:700;padding:2px 3px;}");
     padModeRow->addWidget(padModeButton, 0, Qt::AlignVCenter);
     padModeRow->addWidget(padModeLegend, 0, Qt::AlignVCenter);
-    const QStringList modes = {"CUE", "LOOP", "SAMPLER", "EFFECT"};
-    auto currentPadMode = std::make_shared<QString>("CUE");
+    const QStringList modes = {"HOT CUE", "LOOP", "SAMPLE", "EFFECT"};
+    auto currentPadMode = std::make_shared<QString>("HOT CUE");
     auto refreshPadLabels = std::make_shared<std::function<void()>>();
     // The PAD MODE indicator changes with the active pad bank mode.
     auto refreshPadModeIndicator = [currentPadMode, padModeButton] {
         QString background, foreground, border;
-        if (*currentPadMode == "CUE") {
+        if (*currentPadMode == "HOT CUE") {
             background = "#5a101b"; foreground = "#ff9aa7"; border = "#ff3048";
         } else if (*currentPadMode == "LOOP") {
             background = "#50350f"; foreground = "#ffd48a"; border = "#f0a52e";
-        } else if (*currentPadMode == "SAMPLER") {
+        } else if (*currentPadMode == "SAMPLE") {
             background = "#102f50"; foreground = "#9bd5ff"; border = "#45aaff";
         } else {
             background = "#30204e"; foreground = "#d8c2ff"; border = "#a98bff";
@@ -2251,7 +2251,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             } else if (*currentPadMode == "SAMPLER") {
                 static const QStringList samplerLabels = {"S1", "S2", "S3", "S4"};
                 label = samplerLabels.at(i);
-                tip = "Sampler pendiente de implementar; pad desactivado para evitar una acción falsa.";
+                tip = "Sample pendiente de implementar; pad desactivado para evitar una acción falsa.";
                 enabled = false;
             } else {
                 static const QStringList effectLabels = {"FX1", "FX2", "FX3", "BEAT"};
@@ -2262,7 +2262,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             padButtons.at(i)->setText(label);
             padButtons.at(i)->setToolTip(tip);
             padButtons.at(i)->setEnabled(enabled);
-            if (*currentPadMode != "CUE") padButtons.at(i)->setChecked(false);
+            if (*currentPadMode != "HOT CUE") padButtons.at(i)->setChecked(false);
         }
     };
     (*refreshPadLabels)();
@@ -2506,7 +2506,7 @@ void MainWindow::activateMidiAction(const QString &action, int value)
         }
     }
     else if ((action == "PAD_MODE_A" || action == "PAD_MODE_B") && pressed) {
-        // Each deck's red square advances its own CUE -> LOOP -> SAMPLER -> EFFECT bank.
+        // Each deck's red square advances its own HOT CUE -> LOOP -> SAMPLE -> EFFECT bank.
         if (QPushButton *button = midiButtons.value(action)) button->click();
     }
     else if ((action.startsWith("HOTCUE_A") || action.startsWith("HOTCUE_B")) && pressed) {
