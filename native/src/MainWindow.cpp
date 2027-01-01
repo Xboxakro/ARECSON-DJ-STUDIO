@@ -1028,7 +1028,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     controllerShell->setObjectName("arecsonControllerShell");
     controllerShell->setFrameShape(QFrame::NoFrame);
     controllerShell->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
-    controllerShell->setStyleSheet("QFrame#arecsonControllerShell{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #202633,stop:0.45 #111722,stop:1 #090d14);border:2px solid #596273;border-radius:16px;}");
+    controllerShell->setStyleSheet("QFrame#arecsonControllerShell{background-image:url(:/branding/controller-photo.jpg);background-position:center;background-repeat:no-repeat;background-origin:content;border:0;border-radius:12px;}");
     auto *shellLayout = new QVBoxLayout(controllerShell);
     shellLayout->setContentsMargins(8, 8, 8, 8);
     shellLayout->setSpacing(0);
