@@ -2606,6 +2606,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         meta->addWidget(track, 1);
         laneLayout->addLayout(meta);
         if (waveform) {
+            if (QWidget *oldParent = waveform->parentWidget()) {
+                if (QLayout *oldLayout = oldParent->layout())
+                    oldLayout->removeWidget(waveform);
+            }
             waveform->setParent(lane);
             waveform->setMinimumHeight(82);
             waveform->setMaximumHeight(112);
@@ -2625,6 +2629,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             label->setText(leftDeck.isLoaded() && leftTrack ? leftTrack->text() : "SIN CANCIÓN CARGADA");
         if (auto *label = waveformRail->findChild<QLabel*>("waveformTrackB"))
             label->setText(rightDeck.isLoaded() && rightTrack ? rightTrack->text() : "SIN CANCIÓN CARGADA");
+        if (leftWaveform) leftWaveform->setBpm(leftDeck.bpm());
+        if (rightWaveform) rightWaveform->setBpm(rightDeck.bpm());
     });
     waveformMetaTimer->start();
 
