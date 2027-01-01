@@ -1965,8 +1965,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     midiLayout->addWidget(midiActivity);
     auto *learnRow = new QGridLayout;
     const QList<QPair<QString, QString>> learnItems = {
-        {"PLAY_A", "Aprender PLAY A"}, {"CUE_A", "Aprender CUE A"}, {"SYNC_A", "Aprender SYNC A"},
-        {"PLAY_B", "Aprender PLAY B"}, {"CUE_B", "Aprender CUE B"}, {"SYNC_B", "Aprender SYNC B"},
+        {"PLAY_A", "Aprender PLAY A"}, {"CUE_A", "Aprender CUE A"}, {"CUE_MONITOR_A", "Aprender PFL A"}, {"SYNC_A", "Aprender SYNC A"},
+        {"PLAY_B", "Aprender PLAY B"}, {"CUE_B", "Aprender CUE B"}, {"CUE_MONITOR_B", "Aprender PFL B"}, {"SYNC_B", "Aprender SYNC B"},
         {"CROSSFADER", "Aprender CROSSFADER"},
         {"VOLUME_A", "Aprender VOLUMEN A"}, {"VOLUME_B", "Aprender VOLUMEN B"},
         {"PITCH_A", "Aprender PITCH A"}, {"PITCH_B", "Aprender PITCH B"},
@@ -2318,7 +2318,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     });
     positionTimer->start(40);
     QSettings settings("ARECSON", "DJ STUDIO");
-    const QStringList actionKeys = {"PLAY_A","CUE_A","PLAY_B","CUE_B","SYNC_A","SYNC_B","PAD_MODE_A","PAD_MODE_B","CROSSFADER","VOLUME_A","VOLUME_B","PITCH_A","PITCH_B","JOG_A","JOG_B","JOG_TOUCH_A","JOG_TOUCH_B","HOTCUE_A1","HOTCUE_A2","HOTCUE_A3","HOTCUE_A4","HOTCUE_B1","HOTCUE_B2","HOTCUE_B3","HOTCUE_B4","LEVEL_A","LEVEL_B","LOW_A","HIGH_A","FILTER_A","LOW_B","HIGH_B","FILTER_B","MASTER","CUE_MIX","CUE_VOLUME"};
+    const QStringList actionKeys = {"PLAY_A","CUE_A","PLAY_B","CUE_B","CUE_MONITOR_A","CUE_MONITOR_B","SYNC_A","SYNC_B","PAD_MODE_A","PAD_MODE_B","CROSSFADER","VOLUME_A","VOLUME_B","PITCH_A","PITCH_B","JOG_A","JOG_B","JOG_TOUCH_A","JOG_TOUCH_B","HOTCUE_A1","HOTCUE_A2","HOTCUE_A3","HOTCUE_A4","HOTCUE_B1","HOTCUE_B2","HOTCUE_B3","HOTCUE_B4","LEVEL_A","LEVEL_B","LOW_A","HIGH_A","FILTER_A","LOW_B","HIGH_B","FILTER_B","MASTER","CUE_MIX","CUE_VOLUME"};
     for (const QString &key : actionKeys) midiMap.insert(key, settings.value("midi/" + key).toString());
 
     // One-time cleanup of the guessed Party Mix profile shipped by earlier
@@ -2349,7 +2349,41 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             midiActivity->setText("MAPEO MIDI ANTIGUO ELIMINADO · APRENDE LOS CONTROLES REALES");
     }
 
-    // No factory MIDI map is assumed: learn each control from the connected hardware.
+    // First-run profile for Party Mix Live / Party Mix MKII. These MIDI
+    // addresses are taken from a community mapping documented for this
+    // controller family; preserve every existing user-learned assignment.
+    if (settings.value("midi/partyMixLiveProfileVersion", 0).toInt() < 1) {
+        const QPair<QString, QString> defaults[] = {
+            {"PLAY_A","144:0"},{"PLAY_B","145:0"},
+            {"CUE_A","144:1"},{"CUE_B","145:1"},
+            {"SYNC_A","144:2"},{"SYNC_B","145:2"},
+            {"JOG_TOUCH_A","144:6"},{"JOG_TOUCH_B","145:6"},
+            {"JOG_A","176:6"},{"JOG_B","177:6"},
+            {"PITCH_A","176:9"},{"PITCH_B","177:9"},
+            {"VOLUME_A","176:28"},{"VOLUME_B","177:28"},
+            {"CROSSFADER","191:8"},{"MASTER","191:10"},
+            {"CUE_VOLUME","191:12"},{"CUE_MIX","191:13"},
+            {"LEVEL_A","176:23"},{"LEVEL_B","177:23"},
+            {"HIGH_A","176:24"},{"HIGH_B","177:24"},
+            {"LOW_A","176:25"},{"LOW_B","177:25"},
+            {"FILTER_A","176:26"},{"FILTER_B","177:26"},
+            {"CUE_MONITOR_A","144:27"},{"CUE_MONITOR_B","145:27"},
+            {"HOTCUE_A1","148:20"},{"HOTCUE_A2","148:21"},
+            {"HOTCUE_A3","148:22"},{"HOTCUE_A4","148:23"},
+            {"HOTCUE_B1","149:20"},{"HOTCUE_B2","149:21"},
+            {"HOTCUE_B3","149:22"},{"HOTCUE_B4","149:23"}
+        };
+        for (const auto &entry : defaults) {
+            const QString settingKey = "midi/" + entry.first;
+            if (settings.value(settingKey).toString().isEmpty()) {
+                settings.setValue(settingKey, entry.second);
+                midiMap.insert(entry.first, entry.second);
+            }
+        }
+        settings.setValue("midi/partyMixLiveProfileVersion", 1);
+        settings.sync();
+    }
+
     refreshAudioDevices();
     refreshMidiDevices();
 
@@ -2750,7 +2784,10 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     });
     midiButtons.insert(deck == &leftDeck ? "SYNC_A" : "SYNC_B", sync);
     midiButtons.insert(deck == &leftDeck ? "PLAY_A" : "PLAY_B", play);
-    midiButtons.insert(deck == &leftDeck ? "CUE_A" : "CUE_B", cue);
+    // The lower transport CUE key returns to the stored cue point. The
+    // separate mixer PFL key controls headphone monitoring.
+    midiButtons.insert(deck == &leftDeck ? "CUE_A" : "CUE_B", returnCue);
+    midiButtons.insert(deck == &leftDeck ? "CUE_MONITOR_A" : "CUE_MONITOR_B", cue);
     connect(stop,&QPushButton::clicked,deck,&Deck::stop);
     // Keep the software transport indicator synchronized with playback,
     // regardless of whether PLAY/PAUSE came from mouse or physical MIDI.
@@ -3107,6 +3144,25 @@ void MainWindow::handleMidiMessage(int status, int data1, int data2)
             .arg(kind).arg(data1).arg(data2).arg(assignment).toUpper());
     }
 
+    if (learningAction.isEmpty() && messageType == 0x90 && noteOn &&
+        (channel == 4 || channel == 5)) {
+        QString desiredMode;
+        if (data1 == 0x00) desiredMode = "HOT CUE";
+        else if (data1 == 0x0E) desiredMode = "LOOP";
+        else if (data1 == 0x0B) desiredMode = "SAMPLE";
+        else if (data1 == 0x0F) desiredMode = "EFFECT";
+        if (!desiredMode.isEmpty()) {
+            const QString action = channel == 4 ? "PAD_MODE_A" : "PAD_MODE_B";
+            if (QPushButton *modeButton = midiButtons.value(action)) {
+                for (int attempt = 0; attempt < 4 &&
+                     modeButton->property("padMode").toString() != desiredMode; ++attempt)
+                    modeButton->click();
+                midiActivity->setText(QString("PAD MODE %1: %2").arg(channel == 4 ? "A" : "B", desiredMode));
+            }
+            return;
+        }
+    }
+
     if (!learningAction.isEmpty()) {
         // Do not accidentally learn the release half of a button press.
         // Continuous controllers (CC) can legitimately send a value of zero.
@@ -3155,20 +3211,24 @@ void MainWindow::activateMidiAction(const QString &action, int value)
 {
     const bool pressed = value > 0;
     // Mirror physical MIDI press/release on the matching software control.
-    if (midiButtons.contains(action) && action != "CUE_A" && action != "CUE_B") {
+    if (midiButtons.contains(action) && action != "CUE_A" && action != "CUE_B" &&
+        action != "CUE_MONITOR_A" && action != "CUE_MONITOR_B") {
         if (QPushButton *button = midiButtons.value(action)) {
             button->setDown(pressed);
         }
     }
     if (action == "PLAY_A" && pressed) leftDeck.play();
     else if (action == "CUE_A" && pressed) {
-        if (QPushButton *button = midiButtons.value(action)) button->setChecked(!button->isChecked());
+        if (QPushButton *button = midiButtons.value(action)) button->click();
     }
     else if (action == "PLAY_B" && pressed) rightDeck.play();
     else if ((action == "SYNC_A" || action == "SYNC_B") && pressed) {
         if (QPushButton *button = midiButtons.value(action)) button->click();
     }
     else if (action == "CUE_B" && pressed) {
+        if (QPushButton *button = midiButtons.value(action)) button->click();
+    }
+    else if ((action == "CUE_MONITOR_A" || action == "CUE_MONITOR_B") && pressed) {
         if (QPushButton *button = midiButtons.value(action)) button->setChecked(!button->isChecked());
     }
     else if (action == "CROSSFADER") crossfader->setValue(qBound(0, value * 100 / 127, 100));
