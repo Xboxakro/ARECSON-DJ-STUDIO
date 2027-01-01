@@ -53,9 +53,9 @@
  <rect x="340" y="820" width="100" height="54" rx="8" fill="#152b43" stroke="#3198ee" stroke-width="3"/><text x="390" y="854" text-anchor="middle" class="label" fill="#63baff">SYNC</text>
  <rect x="450" y="820" width="100" height="54" rx="8" fill="#351421" stroke="#ec4d91" stroke-width="3"/><text x="500" y="854" text-anchor="middle" class="label">CUE</text>
  <rect x="560" y="820" width="100" height="54" rx="8" fill="#103b28" stroke="#38dc83" stroke-width="3"/><text x="610" y="854" text-anchor="middle" class="label">PLAY</text>
- <rect x="1260" y="820" width="100" height="54" rx="8" fill="#103b28" stroke="#38dc83" stroke-width="3"/><text x="1310" y="854" text-anchor="middle" class="label">PLAY</text>
+ <rect x="1260" y="820" width="100" height="54" rx="8" fill="#152b43" stroke="#3198ee" stroke-width="3"/><text x="1310" y="854" text-anchor="middle" class="label" fill="#63baff">SYNC</text>
  <rect x="1370" y="820" width="100" height="54" rx="8" fill="#351421" stroke="#ec4d91" stroke-width="3"/><text x="1420" y="854" text-anchor="middle" class="label">CUE</text>
- <rect x="1480" y="820" width="100" height="54" rx="8" fill="#152b43" stroke="#3198ee" stroke-width="3"/><text x="1530" y="854" text-anchor="middle" class="label">SYNC</text>
+ <rect x="1480" y="820" width="100" height="54" rx="8" fill="#103b28" stroke="#38dc83" stroke-width="3"/><text x="1530" y="854" text-anchor="middle" class="label">PLAY</text>
 </g>
 <!-- Central mixer: physical channel controls, two channel faders, PFL and crossfader. -->
 <g>
