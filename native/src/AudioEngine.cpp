@@ -411,6 +411,7 @@ bool AudioEngine::startMicrophone(int inputDeviceIndex)
 }
 
 bool AudioEngine::microphoneAvailable() const noexcept { return microphoneReady_; }
+float AudioEngine::microphonePeak() const noexcept { return microphonePeak_.load(std::memory_order_relaxed); }
 void AudioEngine::setMicrophoneEnabled(bool enabled) noexcept { microphoneEnabled_.store(enabled && microphoneReady_, std::memory_order_release); }
 void AudioEngine::setMicrophoneGain(float gain) noexcept { microphoneGain_.store(std::clamp(gain, 0.0f, 2.0f), std::memory_order_relaxed); }
 void AudioEngine::setMicrophoneEcho(float amount) noexcept { microphoneEcho_.store(std::clamp(amount, 0.0f, 0.85f), std::memory_order_relaxed); }
@@ -426,8 +427,12 @@ void AudioEngine::microphoneCallback(ma_device* device, void*, const void* input
     const auto read = self->microphoneRead_.load(std::memory_order_acquire);
     const auto available = MicrophoneRingFrames - static_cast<std::size_t>(write - read);
     const auto count = std::min<std::size_t>(frames, available);
-    for (std::size_t i = 0; i < count; ++i)
+    float peak = 0.0f;
+    for (std::size_t i = 0; i < count; ++i) {
         self->microphoneRing_[static_cast<std::size_t>((write + i) % MicrophoneRingFrames)] = samples[i];
+        peak = std::max(peak, std::abs(samples[i]));
+    }
+    self->microphonePeak_.store(peak, std::memory_order_relaxed);
     self->microphoneWrite_.store(write + count, std::memory_order_release);
 }
 
