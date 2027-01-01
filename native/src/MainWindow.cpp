@@ -1916,7 +1916,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     });
     portDetectionTimer->start(1800);
 
-    auto *partyModeRow = new QHBoxLayout;
     workspace->addTab(performancePage, "  MEZCLA  ");
     auto *midiBox = new QGroupBox("PARTY MIX LIVE — ASIGNACIÓN MIDI / MONITOR DE EVENTOS");
     auto *midiLayout = new QVBoxLayout(midiBox);
