@@ -23,6 +23,7 @@
 #include <QDialog>
 #include <QTextBrowser>
 #include <QPainter>
+#include <QPixmap>
 #include <QPainterPath>
 #include <QMouseEvent>
 #include <QPolygonF>
