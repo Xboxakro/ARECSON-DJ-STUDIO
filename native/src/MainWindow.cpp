@@ -846,31 +846,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         auto *faderLabel = new QLabel("CHANNEL");
         faderLabel->setAlignment(Qt::AlignHCenter);
         faderLabel->setStyleSheet("font-size:9px;font-weight:800;color:#ffb18f");
-        auto *vuLabel = new QLabel("VU");
-        vuLabel->setAlignment(Qt::AlignHCenter);
-        vuLabel->setStyleSheet("font-size:9px;font-weight:900;color:#aeb6ca;");
-
-        auto *faderColumn = new QVBoxLayout;
-        faderColumn->setSpacing(3);
-        faderColumn->addWidget(faderLabel);
-        auto *faderRow = new QHBoxLayout;
-        faderRow->setSpacing(5);
-        auto *fader = new QSlider(Qt::Vertical);
-        fader->setRange(0,100);
-        fader->setValue(85);
-        fader->setMinimumHeight(120);
-        fader->setMinimumWidth(18);
-        fader->setMaximumWidth(28);
-        fader->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
-        faderRow->addWidget(fader, 1, Qt::AlignHCenter | Qt::AlignVCenter);
-        *channelVolume = fader;
-        connect(fader, &QSlider::valueChanged, this, [this](int) { updateMix(); });
-
-        // Dual independent VU meters: real peak values are supplied by AudioEngine.
-        auto *meterColumn = new QVBoxLayout;
-        meterColumn->setSpacing(3);
-        meterColumn->addWidget(vuLabel);
-        auto *meter = new QProgressBar;
+        // Channel VU meters are useful software diagnostics, but they are not
+        // physical controls on the Party Mix Live. Keep the meter data target
+        // hidden so audio metering remains available without drawing fake hardware.
+        auto *meter = new QProgressBar(strip);
         meter->setOrientation(Qt::Vertical);
         meter->setRange(0,1000);
         meter->setTextVisible(false);
@@ -878,15 +857,24 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         meter->setMinimumHeight(120);
         meter->setMaximumWidth(16);
         meter->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
-        meter->setInvertedAppearance(false);
-        meter->setStyleSheet(
-            "QProgressBar{background:#151b27;border:1px solid #414968;border-radius:3px;}"
-            "QProgressBar::chunk{border-radius:2px;"
-            "background:qlineargradient(x1:0,y1:1,x2:0,y2:0,"
-            "stop:0 #22c55e,stop:0.68 #a3e635,stop:0.84 #facc15,stop:1 #ef4444);}");
-        meterColumn->addWidget(meter, 1, Qt::AlignHCenter);
-        faderRow->addLayout(meterColumn);
-        faderColumn->addLayout(faderRow, 1);
+        meter->hide();
+
+        auto *faderColumn = new QVBoxLayout;
+        faderColumn->setSpacing(3);
+        auto *faderLabel = new QLabel("CHANNEL");
+        faderLabel->setAlignment(Qt::AlignHCenter);
+        faderLabel->setStyleSheet("font-size:9px;font-weight:800;color:#ffb18f");
+        faderColumn->addWidget(faderLabel);
+        auto *fader = new QSlider(Qt::Vertical);
+        fader->setRange(0,100);
+        fader->setValue(85);
+        fader->setMinimumHeight(120);
+        fader->setMinimumWidth(18);
+        fader->setMaximumWidth(28);
+        fader->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
+        faderColumn->addWidget(fader, 1, Qt::AlignHCenter | Qt::AlignVCenter);
+        *channelVolume = fader;
+        connect(fader, &QSlider::valueChanged, this, [this](int) { updateMix(); });
 
         auto *controlsRow = new QHBoxLayout;
         controlsRow->setSpacing(5);
