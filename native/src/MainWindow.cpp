@@ -2203,8 +2203,14 @@ void MainWindow::resizeEvent(QResizeEvent *event)
     QTimer::singleShot(0, this, [this] {
         if (!controllerShell || controllerShell->height() <= 0) return;
         const int proportionalWidth = qRound(controllerShell->height() * (325.5 / 199.0));
-        if (controllerShell->maximumWidth() != proportionalWidth)
+        // A maximum width alone lets the preferred size collapse below the
+        // physical silhouette. Lock both bounds so the photo and hit zones
+        // retain the same 325.5 × 199 proportion at every window size.
+        if (controllerShell->minimumWidth() != proportionalWidth ||
+            controllerShell->maximumWidth() != proportionalWidth) {
+            controllerShell->setMinimumWidth(proportionalWidth);
             controllerShell->setMaximumWidth(proportionalWidth);
+        }
     });
 }
 
