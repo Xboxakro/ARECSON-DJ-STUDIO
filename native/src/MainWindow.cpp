@@ -1296,7 +1296,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     recordingTime->setStyleSheet("color:#edf0fa;font-size:11px;font-weight:800;font-family:monospace;border:0;background:transparent;");
     auto *recordingButton = new QPushButton("REC ▾");
     recordingButton->setCursor(Qt::PointingHandCursor);
-    recordingButton->setFixedSize(64, 25);
+    recordingButton->setFixedSize(82, 25);
     recordingButton->setToolTip("Elegir formato de grabación: WAV o MP3");
     recordingButton->setStyleSheet("QPushButton{background:#292f43;color:#edf0fa;border:1px solid #59647b;border-radius:4px;font-size:9px;font-weight:900;padding:3px 5px;} QPushButton:hover{background:#39435b;} QPushButton::menu-indicator{image:none;}");
     auto *recordMenu = new QMenu(recordingButton);
