@@ -1790,17 +1790,21 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     });
     // The hardware has one PAD MODE key with an indicator, not three
     // separate mode buttons. Each press advances the active pad mode.
-    auto *padModeRow = new QVBoxLayout;
+    auto *padModeRow = new QHBoxLayout;
     padModeRow->setContentsMargins(0, 0, 0, 0);
-    padModeRow->setSpacing(0);
-    auto *padModeButton = new QPushButton("PAD\nMODE");
+    padModeRow->setSpacing(3);
+    auto *padModeButton = new QPushButton("▦");
     padModeButton->setObjectName("physicalPadMode");
     padModeButton->setCheckable(false);
-    // This is one compact physical key beside the 2x2 pad bank, not a
-    // full-width strip. Keep its footprint stable as the deck scales.
-    padModeButton->setFixedSize(46, 48);
+    // The real control is a small horizontal rectangular key with a four-square
+    // symbol; PAD MODE is printed beside it, not inside a tall two-line key.
+    padModeButton->setFixedSize(42, 32);
     padModeButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    auto *padModeLegend = new QLabel("PAD\nMODE");
+    padModeLegend->setAlignment(Qt::AlignCenter);
+    padModeLegend->setStyleSheet("QLabel{background:#e8e8e8;color:#292929;font-size:8px;font-weight:700;padding:2px 3px;}");
     padModeRow->addWidget(padModeButton, 0, Qt::AlignVCenter);
+    padModeRow->addWidget(padModeLegend, 0, Qt::AlignVCenter);
     const QStringList modes = {"HOT CUE", "BUCLE AUTO", "BUCLE MANUAL"};
     auto currentPadMode = std::make_shared<QString>("HOT CUE");
     auto refreshPadLabels = std::make_shared<std::function<void()>>();
@@ -1815,7 +1819,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             background = "#30204e"; foreground = "#d8c2ff"; border = "#a98bff";
         }
         padModeButton->setStyleSheet(QString(
-            "QPushButton{background:%1;color:%2;border:1px solid %3;border-radius:3px;font-size:8px;font-weight:900;padding:2px 3px;}"
+            "QPushButton{background:%1;color:%2;border:2px solid %3;border-radius:3px;font-size:16px;font-weight:900;padding:1px;}"
             "QPushButton:pressed{background:#171b24;color:white;border:1px solid %3;}")
             .arg(background, foreground, border));
         padModeButton->setToolTip("Modo de pads activo: " + *currentPadMode + ". Pulsa para cambiar.");
@@ -1830,17 +1834,17 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     refreshPadModeIndicator();
 
     auto *pads = new QGridLayout;
-    // Numark Party Mix Live: four square performance pads in a 2 × 2 bank.
-    pads->setSpacing(7);
+    // Four individual landscape-rectangle pads in a 2 × 2 bank, matching the physical face.
+    pads->setSpacing(6);
     pads->setContentsMargins(2, 2, 2, 2);
     QList<QPushButton*> padButtons;
     for (int i=0; i<4; ++i) {
         auto *pad = new QPushButton(QString::number(i+1));
         pad->setCheckable(true);
-        pad->setMinimumSize(42, 42);
-        pad->setMaximumSize(72, 72);
+        pad->setMinimumSize(58, 46);
+        pad->setMaximumSize(92, 70);
         pad->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-        pad->setStyleSheet("QPushButton{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #65202a,stop:0.18 #3b1018,stop:1 #16090d);border:1px solid #8e303d;border-top:2px solid #bd626b;border-bottom:3px solid #090507;border-radius:5px;color:#ffdce0;font-size:10px;font-weight:900;padding:4px;} QPushButton:hover{border:2px solid #ff9aa4;color:white;} QPushButton:checked{background:#d92742;border:2px solid #ffb2b9;color:#18070a;} QPushButton:pressed{background:#f12f49;border:2px solid #ffc0c6;color:#18070a;}");
+        pad->setStyleSheet("QPushButton{background:#090b0e;border:3px solid #e52c55;border-top:3px solid #ff5575;border-bottom:3px solid #9c1736;border-radius:4px;color:#ff5575;font-size:12px;font-weight:900;text-align:right;padding:3px 7px 3px 3px;} QPushButton:hover{border:3px solid #ff8da5;color:#fff;} QPushButton:checked{background:#40101d;border:3px solid #ff315e;color:#ff9caf;} QPushButton:pressed{background:#8c1732;border:3px solid #ffb0bf;color:#fff;} QPushButton:disabled{background:#171719;border-color:#494047;color:#777;}");
         pads->addWidget(pad, i / 2, i % 2);
         padButtons.append(pad);
         const QString padAction = QString("HOTCUE_%1%2").arg(deck == &leftDeck ? "A" : "B").arg(i + 1);
