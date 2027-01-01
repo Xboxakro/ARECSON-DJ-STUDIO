@@ -1164,6 +1164,46 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         dialog->exec();
         dialog->deleteLater();
     });
+    auto *voiceFxAction = menuBar()->addAction("VOICE FX");
+    connect(voiceFxAction, &QAction::triggered, this, [this] {
+        QDialog dialog(this);
+        dialog.setWindowTitle("ARECSON VOICE FX — Micrófono");
+        dialog.setMinimumWidth(440);
+        auto *layout = new QVBoxLayout(&dialog);
+        auto *status = new QLabel(engine.microphoneAvailable()
+            ? "Entrada de micrófono detectada. Se utiliza la entrada predeterminada del sistema."
+            : "No se ha podido abrir el micrófono. Comprueba los permisos y la entrada predeterminada del sistema.", &dialog);
+        status->setWordWrap(true);
+        layout->addWidget(status);
+        auto *enabled = new QCheckBox("MIC ON / OFF", &dialog);
+        enabled->setEnabled(engine.microphoneAvailable());
+        layout->addWidget(enabled);
+        auto *gainLabel = new QLabel("VOLUMEN DE VOZ", &dialog);
+        layout->addWidget(gainLabel);
+        auto *gain = new QSlider(Qt::Horizontal, &dialog);
+        gain->setRange(0, 200);
+        gain->setValue(80);
+        gain->setEnabled(engine.microphoneAvailable());
+        layout->addWidget(gain);
+        auto *echoLabel = new QLabel("ECHO / DELAY", &dialog);
+        layout->addWidget(echoLabel);
+        auto *echo = new QSlider(Qt::Horizontal, &dialog);
+        echo->setRange(0, 85);
+        echo->setValue(0);
+        echo->setEnabled(engine.microphoneAvailable());
+        layout->addWidget(echo);
+        auto *hint = new QLabel("El micrófono se mezcla con la salida principal. El eco tiene realimentación suave; evita acercar el micrófono a los altavoces para prevenir acoples.", &dialog);
+        hint->setWordWrap(true);
+        layout->addWidget(hint);
+        auto *close = new QPushButton("CERRAR", &dialog);
+        layout->addWidget(close);
+        connect(enabled, &QCheckBox::toggled, this, [this](bool on) { engine.setMicrophoneEnabled(on); });
+        connect(gain, &QSlider::valueChanged, this, [this](int value) { engine.setMicrophoneGain(value / 100.0f); });
+        connect(echo, &QSlider::valueChanged, this, [this](int value) { engine.setMicrophoneEcho(value / 100.0f); });
+        connect(close, &QPushButton::clicked, &dialog, &QDialog::accept);
+        dialog.exec();
+        engine.setMicrophoneEnabled(false);
+    });
     auto *creditsAction = menuBar()->addAction("CRÉDITOS");
     connect(creditsAction, &QAction::triggered, this, [this] {
         auto *dialog = new QDialog(this);
