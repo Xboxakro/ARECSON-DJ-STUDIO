@@ -43,6 +43,7 @@ public:
     float deckChannelPeak(int deck, int channel) const noexcept;
     float masterPeak() const noexcept;
     float frequencyLevel(int deck, int band) const noexcept;
+    float masterFrequencyLevel(int band) const noexcept;
     float detectedBpm(int deck) const noexcept;
 
     void setDeckGain(int deck, float gain);
@@ -112,6 +113,7 @@ private:
     std::array<std::array<std::atomic<float>, 2>, 2> deckChannelPeak_{};
     std::atomic<float> masterPeak_{0.0f};
     std::array<std::array<std::atomic<float>, 8>, 2> frequencyBands_{};
+    std::array<std::atomic<float>, 8> masterFrequencyBands_{};
     std::array<std::atomic<float>, 2> detectedBpm_{{0.0f, 0.0f}};
     std::array<std::atomic<bool>, 2> bpmCancel_{{false, false}};
     std::array<std::thread, 2> bpmWorkers_;
