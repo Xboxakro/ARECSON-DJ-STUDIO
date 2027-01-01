@@ -422,14 +422,20 @@ protected:
             p.setBrush(key);
             const qreal keyRadius = cueMonitor ? r.width() * 0.5 : (object == "play" ? 7 : 5);
             p.drawRoundedRect(r.adjusted(1,1,-1,-1), keyRadius, keyRadius);
-            p.setPen(active ? (cueMonitor ? QColor("#fff0f7") : QColor("#eafffb")) : QColor("#c2cede"));
-            QFont keyFont("Sans Serif", qMax(7,qRound(r.height()*.28)), QFont::Bold);
+            const bool cueReturnKey = object == "physicalCueReturn";
+            p.setPen(cueReturnKey ? QColor("#fff4ed") :
+                     (active ? (cueMonitor ? QColor("#fff0f7") : QColor("#eafffb"))
+                             : QColor("#c2cede")));
+            QFont keyFont("Sans Serif",
+                          qMax(cueReturnKey ? 10 : 7,
+                               qRound(r.height() * (cueReturnKey ? .34 : .28))),
+                          QFont::Black);
             p.setFont(keyFont);
             const QString label = object == "play" ? "▶" :
                 object == "physicalPadMode" ? "▦" :
                 object == "physicalSync" ? "SYNC" :
-                (object == "physicalCueReturn" || cueMonitor) ? "CUE" : button->text();
-            p.drawText(r, Qt::AlignCenter, label);
+                (cueReturnKey || cueMonitor) ? "CUE" : button->text();
+            p.drawText(r.adjusted(2, 0, -2, 0), Qt::AlignCenter, label);
 
             // Four red mode LEDs: exactly one follows the selected pad bank.
             // They are drawn as a moving indicator, never as four fixed lights.
