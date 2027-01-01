@@ -892,11 +892,16 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     masterLabel->setStyleSheet("color:#ffb18f;font-weight:900;letter-spacing:1px");
     mixLayout->addWidget(masterLabel);
     auto *masterOutputRow = new QHBoxLayout;
-    masterVolume = new QSlider(Qt::Horizontal);
+    masterVolume = new QDial;
     masterVolume->setRange(0,100);
     masterVolume->setValue(85);
+    masterVolume->setNotchesVisible(true);
+    masterVolume->setWrapping(false);
+    masterVolume->setMinimumSize(38,38);
+    masterVolume->setMaximumSize(48,48);
+    masterVolume->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     masterVolume->setToolTip("Ganancia general de salida · MAIN GAIN");
-    masterOutputRow->addWidget(masterVolume, 1);
+    masterOutputRow->addWidget(masterVolume, 0, Qt::AlignHCenter | Qt::AlignVCenter);
     auto *masterMeterColumn = new QVBoxLayout;
     masterMeterColumn->setSpacing(2);
     auto *masterVuLabel = new QLabel("VU");
@@ -953,15 +958,20 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     cueVolLabel->setAlignment(Qt::AlignHCenter);
     cueVolLabel->setStyleSheet("color:#aeb6ca;font-size:9px;font-weight:800");
     mixLayout->addWidget(cueVolLabel);
-    cueVolume = new QSlider(Qt::Horizontal);
+    cueVolume = new QDial;
     cueVolume->setRange(0,100);
     cueVolume->setValue(85);
+    cueVolume->setNotchesVisible(true);
+    cueVolume->setWrapping(false);
+    cueVolume->setMinimumSize(38,38);
+    cueVolume->setMaximumSize(48,48);
+    cueVolume->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     cueVolume->setToolTip("Ganancia de auriculares · CUE GAIN");
-    mixLayout->addWidget(cueVolume);
+    mixLayout->addWidget(cueVolume, 0, Qt::AlignHCenter);
     connect(cueMix, &QSlider::valueChanged, this, [this](int value) {
         engine.setCueMix(value / 100.0f);
     });
-    connect(cueVolume, &QSlider::valueChanged, this, [this](int value) {
+    connect(cueVolume, &QDial::valueChanged, this, [this](int value) {
         engine.setCueGain(value / 100.0f);
     });
     engine.setCueGain(cueVolume->value() / 100.0f);
@@ -1234,7 +1244,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     });
 
     setWindowState(windowState() | Qt::WindowMaximized);
-    connect(masterVolume, &QSlider::valueChanged, this, [this](int v){ masterGain = v / 100.0f; updateMix(); });
+    connect(masterVolume, &QDial::valueChanged, this, [this](int v){ masterGain = v / 100.0f; updateMix(); });
     connect(crossfader, &QSlider::valueChanged, this, [this](int){ updateMix(); });
     connect(&leftDeck, &Deck::positionChanged, this, [this](qint64 p){ refreshDeck(&leftDeck,leftSeek,leftTime,p); });
     connect(&rightDeck, &Deck::positionChanged, this, [this](qint64 p){ refreshDeck(&rightDeck,rightSeek,rightTime,p); });
