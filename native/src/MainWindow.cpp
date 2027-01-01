@@ -19,6 +19,7 @@
 #include <QTimer>
 #include <QElapsedTimer>
 #include <QProgressBar>
+#include <QResizeEvent>
 #include <QDial>
 #include <QDialog>
 #include <QTextBrowser>
