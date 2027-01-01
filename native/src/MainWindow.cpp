@@ -76,10 +76,10 @@ protected:
     }
 };
 
-class ControllerPhotoFrame final : public QFrame
+class ControllerFaceplate final : public QFrame
 {
 public:
-    explicit ControllerPhotoFrame(QWidget *parent = nullptr) : QFrame(parent)
+    explicit ControllerFaceplate(QWidget *parent = nullptr) : QFrame(parent)
     {
         setFrameShape(QFrame::NoFrame);
         setAttribute(Qt::WA_OpaquePaintEvent);
@@ -1240,7 +1240,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     workspace->setDocumentMode(true);
     workspace->setTabPosition(QTabWidget::North);
     auto *performancePage = new QWidget;
-    controllerShell = new ControllerPhotoFrame(performancePage);
+    controllerShell = new ControllerFaceplate(performancePage);
     controllerShell->setObjectName("arecsonControllerShell");
     controllerShell->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
     controllerShell->setStyleSheet("background:transparent;border:0;border-radius:12px;");
