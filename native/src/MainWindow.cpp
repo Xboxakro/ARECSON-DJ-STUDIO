@@ -1312,7 +1312,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 
     // Live recorder feedback: elapsed time and red REC indicator follow the
     // actual audio engine state, not the menu button's visual state.
-    auto *recordClock = new QElapsedTimer(recordPanel);
+    // QElapsedTimer is not a QObject and therefore has no QWidget parent.
+    // Keep it alive for the lifetime of the recorder panel.
+    auto *recordClock = new QElapsedTimer;
+    QObject::connect(recordPanel, &QObject::destroyed,
+                     [recordClock] { delete recordClock; });
     auto *recordUiTimer = new QTimer(recordPanel);
     auto *recordUiWasActive = new bool(false);
     recordUiTimer->setInterval(200);
