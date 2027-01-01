@@ -2906,11 +2906,12 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         if (deck == &rightDeck) padModeRow->addWidget(fx4Button, 0, Qt::AlignVCenter);
         auto fxSelected = std::make_shared<int>(0);
         auto fxWet = std::make_shared<float>(0.58f);
-        connect(fx4Button, &QPushButton::toggled, deck, [deck, fxSelected, fxWet](bool enabled) {
-            if (enabled) { *fxSelected = 4; deck->setFx(4, *fxWet); }
-            else { *fxSelected = 0; deck->setFx(0, 0.0f); }
+        auto fxParameter = std::make_shared<float>(0.5f);
+        connect(fx4Button, &QPushButton::toggled, deck, [deck, fxSelected, fxWet, fxParameter](bool enabled) {
+            if (enabled) { *fxSelected = 4; deck->setFx(4, *fxWet, *fxParameter); }
+            else { *fxSelected = 0; deck->setFx(0, 0.0f, *fxParameter); }
         });
-        connect(fxStudioButton, &QPushButton::clicked, this, [this, deck, fxSelected, fxWet, fx4Button] {
+        connect(fxStudioButton, &QPushButton::clicked, this, [this, deck, fxSelected, fxWet, fxParameter, fx4Button] {
             QDialog dialog(this);
             dialog.setWindowTitle("ARECSON FX STUDIO");
             dialog.setMinimumWidth(390);
@@ -2945,11 +2946,17 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             wetSlider->setRange(0, 100);
             wetSlider->setValue(qRound(*fxWet * 100.0f));
             layout->addWidget(wetSlider);
+            auto *parameterLabel = new QLabel(QString("FEEDBACK / RATE / DEPTH · %1%").arg(qRound(*fxParameter * 100.0f)));
+            layout->addWidget(parameterLabel);
+            auto *parameterSlider = new QSlider(Qt::Horizontal);
+            parameterSlider->setRange(0, 100);
+            parameterSlider->setValue(qRound(*fxParameter * 100.0f));
+            layout->addWidget(parameterSlider);
             auto *close = new QPushButton("CERRAR");
             layout->addWidget(close);
-            connect(group, &QButtonGroup::idClicked, &dialog, [deck, fxSelected, fxWet, fx4Button](int id) {
+            connect(group, &QButtonGroup::idClicked, &dialog, [deck, fxSelected, fxWet, fxParameter, fx4Button](int id) {
                 *fxSelected = id;
-                deck->setFx(id, id == 0 ? 0.0f : *fxWet);
+                deck->setFx(id, id == 0 ? 0.0f : *fxWet, *fxParameter);
                 if (fx4Button->isChecked() != (id == 4)) {
                     const QSignalBlocker blocker(fx4Button);
                     fx4Button->setChecked(id == 4);
@@ -2958,7 +2965,12 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             connect(wetSlider, &QSlider::valueChanged, &dialog, [deck, fxSelected, fxWet, wetLabel](int value) {
                 *fxWet = static_cast<float>(value) / 100.0f;
                 wetLabel->setText(QString("DRY / WET · %1%").arg(value));
-                deck->setFx(*fxSelected, *fxSelected == 0 ? 0.0f : *fxWet);
+                deck->setFx(*fxSelected, *fxSelected == 0 ? 0.0f : *fxWet, *fxParameter);
+            });
+            connect(parameterSlider, &QSlider::valueChanged, &dialog, [deck, fxSelected, fxWet, fxParameter, parameterLabel](int value) {
+                *fxParameter = static_cast<float>(value) / 100.0f;
+                parameterLabel->setText(QString("FEEDBACK / RATE / DEPTH · %1%").arg(value));
+                deck->setFx(*fxSelected, *fxSelected == 0 ? 0.0f : *fxWet, *fxParameter);
             });
             connect(close, &QPushButton::clicked, &dialog, &QDialog::accept);
             dialog.exec();
