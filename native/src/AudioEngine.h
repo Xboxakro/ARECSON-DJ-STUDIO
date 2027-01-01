@@ -27,6 +27,10 @@ public:
 
     bool start();
     bool start(int outputDeviceIndex);
+    bool microphoneAvailable() const noexcept;
+    void setMicrophoneEnabled(bool enabled) noexcept;
+    void setMicrophoneGain(float gain) noexcept;
+    void setMicrophoneEcho(float amount) noexcept;
     std::vector<OutputDevice> outputDevices() const;
     bool hasIndependentCueOutput() const noexcept;
     bool startRecording(const std::string& path);
@@ -103,6 +107,7 @@ private:
     };
 
     static void deviceCallback(ma_device* device, void* output, const void* input, ma_uint32 frames);
+    static void microphoneCallback(ma_device* device, void* output, const void* input, ma_uint32 frames);
     void render(float* output, ma_uint32 frames) noexcept;
     void workerLoop(int index);
     void closeDecoder(Stream& stream) noexcept;
@@ -115,6 +120,17 @@ private:
     std::vector<OutputDevice> outputDevices_;
     ma_device device_{};
     bool deviceReady_ = false;
+    ma_device microphoneDevice_{};
+    bool microphoneReady_ = false;
+    static constexpr std::size_t MicrophoneRingFrames = 96000;
+    std::array<float, MicrophoneRingFrames> microphoneRing_{};
+    std::atomic<std::uint64_t> microphoneWrite_{0};
+    std::atomic<std::uint64_t> microphoneRead_{0};
+    std::atomic<bool> microphoneEnabled_{false};
+    std::atomic<float> microphoneGain_{0.8f};
+    std::atomic<float> microphoneEcho_{0.0f};
+    std::array<float, 24000> microphoneDelay_{};
+    std::size_t microphoneDelayPosition_ = 0;
     std::array<Stream, 2> streams_;
     struct SampleVoice {
         std::atomic<const std::vector<float>*> pcm{nullptr};
