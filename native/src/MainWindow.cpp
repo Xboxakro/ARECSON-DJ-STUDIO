@@ -224,12 +224,13 @@ protected:
             // A clean typographic hub mark avoids the rectangular logo
             // bitmap being clipped or showing a black tile inside the platter.
             p.setPen(QColor("#e7f6fb"));
-            QFont hubMark("Sans Serif", qMax(5, qRound(d * .035)), QFont::Black);
-            hubMark.setLetterSpacing(QFont::AbsoluteSpacing, .25);
+            QFont hubMark("Sans Serif", qMax(11, qRound(d * .105)), QFont::Black);
+            hubMark.setLetterSpacing(QFont::AbsoluteSpacing, .4);
             p.setFont(hubMark);
-            p.drawText(QRectF(platter.center().x() - d*.16,
-                              platter.center().y() - d*.045,
-                              d*.32, d*.09), Qt::AlignCenter, "ARECSON");
+            p.setPen(QColor("#e7f6fb"));
+            p.drawText(QRectF(platter.center().x() - d*.18,
+                              platter.center().y() - d*.18,
+                              d*.36, d*.36), Qt::AlignCenter, "A");
             p.setPen(QPen(QColor("#6ce2d0"), 2.2));
             p.drawArc(platter.adjusted(d*.025,d*.025,-d*.025,-d*.025), 30*16, 95*16);
         }
