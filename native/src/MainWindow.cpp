@@ -2470,8 +2470,9 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     (*refreshPadLabels)();
 
     // A newly loaded track clears its hot-cue memory, so clear the pad LEDs too.
-    connect(deck, &Deck::trackLoaded, box, [padButtons, refreshPadLabels](const QString &) {
-        for (auto *pad : padButtons) pad->setChecked(false);
+    connect(deck, &Deck::trackLoaded, box, [deck, padButtons, refreshPadLabels](const QString &) {
+        for (int slot = 0; slot < padButtons.size(); ++slot)
+            padButtons.at(slot)->setChecked(deck->hasHotCue(slot));
         if (*refreshPadLabels) (*refreshPadLabels)();
     });
     auto *loopRow = new QHBoxLayout;
