@@ -2346,31 +2346,27 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *trackLibrary = new TrackLibraryWidget(libraryPanel);
     // Whole-library BPM analysis runs off the GUI thread. Results are matched
     // by canonical path so removing/reordering an item cannot leave a dangling pointer.
-    auto analyzeLibraryPath = [this, trackLibrary](const QString &path) {
+    QPointer<QListWidget> libraryGuard(trackLibrary);
+    auto analyzeLibraryPath = [this, libraryGuard](const QString &path) {
         if (!QFileInfo::exists(path)) return;
-        for (int i = 0; i < trackLibrary->count(); ++i) {
-            auto *existing = trackLibrary->item(i);
+        for (int i = 0; i < libraryGuard->count(); ++i) {
+            auto *existing = libraryGuard->item(i);
             if (existing->data(Qt::UserRole).toString() == path &&
                 existing->data(Qt::UserRole + 1).toFloat() > 0.0f) return;
         }
         QPointer<MainWindow> guard(this);
-        QThreadPool::globalInstance()->start([guard, path] {
+        QThreadPool::globalInstance()->start([guard, libraryGuard, path] {
             const TrackBpmAnalysis analysis = AudioEngine::analyzeTrackBpmFile(path.toStdString());
-            if (!guard) return;
-            QMetaObject::invokeMethod(guard, [guard, path, bpm = analysis.bpm] {
-                if (!guard) return;
-                QListWidget *list = guard->findChild<QListWidget*>(QString(), Qt::FindDirectChildrenOnly);
-                Q_UNUSED(list);
-                auto *library = guard->findChild<TrackLibraryWidget*>();
-                if (!library) return;
-                for (int row = 0; row < library->count(); ++row) {
-                    auto *item = library->item(row);
+            if (!guard || !libraryGuard) return;
+            QMetaObject::invokeMethod(guard, [guard, libraryGuard, path, bpm = analysis.bpm] {
+                if (!guard || !libraryGuard) return;
+                for (int row = 0; row < libraryGuard->count(); ++row) {
+                    auto *item = libraryGuard->item(row);
                     if (item->data(Qt::UserRole).toString() != path) continue;
                     item->setData(Qt::UserRole + 1, bpm);
                     const QString name = QFileInfo(path).completeBaseName();
                     if (bpm >= 60.0f && bpm <= 200.0f) {
-                        const int rounded = qRound(bpm);
-                        item->setText(QString("%1    ·    %2 BPM").arg(name).arg(rounded));
+                        item->setText(QString("%1    ·    %2 BPM").arg(name).arg(qRound(bpm)));
                         const QString colour = bpm < 100.0f ? "#72a8ff" :
                             bpm < 120.0f ? "#64cce8" : bpm < 130.0f ? "#70d99a" :
                             bpm < 140.0f ? "#ffc36b" : "#dc8bff";
@@ -2638,32 +2634,21 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         persistLibrary();
         syncBrowseRange();
     });
-    connect(sortBpm, &QPushButton::clicked, this, [trackLibrary, sortBpm] {
+    connect(sortBpm, &QPushButton::clicked, this, [trackLibrary, sortBpm, descending = false]() mutable {
+        descending = !descending;
         QList<QListWidgetItem*> items;
         while (trackLibrary->count() > 0) items.push_back(trackLibrary->takeItem(0));
-        std::stable_sort(items.begin(), items.end(), [](const QListWidgetItem *a, const QListWidgetItem *b) {
+        std::stable_sort(items.begin(), items.end(), [descending](const QListWidgetItem *a, const QListWidgetItem *b) {
             const float av = a->data(Qt::UserRole + 1).toFloat();
             const float bv = b->data(Qt::UserRole + 1).toFloat();
             const bool validA = av >= 60.0f && av <= 200.0f;
             const bool validB = bv >= 60.0f && bv <= 200.0f;
             if (validA != validB) return validA;
             if (!validA) return a->text().compare(b->text(), Qt::CaseInsensitive) < 0;
-            return av < bv;
+            return descending ? av > bv : av < bv;
         });
         for (auto *item : items) trackLibrary->addItem(item);
-        sortBpm->setText(sortBpm->text().contains("↑") ? "ORDENAR BPM ↓" : "ORDENAR BPM ↑");
-        // Toggle ascending/descending while retaining pending items at the end.
-        if (sortBpm->text().contains("↓")) {
-            int firstInvalid = trackLibrary->count();
-            for (int i = 0; i < trackLibrary->count(); ++i)
-                if (trackLibrary->item(i)->data(Qt::UserRole + 1).toFloat() < 60.0f) { firstInvalid = i; break; }
-            for (int left = 0, right = firstInvalid - 1; left < right; ++left, --right) {
-                auto *a = trackLibrary->takeItem(left);
-                auto *b = trackLibrary->takeItem(right - 1);
-                trackLibrary->insertItem(left, b);
-                trackLibrary->insertItem(right, a);
-            }
-        }
+        sortBpm->setText(descending ? "ORDENAR BPM ↓" : "ORDENAR BPM ↑");
     });
     auto loadLibraryItem = [this, trackLibrary, targetDeck] (QListWidgetItem *item) {
         if (!item) return;
