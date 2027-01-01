@@ -157,7 +157,10 @@ protected:
             for (int i = 0; i < segments; ++i) {
                 const int fromBottom = segments - 1 - i;
                 QRectF segment(x, top + i * (segmentH + segmentGap), barW, segmentH);
-                QColor color = i < 2 ? QColor("#258bff") : QColor("#ff263f");
+                QColor color;
+                if (i >= 18) color = QColor("#F04455");
+                else if (i >= 14) color = QColor("#F2C14E");
+                else color = QColor("#36C98F");
                 if (fromBottom >= active) color = QColor("#263243");
                 p.setPen(Qt::NoPen);
                 p.setBrush(color);
@@ -185,12 +188,40 @@ public:
         setAttribute(Qt::WA_NoSystemBackground);
         setAutoFillBackground(false);
         setStyleSheet("background:transparent;border:0;");
+        setMinimumSize(38, 38);
+        setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     }
 protected:
     void paintEvent(QPaintEvent *) override
     {
-        // Keep QDial's native mouse/keyboard interaction, but let the
-        // physical rotary control printed on the photo remain visible.
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing, true);
+        const qreal side = qMin(width(), height());
+        const QPointF c(width()*.5, height()*.5);
+        const qreal r = side*.43;
+        const QRectF face(c.x()-r,c.y()-r,r*2,r*2);
+        const QColor accent = objectName().contains("B") ? QColor("#FF6B00") : QColor("#00D2FF");
+        p.setPen(QPen(QColor("#303849"),1.0));
+        p.setBrush(QColor("#111722"));
+        p.drawEllipse(face);
+        p.setPen(QPen(QColor("#252D3B"),2.0));
+        p.setBrush(QColor("#1B2230"));
+        p.drawEllipse(face.adjusted(3,3,-3,-3));
+        const qreal span = maximum()>minimum()
+            ? qreal(value()-minimum())/(maximum()-minimum()) : .5;
+        p.setPen(QPen(QColor("#303849"),2.2,Qt::SolidLine,Qt::RoundCap));
+        p.drawArc(face.adjusted(5,5,-5,-5),135*16,270*16);
+        p.setPen(QPen(accent,2.4,Qt::SolidLine,Qt::RoundCap));
+        p.drawArc(face.adjusted(5,5,-5,-5),135*16,qRound(span*270*16));
+        p.save();
+        p.translate(c);
+        p.rotate(135.0+span*270.0);
+        p.setPen(QPen(accent,2.4,Qt::SolidLine,Qt::RoundCap));
+        p.drawLine(QPointF(0,0),QPointF(0,-r*.68));
+        p.setBrush(QColor("#F4F7FC"));
+        p.setPen(Qt::NoPen);
+        p.drawEllipse(QPointF(0,0),qMax(2.0,side*.045),qMax(2.0,side*.045));
+        p.restore();
     }
 };
 
