@@ -2448,6 +2448,22 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
                 deck->toggleBeatLoop(sizes[i]);
                 for (auto *otherPad : padButtons) otherPad->setChecked(false);
                 if (deck->loopActive()) pad->setChecked(true);
+            } else if (*currentPadMode == "EFFECT") {
+                // Three real-time filter effects plus a one-beat repeat.
+                if (i == 3) {
+                    deck->toggleBeatLoop(1.0);
+                    pad->setChecked(deck->loopActive());
+                    return;
+                }
+                if (pad->isChecked()) {
+                    if (i == 0) deck->setFilter(-1.0f);       // low-pass
+                    else if (i == 1) deck->setFilter(1.0f);  // high-pass
+                    else deck->setFilter(-0.65f);            // resonant-style sweep position
+                    for (int p = 0; p < 3; ++p)
+                        if (p != i) padButtons.at(p)->setChecked(false);
+                } else {
+                    deck->setFilter(0.0f);
+                }
             }
         });
     }
@@ -2471,10 +2487,15 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
                 tip = "Sample pendiente de implementar; pad desactivado para evitar una acción falsa.";
                 enabled = false;
             } else {
-                static const QStringList effectLabels = {"FX1", "FX2", "FX3", "BEAT"};
+                static const QStringList effectLabels = {"LPF", "HPF", "SWP", "1 BEAT"};
+                static const QStringList effectTips = {
+                    "Filtro paso bajo: atenúa agudos. Pulsa de nuevo para desactivar.",
+                    "Filtro paso alto: atenúa graves. Pulsa de nuevo para desactivar.",
+                    "Barrido de filtro: aplica un corte creativo. Pulsa de nuevo para desactivar.",
+                    "Repetición de un beat: activa o desactiva el bucle de 1 beat."
+                };
                 label = effectLabels.at(i);
-                tip = "Efectos DJ pendientes de implementar; pad desactivado para evitar una acción falsa.";
-                enabled = false;
+                tip = effectTips.at(i);
             }
             padButtons.at(i)->setText(label);
             padButtons.at(i)->setToolTip(tip);
