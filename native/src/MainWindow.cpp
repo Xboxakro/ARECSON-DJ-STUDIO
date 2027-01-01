@@ -1956,9 +1956,23 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // PAD MODE is the small side key beside the 2×2 pad grid.
     padBank->addLayout(padModeRow, 0);
     padBank->addLayout(loopRow);
-    jog->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    jog->setMinimumSize(104, 104);
-    deckSurfaceLayout->addWidget(jog, 3, Qt::AlignHCenter);
+    jog->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+    jog->setMinimumSize(150, 150);
+
+    // Keep each platter laterally aligned with the outside edge of its own deck:
+    // left deck -> left side; right deck -> right side. Do not center the jog
+    // inside the full deck area or drift it toward the central mixer.
+    auto *platterRow = new QHBoxLayout;
+    platterRow->setContentsMargins(0, 0, 0, 0);
+    platterRow->setSpacing(0);
+    if (deck == &leftDeck) {
+        platterRow->addWidget(jog, 0, Qt::AlignLeft | Qt::AlignVCenter);
+        platterRow->addStretch(1);
+    } else {
+        platterRow->addStretch(1);
+        platterRow->addWidget(jog, 0, Qt::AlignRight | Qt::AlignVCenter);
+    }
+    deckSurfaceLayout->addLayout(platterRow, 3);
 
     auto *padPitchRow = new QHBoxLayout;
     padPitchRow->setContentsMargins(0, 0, 0, 0);
