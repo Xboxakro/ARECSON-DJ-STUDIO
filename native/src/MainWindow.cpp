@@ -555,7 +555,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         QGroupBox#deckA::title, QGroupBox#deckB::title { color:#c3b9ff; }
         QPushButton { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #59647a,stop:0.08 #3b465d,stop:0.48 #252e42,stop:0.92 #1b2232,stop:1 #111722); border:1px solid #65718a; border-top:2px solid #8490a8; border-bottom:2px solid #0a0e16; border-radius:6px; padding:5px 8px; color:#e8ecf7; font-size:10px; font-weight:700; }
         QPushButton:hover { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #697795,stop:0.12 #46536e,stop:1 #222c40); border-top-color:#b5c0d8; border-left-color:#9c8ce4; border-right-color:#9c8ce4; }
-        QPushButton:pressed, QPushButton:checked { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #151b28,stop:1 #303a50); border:1px solid #b8aaff; border-top:1px solid #111722; border-bottom:2px solid #8e7bd4; padding-top:7px; padding-bottom:3px; color:#ffffff; }
+        QPushButton:pressed { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #151b28,stop:1 #303a50); border:1px solid #b8aaff; border-top:1px solid #111722; border-bottom:2px solid #8e7bd4; padding-top:7px; padding-bottom:3px; color:#ffffff; }
+        /* A checkable control keeps a visible LED-like ON state until clicked again. */
+        QPushButton:checked { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #245b49,stop:0.45 #173b32,stop:1 #10251f); border:2px solid #65f6bd; border-top:1px solid #a7ffdc; border-bottom:2px solid #247e5d; padding-top:5px; padding-bottom:3px; color:#eafff5; }
         QPushButton#play { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #ffb18e,stop:0.12 #f07b52,stop:0.55 #c95132,stop:1 #702b20); border:1px solid #ffb18e; border-top:2px solid #ffd0b9; border-bottom:2px solid #4d1d18; color:#fff; } QPushButton#play:checked { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #ffcfad,stop:0.18 #f07b52,stop:1 #963d28); border:2px solid #ffd2ba; color:#fff; }
         QPushButton#load { background:#303b58; }
         QLabel#track { background:#0b0e16; border:1px solid #343b52; border-radius:6px; padding:12px; color:#a99bff; }
