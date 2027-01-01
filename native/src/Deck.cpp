@@ -155,7 +155,7 @@ void Deck::triggerHotCue(int slot)
 {
     if (slot < 0 || slot >= 4) return;
     auto &cue = hotCues_[static_cast<std::size_t>(slot)];
-    if (cue < 0) { cue = position(); return; }
+    if (cue < 0) { setHotCue(slot); return; }
     seek(cue);
     play();
 }
