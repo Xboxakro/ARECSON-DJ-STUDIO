@@ -1788,7 +1788,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     });
     // The hardware has one PAD MODE key with an indicator, not three
     // separate mode buttons. Each press advances the active pad mode.
-    auto *padModeRow = new QHBoxLayout;
+    auto *padModeRow = new QVBoxLayout;
     auto *padModeButton = new QPushButton("PAD MODE");
     padModeButton->setObjectName("physicalPadMode");
     padModeButton->setCheckable(false);
@@ -1930,10 +1930,11 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto *deckSurfaceLayout = new QVBoxLayout;
     deckSurfaceLayout->setContentsMargins(0, 2, 0, 2);
     deckSurfaceLayout->setSpacing(5);
-    auto *padBank = new QVBoxLayout;
+    auto *padBank = new QHBoxLayout;
     padBank->setSpacing(5);
-    padBank->addLayout(padModeRow);
     padBank->addLayout(pads, 1);
+    // PAD MODE is the small side key beside the 2×2 pad grid.
+    padBank->addLayout(padModeRow, 0);
     padBank->addLayout(loopRow);
     jog->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     jog->setMinimumSize(104, 104);
