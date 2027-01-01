@@ -2634,7 +2634,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         persistLibrary();
         syncBrowseRange();
     });
-    connect(sortBpm, &QPushButton::clicked, this, [trackLibrary, sortBpm, descending = false]() mutable {
+    connect(sortBpm, &QPushButton::clicked, this, [trackLibrary, sortBpm, descending = true]() mutable {
         descending = !descending;
         QList<QListWidgetItem*> items;
         while (trackLibrary->count() > 0) items.push_back(trackLibrary->takeItem(0));
