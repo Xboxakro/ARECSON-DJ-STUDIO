@@ -72,3 +72,12 @@ A successful CI build and DSP test confirm that the code compiles and the tested
 ## Project status
 
 Early development/testing build. Please include OS version, audio interface/controller model and reproduction steps when reporting bugs.
+
+
+### ARECSON RGB fullscreen mode
+
+The ARECSON RGB switch opens a full-screen three-column light scene driven by
+the post-mix master spectrum (bass, mids and highs). The scene is audio-reactive,
+not a free-running colour animation. Use **APAGAR RGB** or close the window to
+return to the controller; closing it also resets the RGB switch. This is an
+on-screen visual mode and does not claim to control external physical LEDs.
