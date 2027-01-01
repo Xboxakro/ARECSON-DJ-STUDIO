@@ -165,20 +165,9 @@ protected:
         panel(mixer, "MIX", "#b99aff");
         panel(deckB, "ARECSON  /  DECK B", "#ff9b72");
 
-        // Recessed mixer channel strip and central master spine.
-        QRectF spine(mixer.center().x() - mixer.width() * .19, mixer.top() + 42,
-                     mixer.width() * .38, mixer.height() - 58);
-        p.setPen(QPen(QColor("#46536a"), 1));
-        p.setBrush(QColor("#090f18"));
-        p.drawRoundedRect(spine, 6, 6);
-        p.setPen(QPen(QColor("#29364a"), 1));
-        for (int n = 0; n < 7; ++n) {
-            qreal y = spine.top() + 12 + n * (spine.height() - 24) / 6.0;
-            p.drawLine(QPointF(spine.left() + 7, y), QPointF(spine.right() - 7, y));
-        }
-        p.setPen(QColor("#8292aa"));
         QFont small("Sans Serif", qMax(6, qRound(h * .010)), QFont::DemiBold);
         p.setFont(small);
+        p.setPen(QColor("#8292aa"));
         p.drawText(QRectF(mixer.left() + 4, mixer.bottom() - 18, mixer.width() - 8, 12),
                    Qt::AlignCenter, "MASTER  •  CUE");
 
@@ -224,7 +213,8 @@ protected:
             logo.setLetterSpacing(QFont::AbsoluteSpacing, 1.2);
             p.setFont(logo);
             p.drawText(QRectF(platter.center().x()-d*.13, platter.center().y()-d*.025,
-                              d*.26, d*.05), Qt::AlignCenter, "A");
+                              d*.26, d*.05), Qt::AlignCenter,
+                       child->objectName() == "jogPlatterA" ? "A" : "B");
             p.setPen(QPen(QColor("#6ce2d0"), 2.2));
             p.drawArc(platter.adjusted(d*.025,d*.025,-d*.025,-d*.025), 30*16, 95*16);
         }
@@ -274,24 +264,44 @@ protected:
         }
 
         for (QSlider *slider : findChildren<QSlider*>()) {
-            if (slider->objectName() != "pitchFader") continue;
+            const QString name = slider->objectName();
+            if (name != "pitchFader" && name != "physicalChannelFaderA" &&
+                name != "physicalChannelFaderB" && name != "physicalCrossfader") continue;
             const QPoint origin = slider->mapTo(this, QPoint(0, 0));
             QRectF r(origin.x(), origin.y(), slider->width(), slider->height());
-            const qreal cx = r.center().x();
-            p.setPen(QPen(QColor("#050a11"), 7, Qt::SolidLine, Qt::RoundCap));
-            p.drawLine(QPointF(cx,r.top()+7), QPointF(cx,r.bottom()-7));
-            p.setPen(QPen(QColor("#71839a"), 1.2));
-            p.drawLine(QPointF(cx,r.top()+7), QPointF(cx,r.bottom()-7));
-            const qreal f = slider->maximum() > slider->minimum()
-                ? qreal(slider->value()-slider->minimum())/(slider->maximum()-slider->minimum()) : .5;
-            const qreal y = r.bottom()-7-f*(r.height()-14);
-            QLinearGradient cap(r.left()+3,y-9,r.right()-3,y+9);
-            cap.setColorAt(0,QColor("#d5deeb"));
-            cap.setColorAt(.45,QColor("#596a80"));
-            cap.setColorAt(1,QColor("#263449"));
-            p.setPen(QPen(QColor("#aab8ca"),1));
-            p.setBrush(cap);
-            p.drawRoundedRect(QRectF(cx-11,y-8,22,16),4,4);
+            if (slider->orientation() == Qt::Vertical) {
+                const qreal cx = r.center().x();
+                p.setPen(QPen(QColor("#050a11"), 7, Qt::SolidLine, Qt::RoundCap));
+                p.drawLine(QPointF(cx,r.top()+7), QPointF(cx,r.bottom()-7));
+                p.setPen(QPen(QColor("#71839a"), 1.2));
+                p.drawLine(QPointF(cx,r.top()+7), QPointF(cx,r.bottom()-7));
+                const qreal f = slider->maximum() > slider->minimum()
+                    ? qreal(slider->value()-slider->minimum())/(slider->maximum()-slider->minimum()) : .5;
+                const qreal y = r.bottom()-7-f*(r.height()-14);
+                QLinearGradient cap(r.left()+3,y-9,r.right()-3,y+9);
+                cap.setColorAt(0,QColor("#d5deeb"));
+                cap.setColorAt(.45,QColor("#596a80"));
+                cap.setColorAt(1,QColor("#263449"));
+                p.setPen(QPen(QColor("#aab8ca"),1));
+                p.setBrush(cap);
+                p.drawRoundedRect(QRectF(cx-11,y-8,22,16),4,4);
+            } else {
+                const qreal cy = r.center().y();
+                p.setPen(QPen(QColor("#050a11"), 7, Qt::SolidLine, Qt::RoundCap));
+                p.drawLine(QPointF(r.left()+7,cy), QPointF(r.right()-7,cy));
+                p.setPen(QPen(QColor("#71839a"), 1.2));
+                p.drawLine(QPointF(r.left()+7,cy), QPointF(r.right()-7,cy));
+                const qreal f = slider->maximum() > slider->minimum()
+                    ? qreal(slider->value()-slider->minimum())/(slider->maximum()-slider->minimum()) : .5;
+                const qreal x = r.left()+7+f*(r.width()-14);
+                QLinearGradient cap(x-9,r.top()+3,x+9,r.bottom()-3);
+                cap.setColorAt(0,QColor("#d5deeb"));
+                cap.setColorAt(.45,QColor("#596a80"));
+                cap.setColorAt(1,QColor("#263449"));
+                p.setPen(QPen(QColor("#aab8ca"),1));
+                p.setBrush(cap);
+                p.drawRoundedRect(QRectF(x-8,cy-11,16,22),4,4);
+            }
         }
 
         for (QPushButton *button : findChildren<QPushButton*>()) {
