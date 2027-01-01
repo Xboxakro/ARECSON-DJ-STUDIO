@@ -2,7 +2,7 @@
 
 **Rama activa:** `recovery-layout-2027-01-01`  
 **Última actualización:** 2027-01-01  
-**Último bloque funcional:** monitor MIDI en tiempo real, Pad FX momentáneos, Roll/Stutter inicial y transporte CUE.
+**Último bloque funcional:** Roll/Stutter con temporización dinámica por deck, filtro vocal dedicado y transporte CUE; Pitch/Formant avanzado sigue pendiente.
 **Último commit:** `4ddef1c5402e237bb71e423c237f0fc6d0956e82`
 
 ## Paso actual: controles esenciales de la superficie inferior
@@ -41,7 +41,7 @@ Se han hecho visibles controles que ya existían en la interfaz Qt pero estaban 
 - **LOOP:** pads 1–4 activan bucles de 1, 2, 4 y 8 beats; el acceso a 1/4 beat sigue disponible en los controles de loop.
 - **SAMPLER:** cuatro slots por deck, con carga de archivos y disparo sobre la mezcla sin detener la reproducción.
 - **EFFECT:** los pads son momentáneos (DSP activo mientras se mantienen pulsados): Echo, Reverb, Flanger y Roll/Stutter.
-- **Roll/Stutter:** añadido un modo DSP de repetición de 1/4 beat con retardo nominal de 125 ms (referencia 120 BPM). La sincronización exacta del tamaño del roll al BPM detectado de cada pista queda pendiente de calibración.
+- **Roll/Stutter:** el retardo de 1/4 beat se calcula por deck desde BPM efectivo = BPM detectado × ratio del pitch fader; duración del beat = 60000 / BPM efectivo. BPM ausente/no válido usa 120 BPM; BPM efectivo se limita a 30–300 para proteger el cálculo. El retardo se interpola y sigue suavemente el nuevo valor dentro del callback DSP. El modo disponible sigue siendo 1/4 beat; otras subdivisiones seleccionables (1/8, 1/2, 1 beat, etc.) aún no están expuestas.
 
 ### Transporte
 - **SYNC:** se conserva la igualación de tempo y el alineamiento de fase usando BPM y beat offset analizados.
@@ -62,7 +62,9 @@ Se han hecho visibles controles que ya existían en la interfaz Qt pero estaban 
 ## Verificación pendiente
 - [ ] GitHub Actions: compilación Windows.
 - [ ] GitHub Actions: compilación Linux.
-- [ ] Pruebas DSP (incluido Roll/Stutter y liberación de Pad FX).
+- [ ] Pruebas DSP con audio real: seguimiento de BPM/pitch en Roll, ausencia de clics al variar pitch/filtro y liberación de Pad FX.
+- [ ] Implementar y validar Pitch/Formant independiente con un procesador adecuado y medir latencia real.
+- [ ] Añadir selección de subdivisión para Roll (actualmente 1/4 beat).
 - [ ] Revisar captura de interfaz a 1920×1080; comprobar barra ARECSON, ambas formas de onda completas, pads 2×2, transporte y crossfader sin recortes.
 - [ ] Prueba física MIDI con Numark Party Mix Live: recopilar eventos de todos los controles, fijar mapa bidireccional y validar LEDs.
 
@@ -83,8 +85,17 @@ Se han hecho visibles controles que ya existían en la interfaz Qt pero estaban 
 - Biblioteca separada en una columna izquierda compacta (objetivo 340 px; límite 360 px), mostrando directamente el panel de música.
 - Herramientas reubicadas a una columna derecha independiente (objetivo 340 px; límite 360 px), manteniendo las pestañas de LOOPS, PUERTOS, FX, SAMPLES y LUCES y añadiendo VOICE FX.
 - La zona central conserva el carril superior con ambas formas de onda y el área de controladora; objetivo aproximado de 64% del ancho útil a 1920×1080.
-- Añadido panel VOICE FX compacto con selección de entrada, estado, medidor real, MIC ON, nivel, echo, reverb y carácter CLEAN/RADIO/DISTORTION/ROBOT conectados a los parámetros existentes del motor.
-- Pitch/Formant y filtro vocal dedicado requieren ampliar el DSP del micrófono y quedan pendientes; no se muestran como controles ficticios.
-- Roll/Stutter continúa con periodo nominal de 1/4 beat a 120 BPM; sincronización dinámica al BPM real queda pendiente. Los controles de auto-loop existentes (1/4, 1/2, 1, 2, 4 y 8 beats) se conservan.
+- Panel VOICE FX con selección de entrada, estado, medidor, MIC ON, nivel, echo, reverb y carácter CLEAN/RADIO/DISTORTION/ROBOT. Añadidos modos de filtro vocal OFF / paso alto / paso banda / paso bajo, con estados de filtro continuos y transición suavizada.
+- Pitch/Formant independiente sigue pendiente: requiere un algoritmo real de pitch-shifting con preservación/desplazamiento de envolvente formántica y evaluación de latencia. No se ha añadido un control ficticio ni se declara implementado.
+- Roll/Stutter usa ahora 1/4 beat dinámico por deck, con fallback 120 BPM y suavizado de retardo. Los controles de auto-loop existentes (1/4, 1/2, 1, 2, 4 y 8 beats) se conservan.
 - Sin cambios en pads 2×2, jog wheels, faders, FX 4, controles centrales ni rutas de salida de audio.
 - Pendiente de validación: CI Windows/Linux y captura nueva a 1920×1080 para confirmar proporciones y ausencia de recortes horizontales/verticales.
+
+
+## DSP dinámico y filtro vocal — 2027-01-01
+- Roll/Stutter: eliminado el tap fijo de 6000 frames (125 ms). Cada deck publica al mixer un retardo de 1/4 beat calculado con `BPM_efectivo = BPM_detectado × pitchRatio`; `beatMs = 60000 / BPM_efectivo`; `quarterBeatFrames = beatMs × 0.25 × 48`. BPM ausente o inválido usa 120 BPM; se protege el rango efectivo 30–300 BPM.
+- El retardo del Roll se interpola y se suaviza por muestra en el DSP, sin locks ni asignaciones en el callback.
+- VOICE FX: añadidos filtro vocal OFF, high-pass, band-pass y low-pass. El DSP mantiene los estados de filtro y suaviza el cambio de modo para evitar discontinuidades abruptas.
+- No se ha implementado todavía Pitch/Formant independiente: no se sustituye por un filtro de tono ni por una variación de velocidad. Falta integrar un algoritmo de pitch-shifting/formant preservation apropiado y medir su latencia.
+- La selección de subdivisión del Roll todavía es fija a 1/4 beat; el selector 1/8, 1/2, 1 beat, etc. queda pendiente.
+- Sin cambios intencionados en las rutas de salida de audio. No se declara validación auditiva ni prueba física MIDI.
