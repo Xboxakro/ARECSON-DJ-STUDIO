@@ -14,7 +14,7 @@ Aplicación DJ nativa de dos decks para Windows 10/11 y Linux x86_64, desarrolla
 - Análisis automático de BPM por deck en segundo plano; el resultado se calcula sobre el audio cargado y puede tardar unos segundos.
 - Ocho slots de samples one-shot (cuatro por deck): WAV/MP3/FLAC/AIFF, hasta 30 segundos por slot, disparo one-shot en la primera pulsación y ruteo por el canal de deck correspondiente (ganancia y crossfader).
 - Entrada MIDI mediante RtMidi en Linux y WinMM en Windows.
-- Integración MIDI con selección de entrada/salida y aprendizaje de controles. No se fuerzan números MIDI supuestos para Party Mix Live: el mapa se aprende desde la unidad física para evitar incompatibilidades entre revisiones.
+- MIDI USB nativo: RtMidi cuando está disponible y WinMM en Windows como backend del sistema. El perfil JSON Party Mix Live/Party Mix II se carga al detectar el nombre del dispositivo, conserva los mapeos aprendidos y traduce PLAY, CUE, SYNC, jog, pitch, faders, EQ, PFL y pads. El perfil se basa en el mapping comunitario de Mixxx para Party Mix MK2 y su hilo vinculado a Party Mix Live; requiere validación con la revisión física concreta antes de dar por confirmados todos los controles.
 - Selección de dispositivo MIDI, monitor de eventos y MIDI Learn con asignaciones persistentes; los cuatro mensajes de estado PAD MODE se interpretan por deck.
 - Selección automática de la salida de audio Party Mix cuando el sistema la expone y no hay otra salida guardada.
 - Base de motor de audio para jog con velocidad positiva/negativa y detección de toque.
