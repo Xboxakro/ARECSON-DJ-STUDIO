@@ -691,8 +691,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *deckA = buildDeck("DECK A", &leftDeck, &leftTrack, &leftVolume, &leftSeek, &leftTime);
     auto *deckB = buildDeck("DECK B", &rightDeck, &rightTrack, &rightVolume, &rightSeek, &rightTime);
     // Remove software-card captions: the surrounding shell represents one physical surface.
-    deckA->setTitle(QString());
-    deckB->setTitle(QString());
     deckA->setStyleSheet("QGroupBox#deckA{background:transparent;border:0;margin:0;padding:0;}");
     deckB->setStyleSheet("QGroupBox#deckB{background:transparent;border:0;margin:0;padding:0;}");
     // Symmetric broad decks flank a compact centre strip.
@@ -1477,8 +1475,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         welcomeLogo->setAlignment(Qt::AlignCenter);
         layout->addWidget(welcomeLogo);
         auto *intro = new QLabel(
-            "Bienvenido a tu estudio de mezcla.
-"
+            "Bienvenido a tu estudio de mezcla.\n"
             "Una experiencia DJ diseñada para mezclar, crear y controlar tu música "
             "desde un único entorno.");
         intro->setObjectName("intro");
