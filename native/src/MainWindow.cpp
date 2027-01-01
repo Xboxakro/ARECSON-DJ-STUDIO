@@ -2363,6 +2363,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     const QString appDataPath=QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
     QDir().mkpath(appDataPath);
     const QString libraryCachePath=QDir(appDataPath).filePath("biblioteca_cache.json");
+    auto *libraryCacheWriter=new QThreadPool(this);
+    libraryCacheWriter->setMaxThreadCount(1);
     QHash<QString,QJsonObject> libraryCache;
     {
         QFile cacheFile(libraryCachePath);
@@ -2374,7 +2376,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             }
         }
     }
-    auto saveLibraryCache=[trackLibrary,libraryCachePath] {
+    auto saveLibraryCache=[trackLibrary,libraryCachePath,libraryCacheWriter] {
         QJsonArray rows;
         for(int i=0;i<trackLibrary->count();++i){
             auto *item=trackLibrary->item(i);const QString path=item->data(Qt::UserRole).toString();if(path.isEmpty())continue;
@@ -2384,8 +2386,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             o.insert("size",static_cast<double>(info.size()));o.insert("modified",static_cast<double>(info.lastModified().toMSecsSinceEpoch()));
             rows.append(o);
         }
-        QSaveFile file(libraryCachePath);
-        if(file.open(QIODevice::WriteOnly)){file.write(QJsonDocument(QJsonObject{{"version",1},{"tracks",rows}}).toJson(QJsonDocument::Indented));file.commit();}
+        const QByteArray json=QJsonDocument(QJsonObject{{"version",1},{"tracks",rows}}).toJson(QJsonDocument::Indented);
+        libraryCacheWriter->start([libraryCachePath,json]{
+            QSaveFile file(libraryCachePath);
+            if(file.open(QIODevice::WriteOnly)){file.write(json);file.commit();}
+        });
     };
     auto renderLibraryRow=[trackLibrary,loadLibraryPathIntoDeck](QListWidgetItem *item) {
         if(!item)return;
@@ -3028,7 +3033,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
                 const QJsonObject file=v.toObject();const QString name=file.value("name").toString();const QString format=file.value("format").toString().toLower();
                 const QString ext=QFileInfo(name).suffix().toLower();
                 const bool audio=ext=="mp3"||ext=="wav"||ext=="flac"||ext=="ogg"||format.contains("mp3")||format.contains("flac")||format.contains("ogg vorbis")||format=="wave";
-                const double candidateSize=file.value("size").toString().toDouble();
+                const QJsonValue sizeValue=file.value("size");
+                const double candidateSize=sizeValue.isString()?sizeValue.toString().toDouble():sizeValue.toDouble();
                 if(audio&&!name.isEmpty()&&candidateSize>0&&candidateSize<=150.0*1024.0*1024.0&&!name.endsWith("_meta.xml")&&!name.endsWith("_files.xml")){filename=name;break;}
             }
             if(filename.isEmpty()){statusBar()->showMessage("No hay una pista MP3/WAV/FLAC/OGG descargable de tamaño admitido.",6000);return;}
@@ -3043,6 +3049,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
                 if(downloadReply->error()!=QNetworkReply::NoError){statusBar()->showMessage("Error de descarga: "+downloadReply->errorString(),6000);downloadReply->deleteLater();return;}
                 const QByteArray payload=downloadReply->readAll();downloadReply->deleteLater();
                 if(payload.isEmpty()||payload.size()>150LL*1024LL*1024LL){statusBar()->showMessage("Descarga vacía o supera el límite seguro de 150 MB.",6000);return;}
+                const QString extension=QFileInfo(filename).suffix().toLower();
+                const bool signatureOk =
+                    (extension=="mp3" && (payload.startsWith("ID3") ||
+                        (static_cast<unsigned char>(payload[0])==0xFF &&
+                         (static_cast<unsigned char>(payload[1])&0xE0)==0xE0))) ||
+                    (extension=="wav" && payload.size()>12 && payload.startsWith("RIFF") && payload.mid(8,4)=="WAVE") ||
+                    (extension=="flac" && payload.startsWith("fLaC")) ||
+                    (extension=="ogg" && payload.startsWith("OggS"));
+                if(!signatureOk){statusBar()->showMessage("El archivo descargado no coincide con su formato de audio declarado; se ha descartado.",7000);return;}
                 const QString directory=QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)+"/Music/Descargas_IA";
                 QDir().mkpath(directory);
                 QString safeName=QFileInfo(filename).fileName();if(safeName.isEmpty())safeName=identifier+".mp3";
