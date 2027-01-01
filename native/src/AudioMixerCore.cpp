@@ -160,7 +160,11 @@ float AudioMixerCore::processDeckSample(float x, DeckDsp &d, std::size_t channel
         line[write] = x + tail * (0.35f + parameter * 0.45f);
         x = x * (1.0f - wet * 0.55f) + tail * wet;
     } else if (fx == 3) { // Flanger: modulated short delay
-        const double phase = static_cast<double>(write % 48000) * (2.0 * 3.14159265358979323846 / 48000.0) * (0.08 + parameter * 0.65);
+        double &phase = d.fxPhase[channel];
+        phase += (2.0 * 3.14159265358979323846) *
+                 (0.08 + parameter * 0.65) / sampleRate_;
+        if (phase >= 2.0 * 3.14159265358979323846)
+            phase -= 2.0 * 3.14159265358979323846;
         const std::size_t delay = static_cast<std::size_t>(360.0 + 240.0 * (0.5 + 0.5 * std::sin(phase)));
         const float delayed = line[(write + DeckDsp::EchoDelayFrames - delay) % DeckDsp::EchoDelayFrames];
         line[write] = x + delayed * (0.08f + parameter * 0.25f);
