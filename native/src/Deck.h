@@ -25,6 +25,7 @@ public:
     void triggerHotCue(int slot);
     bool hasHotCue(int slot) const noexcept;
     float bpm() const noexcept;
+    float pitch() const noexcept;
     bool syncTo(const Deck& master);
     void setJogTouch(bool touched);
     void setJogRate(float rate);
