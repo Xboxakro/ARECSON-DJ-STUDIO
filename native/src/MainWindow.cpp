@@ -255,11 +255,32 @@ protected:
             p.drawEllipse(r.adjusted(side*.12,side*.12,-side*.12,-side*.12));
             const qreal fraction = dial->maximum() > dial->minimum()
                 ? qreal(dial->value()-dial->minimum()) / (dial->maximum()-dial->minimum()) : .5;
-            const qreal angle = (135.0 + fraction*270.0) * 3.141592653589793 / 180.0;
-            QPointF c = r.center();
-            p.setPen(QPen(QColor("#6ce2d0"), 2.4, Qt::SolidLine, Qt::RoundCap));
-            p.drawLine(c, QPointF(c.x()+std::cos(angle)*side*.34,
-                                  c.y()+std::sin(angle)*side*.34));
+            const qreal angleDegrees = 135.0 + fraction * 270.0;
+            const qreal angle = angleDegrees * 3.141592653589793 / 180.0;
+            const QPointF c = r.center();
+
+            // Ten clear scale marks make the rotary position readable at a glance.
+            for (int mark = 0; mark <= 10; ++mark) {
+                const qreal a = (135.0 + mark * 27.0) * 3.141592653589793 / 180.0;
+                const qreal outer = side * .49;
+                const qreal innerMark = side * (mark % 5 == 0 ? .405 : .435);
+                p.setPen(QPen(mark % 5 == 0 ? QColor("#dce5f2") : QColor("#8796aa"),
+                              mark % 5 == 0 ? 1.5 : 1.0, Qt::SolidLine, Qt::RoundCap));
+                p.drawLine(QPointF(c.x()+std::cos(a)*innerMark, c.y()+std::sin(a)*innerMark),
+                           QPointF(c.x()+std::cos(a)*outer, c.y()+std::sin(a)*outer));
+            }
+
+            // Bright red LED-style pointer, with a soft halo and a luminous tip.
+            const QPointF pointer(c.x()+std::cos(angle)*side*.34,
+                                 c.y()+std::sin(angle)*side*.34);
+            p.setPen(QPen(QColor(255, 35, 55, 75), 7.0, Qt::SolidLine, Qt::RoundCap));
+            p.drawLine(c, pointer);
+            p.setPen(QPen(QColor("#ff3048"), 2.8, Qt::SolidLine, Qt::RoundCap));
+            p.drawLine(c, pointer);
+            p.setPen(Qt::NoPen);
+            p.setBrush(QColor("#ff5264"));
+            p.drawEllipse(pointer, qMax<qreal>(1.8, side*.035), qMax<qreal>(1.8, side*.035));
+
             QString dialLabel;
             const QString dialName = dial->objectName();
             if (dialName.contains("LEVEL")) dialLabel = "LEVEL";
@@ -270,11 +291,14 @@ protected:
             else if (dialName == "physicalCueGain") dialLabel = "CUE GAIN";
             else if (dialName == "physicalBrowseDial") dialLabel = "BROWSE";
             if (!dialLabel.isEmpty()) {
-                p.setPen(QColor("#9aaac0"));
-                QFont dialCaption("Sans Serif", qMax(5, qRound(h * .008)), QFont::DemiBold);
-                dialCaption.setLetterSpacing(QFont::AbsoluteSpacing, .7);
+                QFont dialCaption("Sans Serif", qMax(7, qRound(h * .011)), QFont::Bold);
+                dialCaption.setLetterSpacing(QFont::AbsoluteSpacing, .8);
                 p.setFont(dialCaption);
-                p.drawText(QRectF(r.left()-4, r.bottom()+1, r.width()+8, 9),
+                p.setPen(QColor("#050a12"));
+                p.drawText(QRectF(r.left()-5, r.bottom()+1, r.width()+10, 12).translated(0, 1),
+                           Qt::AlignCenter, dialLabel);
+                p.setPen(QColor("#e2e9f4"));
+                p.drawText(QRectF(r.left()-5, r.bottom()+1, r.width()+10, 12),
                            Qt::AlignCenter, dialLabel);
             }
         }
