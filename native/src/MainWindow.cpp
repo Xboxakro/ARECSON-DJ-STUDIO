@@ -3836,11 +3836,23 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         "border-radius:7px;font-size:11px;font-weight:1000;"
         "font-family:monospace;padding:0px;}");
     auto *bpmBadgeTimer = new QTimer(bpmBadge);
-    bpmBadgeTimer->setInterval(400);
-    connect(bpmBadgeTimer, &QTimer::timeout, bpmBadge, [deck, bpmBadge] {
+    bpmBadgeTimer->setInterval(250);
+    connect(bpmBadgeTimer, &QTimer::timeout, bpmBadge, [deck, bpmBadge, jog] {
         const float tempo = deck->bpm();
         const bool valid = tempo >= 60.0f && tempo <= 200.0f;
-        bpmBadge->setText(valid ? QString::number(qRound(tempo)) : "—");
+        bpmBadge->setText(valid ? QString::number(tempo, 'f', 1) : "—");
+        jog->setProperty("bpmText", valid ? QString::number(tempo, 'f', 1) : QString("--.-"));
+        const qint64 duration = deck->duration();
+        const qint64 position = deck->position();
+        const qint64 remaining = qMax<qint64>(0, duration-position);
+        const auto formatTime = [](qint64 ms) {
+            const qint64 seconds = ms/1000;
+            return QString("%1:%2").arg(seconds/60,2,10,QLatin1Char('0'))
+                .arg(seconds%60,2,10,QLatin1Char('0'));
+        };
+        jog->setProperty("timeText", formatTime(remaining));
+        jog->setProperty("trackProgress", duration>0 ? double(position)/double(duration) : 0.0);
+        jog->update();
     });
     bpmBadgeTimer->start();
 
