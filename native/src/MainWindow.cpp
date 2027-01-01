@@ -1160,8 +1160,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         credits->setHtml(R"(
             <html><body style="background:#10131b;color:#edf0fa;font-family:Segoe UI, sans-serif;padding:18px;">
             <div style="text-align:center;">
-              <div style="font-size:13px;letter-spacing:5px;color:#a99bff;font-weight:bold;">PROYECTO INDEPENDIENTE</div>
-              <div style="font-size:16px;color:#ff946e;font-weight:bold;">VERSION 1.0 · 2026</div>
+              <div style="font-size:13px;letter-spacing:5px;color:#a99bff;font-weight:bold;">ARECSON PROJECT · EDICIÓN PRO</div>
+              <div style="font-size:22px;letter-spacing:3px;color:#ff946e;font-weight:bold;margin-top:8px;">VERSIÓN PRO</div>
+              <div style="font-size:13px;color:#d7dced;font-weight:bold;">ARECSON DJ STUDIO PRO · EDICIÓN PROFESIONAL</div>
+              <div style="font-size:12px;color:#aeb6ca;">Versión de producto: 1.0 · 2027</div>
               <hr style="border:0;border-top:1px solid #414968;margin:24px 0;">
             </div>
             <h3 style="color:#c3b9ff;">Un proyecto creado para disfrutar aprendiendo.</h3>
@@ -1169,8 +1171,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             <h3 style="color:#c3b9ff;">Créditos</h3>
             <p><b>Proyecto:</b> ARECSON PROJECT<br>
             <b>Aplicación:</b> ARECSON DJ STUDIO PRO<br>
-            <b>Edición:</b> 1.0 · 2026<br>
-            <b>Desarrollo:</b> Proyecto independiente ARECSON</p>
+            <b>Edición:</b> PRO · Edición profesional<br>
+            <b>Versión:</b> 1.0 · 2027<br>
+            <b>Desarrollo:</b> Proyecto independiente ARECSON<br>
+            <b>Identificación:</b> Esta aplicación corresponde a la edición PRO de ARECSON DJ STUDIO.</p>
             <p style="color:#aeb6ca;font-size:12px;">© 2026 ARECSON PROJECT. Todos los derechos reservados sobre la identidad y los elementos originales del proyecto.</p>
             <p style="color:#8992aa;font-size:11px;">Numark y Party Mix Live son marcas de sus respectivos propietarios. Este proyecto es independiente y no está afiliado ni respaldado por Numark.</p>
             </body></html>
