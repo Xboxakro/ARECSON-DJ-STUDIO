@@ -3077,10 +3077,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     returnCue->setToolTip("Detiene el deck y vuelve al punto CUE guardado");
     auto *sync = new QPushButton("SYNC");
     sync->setObjectName("physicalSync");
-    // Keep SYNC unavailable until beat-grid phase detection and real-controller
-    // validation are complete. Never present approximate seeking as working SYNC.
-    sync->setEnabled(false);
-    sync->setToolTip("SYNC pendiente: requiere detección de beatgrid/fase y validación con la Party Mix Live.");
+    sync->setEnabled(true);
+    sync->setToolTip("SYNC: iguala el tempo y alinea la fase de los golpes detectados con el otro deck.");
     sync->setMinimumSize(66, 48);
     sync->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     sync->setStyleSheet("QPushButton{background:transparent;color:transparent;border:0;padding:0;} QPushButton:disabled{background:transparent;color:transparent;border:0;}");
@@ -3142,29 +3140,37 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             statusBar()->showMessage("SYNC: espera a que termine el análisis BPM de ambas pistas.", 5000);
             return;
         }
+        const double referenceOffset = reference->beatOffsetMs();
+        const double targetOffset = deck->beatOffsetMs();
+        if (referenceOffset < 0.0 || targetOffset < 0.0) {
+            statusBar()->showMessage("SYNC: espera a que termine el análisis de tempo y fase de ambas pistas.", 5500);
+            return;
+        }
         const double referenceTempo = referenceBpm * (1.0 + reference->pitch() / 100.0);
         const double requiredPitch = (referenceTempo / targetBpm - 1.0) * 100.0;
         if (requiredPitch < -8.0 || requiredPitch > 8.0) {
-            statusBar()->showMessage("SYNC: la diferencia de tempo supera el rango de pitch de ±8%.", 5000);
+            statusBar()->showMessage("SYNC: diferencia superior al rango de pitch ±8%. Ajusta el pitch manualmente.", 5500);
             return;
         }
+        const double referenceBeatMs = 60000.0 / referenceTempo;
+        const double targetBeatMs = 60000.0 / targetBpm;
+        const double referencePosition = std::max(0.0, static_cast<double>(reference->position()));
+        const double targetPosition = std::max(0.0, static_cast<double>(deck->position()));
+        const double referencePhase = std::fmod(
+            std::max(0.0, referencePosition - referenceOffset), referenceBeatMs) / referenceBeatMs;
+        const double targetBeatNumber = std::round(
+            (targetPosition - targetOffset) / targetBeatMs - referencePhase);
+        const double alignedMediaPosition = targetOffset +
+            (targetBeatNumber + referencePhase) * targetBeatMs;
+        const qint64 alignedPosition = qBound<qint64>(
+            0, qRound64(alignedMediaPosition), deck->duration());
         deck->setPitch(static_cast<float>(requiredPitch));
         QSlider *pitchControl = deck == &leftDeck ? leftPitch : rightPitch;
         if (pitchControl) pitchControl->setValue(qRound(requiredPitch));
-
-        // Align the nearest beat using each track's start as the estimated
-        // beat-grid origin. This is a basic phase estimate, not a detected
-        // musical downbeat; it must still be validated against real tracks.
-        const double beatMs = 60000.0 / referenceTempo;
-        const double referencePhase = std::fmod(
-            std::max(0.0, static_cast<double>(reference->position())), beatMs) / beatMs;
-        const double targetPosition = std::max(0.0, static_cast<double>(deck->position()));
-        const double beatNumber = std::round(targetPosition / beatMs - referencePhase);
-        const qint64 alignedPosition = qBound<qint64>(
-            0, qRound64((beatNumber + referencePhase) * beatMs), deck->duration());
         deck->seek(alignedPosition);
-        statusBar()->showMessage(QString("SYNC aplicado: %1 BPM · pitch %2% · fase aproximada")
-            .arg(referenceTempo, 0, 'f', 1).arg(requiredPitch, 0, 'f', 1), 5000);
+        statusBar()->showMessage(QString("SYNC aplicado · %1 → %2 BPM · pitch %3% · fase detectada")
+            .arg(targetBpm, 0, 'f', 1).arg(referenceTempo, 0, 'f', 1)
+            .arg(requiredPitch, 0, 'f', 1), 5500);
     });
     midiButtons.insert(deck == &leftDeck ? "SYNC_A" : "SYNC_B", sync);
     midiButtons.insert(deck == &leftDeck ? "PLAY_A" : "PLAY_B", play);
