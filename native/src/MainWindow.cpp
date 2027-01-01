@@ -1266,7 +1266,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     header->addWidget(brandLogo);
     auto *multiButtons = new QButtonGroup(this);
     multiButtons->setExclusive(true);
-    const QStringList multiNames = {"DECK A", "DECK B", "MÚSICA", "BPM / KEY"};
+    const QStringList multiNames = {"DECK A", "DECK B", "MÚSICA", "BPM / COLOR"};
     for (int i = 0; i < multiNames.size(); ++i) {
         auto *button = new QPushButton(multiNames.at(i));
         button->setCheckable(true);
@@ -2249,7 +2249,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *bpmMatchLayout = new QVBoxLayout(bpmMatchPage);
     bpmMatchLayout->setContentsMargins(12, 8, 12, 8);
     bpmMatchLayout->setSpacing(6);
-    auto *bpmMatchTitle = new QLabel("BPM MATCH  ·  COMPATIBILIDAD DE TEMPO");
+    auto *bpmMatchTitle = new QLabel("BPM MATCH  ·  COMPATIBILIDAD DE TEMPO Y COLORES");
     bpmMatchTitle->setStyleSheet("color:#c7baff;font-size:11px;font-weight:900;letter-spacing:1px;");
     bpmMatchLayout->addWidget(bpmMatchTitle);
     auto *bpmDeckRow = new QHBoxLayout;
