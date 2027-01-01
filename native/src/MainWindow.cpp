@@ -2882,7 +2882,11 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     padModeLegend->setStyleSheet("QLabel{background:#e8e8e8;color:#292929;font-size:8px;font-weight:700;padding:2px 3px;}");
     padModeRow->addWidget(padModeButton, 0, Qt::AlignVCenter);
     padModeRow->addWidget(padModeLegend, 0, Qt::AlignVCenter);
-    // Per-deck FX Studio: four selectable DSP effects with a wet control.
+    // Shared per-deck FX state is also used by the four EFFECT-mode pads.
+    auto fxSelected = std::make_shared<int>(0);
+    auto fxWet = std::make_shared<float>(0.58f);
+    auto fxParameter = std::make_shared<float>(0.5f);
+    // Per-deck FX Studio: four selectable DSP effects with wet and character controls.
     // FX4 remains available as a dedicated quick toggle on the right deck.
     {
         auto *fxStudioButton = new QPushButton("FX STUDIO");
@@ -2904,9 +2908,6 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             "border-radius:5px;font-size:9px;font-weight:900;padding:2px;}"
             "QPushButton:checked{background:#9c65e5;color:#fff;border:1px solid #f1d8ff;}");
         if (deck == &rightDeck) padModeRow->addWidget(fx4Button, 0, Qt::AlignVCenter);
-        auto fxSelected = std::make_shared<int>(0);
-        auto fxWet = std::make_shared<float>(0.58f);
-        auto fxParameter = std::make_shared<float>(0.5f);
         connect(fx4Button, &QPushButton::toggled, deck, [deck, fxSelected, fxWet, fxParameter](bool enabled) {
             if (enabled) { *fxSelected = 4; deck->setFx(4, *fxWet, *fxParameter); }
             else { *fxSelected = 0; deck->setFx(0, 0.0f, *fxParameter); }
@@ -3025,7 +3026,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         padButtons.append(pad);
         const QString padAction = QString("HOTCUE_%1%2").arg(deck == &leftDeck ? "A" : "B").arg(i + 1);
         midiButtons.insert(padAction, pad);
-        connect(pad,&QPushButton::clicked,this,[this,deck,i,pad,currentPadMode,padButtons,refreshPadLabels]{
+        connect(pad,&QPushButton::clicked,this,[this,deck,i,pad,currentPadMode,padButtons,refreshPadLabels,fxSelected,fxWet,fxParameter]{
             if (!deck->isLoaded() && *currentPadMode != "SAMPLE") {
                 pad->setChecked(false);
                 return;
@@ -3060,20 +3061,21 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
                 }
                 pad->setChecked(false);
             } else if (*currentPadMode == "EFFECT") {
-                // Three real-time filter effects plus a one-beat repeat.
-                if (i == 3) {
-                    deck->toggleBeatLoop(1.0);
-                    pad->setChecked(deck->loopActive());
-                    return;
-                }
+                // The four physical pads select/toggle the four DSP FX units.
                 if (pad->isChecked()) {
-                    if (i == 0) deck->setFilter(-1.0f);       // low-pass
-                    else if (i == 1) deck->setFilter(1.0f);  // high-pass
-                    else deck->setFilter(-0.65f);            // softer low-pass
-                    for (int p = 0; p < 3; ++p)
-                        if (p != i) padButtons.at(p)->setChecked(false);
-                } else {
-                    deck->setFilter(0.0f);
+                    if (*fxSelected == i + 1) {
+                        *fxSelected = 0;
+                        deck->setFx(0, 0.0f, *fxParameter);
+                        pad->setChecked(false);
+                    } else {
+                        *fxSelected = i + 1;
+                        deck->setFx(*fxSelected, *fxWet, *fxParameter);
+                        for (int p = 0; p < 4; ++p)
+                            if (p != i) padButtons.at(p)->setChecked(false);
+                    }
+                } else if (*fxSelected == i + 1) {
+                    *fxSelected = 0;
+                    deck->setFx(0, 0.0f, *fxParameter);
                 }
             }
         });
@@ -3100,12 +3102,12 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
                     ? "Sample cargado. Pulsa para volver a dispararlo desde el inicio."
                     : "Sin sample asignado. Pulsa para elegir un archivo de audio.";
             } else {
-                static const QStringList effectLabels = {"LPF", "HPF", "SOFT", "1 BEAT"};
+                static const QStringList effectLabels = {"ECHO", "REVERB", "FLANGER", "PHASER"};
                 static const QStringList effectTips = {
-                    "Filtro paso bajo: atenúa agudos. Pulsa de nuevo para desactivar.",
-                    "Filtro paso alto: atenúa graves. Pulsa de nuevo para desactivar.",
-                    "Filtro paso bajo suave. Pulsa de nuevo para desactivar.",
-                    "Repetición de un beat: activa o desactiva el bucle de 1 beat."
+                    "FX 1 · Echo con realimentación ajustable. Pulsa de nuevo para apagar.",
+                    "FX 2 · Reverb con cola ajustable. Pulsa de nuevo para apagar.",
+                    "FX 3 · Flanger con velocidad de modulación ajustable. Pulsa de nuevo para apagar.",
+                    "FX 4 · Phaser con profundidad ajustable. Pulsa de nuevo para apagar."
                 };
                 label = effectLabels.at(i);
                 tip = effectTips.at(i);
@@ -3117,6 +3119,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             // from another pad bank; do not leave the pads visually blank.
             if (*currentPadMode == "HOT CUE")
                 padButtons.at(i)->setChecked(deck->hasHotCue(i));
+            else if (*currentPadMode == "EFFECT")
+                padButtons.at(i)->setChecked(*fxSelected == i + 1);
             else
                 padButtons.at(i)->setChecked(false);
         }
