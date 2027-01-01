@@ -1794,20 +1794,34 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     padModeButton->setCheckable(false);
     padModeButton->setMinimumHeight(24);
     padModeButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    padModeButton->setStyleSheet(
-        "QPushButton{background:#171b24;color:#aeb6ca;border:1px solid #414968;border-radius:3px;font-size:8px;font-weight:900;padding:2px 3px;}"
-        "QPushButton:pressed{background:#5a101b;color:#ff9aa7;border:1px solid #ff3048;}");
     padModeRow->addWidget(padModeButton);
     const QStringList modes = {"HOT CUE", "BUCLE AUTO", "BUCLE MANUAL"};
     auto currentPadMode = std::make_shared<QString>("HOT CUE");
     auto refreshPadLabels = std::make_shared<std::function<void()>>();
-    connect(padModeButton, &QPushButton::clicked, this, [currentPadMode, modes, refreshPadLabels, padModeButton] {
+    // The PAD MODE indicator changes with the active pad bank mode.
+    auto refreshPadModeIndicator = [currentPadMode, padModeButton] {
+        QString background, foreground, border;
+        if (*currentPadMode == "HOT CUE") {
+            background = "#5a101b"; foreground = "#ff9aa7"; border = "#ff3048";
+        } else if (*currentPadMode == "BUCLE AUTO") {
+            background = "#50350f"; foreground = "#ffd48a"; border = "#f0a52e";
+        } else {
+            background = "#30204e"; foreground = "#d8c2ff"; border = "#a98bff";
+        }
+        padModeButton->setStyleSheet(QString(
+            "QPushButton{background:%1;color:%2;border:1px solid %3;border-radius:3px;font-size:8px;font-weight:900;padding:2px 3px;}"
+            "QPushButton:pressed{background:#171b24;color:white;border:1px solid %3;}")
+            .arg(background, foreground, border));
+        padModeButton->setToolTip("Modo de pads activo: " + *currentPadMode + ". Pulsa para cambiar.");
+    };
+    connect(padModeButton, &QPushButton::clicked, this,
+            [currentPadMode, modes, refreshPadLabels, refreshPadModeIndicator] {
         const int currentIndex = modes.indexOf(*currentPadMode);
         *currentPadMode = modes.at((currentIndex + 1) % modes.size());
-        padModeButton->setToolTip("Modo de pads activo: " + *currentPadMode + ". Pulsa para cambiar.");
+        refreshPadModeIndicator();
         if (*refreshPadLabels) (*refreshPadLabels)();
     });
-    padModeButton->setToolTip("Modo de pads activo: HOT CUE. Pulsa para cambiar.");
+    refreshPadModeIndicator();
 
     auto *pads = new QGridLayout;
     // Numark Party Mix Live: four square performance pads in a 2 × 2 bank.
