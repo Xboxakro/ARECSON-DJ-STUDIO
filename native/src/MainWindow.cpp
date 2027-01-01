@@ -24,8 +24,6 @@
 #include <QTextBrowser>
 #include <QPainter>
 #include <QPainterPath>
-#include <QPixmap>
-#include <QImageReader>
 #include <QMouseEvent>
 #include <QPolygonF>
 #include <QMenuBar>
@@ -541,7 +539,7 @@ protected:
     void paintEvent(QPaintEvent *) override
     {
         QPainter p(this); p.setRenderHint(QPainter::Antialiasing);
-        // Transparent spectrum overlay: the physical photograph remains visible beneath it.
+        // Transparent spectrum overlay: the custom ARECSON faceplate remains visible beneath it.
         const QRectF area = rect().adjusted(10, 7, -10, -17);
         p.setPen(QPen(QColor("#263149"), 1));
         for (int i=1;i<4;++i) p.drawLine(QPointF(area.left(),area.top()+area.height()*i/4.0), QPointF(area.right(),area.top()+area.height()*i/4.0));
