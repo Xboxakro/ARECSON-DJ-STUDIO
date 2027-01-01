@@ -26,6 +26,7 @@ public:
     void setHotCue(int slot);
     void triggerHotCue(int slot);
     bool hasHotCue(int slot) const noexcept;
+    qint64 hotCuePosition(int slot) const noexcept;
     float bpm() const noexcept;
     float beatOffsetMs() const noexcept;
     float pitch() const noexcept;
@@ -39,6 +40,8 @@ public:
     void setLoopOut();
     void toggleLoop();
     bool loopActive() const noexcept;
+    qint64 loopStart() const noexcept;
+    qint64 loopEnd() const noexcept;
     qint64 position() const;
     qint64 duration() const;
     bool isLoaded() const;
