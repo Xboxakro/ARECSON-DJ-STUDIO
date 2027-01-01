@@ -326,6 +326,8 @@ bool AudioEngine::start() { return deviceReady_ ? true : start(-1); }
 
 bool AudioEngine::start(int outputDeviceIndex)
 {
+    if (microphoneReady_) { ma_device_uninit(&microphoneDevice_); microphoneReady_ = false; }
+    microphoneRead_.store(microphoneWrite_.load(std::memory_order_acquire), std::memory_order_release);
     if (deviceReady_) {
         ma_device_uninit(&device_);
         deviceReady_ = false;
@@ -841,9 +843,10 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
         const auto micWrite = microphoneWrite_.load(std::memory_order_acquire);
         for (std::size_t frame = 0; frame < count; ++frame) {
             float voice = 0.0f;
-            if (voiceOn && micRead < micWrite) {
-                voice = microphoneRing_[static_cast<std::size_t>(micRead % MicrophoneRingFrames)];
+            if (micRead < micWrite) {
+                const float captured = microphoneRing_[static_cast<std::size_t>(micRead % MicrophoneRingFrames)];
                 ++micRead;
+                if (voiceOn) voice = captured;
             }
             const float delayed = microphoneDelay_[microphoneDelayPosition_];
             microphoneDelay_[microphoneDelayPosition_] = voice + delayed * 0.35f;
