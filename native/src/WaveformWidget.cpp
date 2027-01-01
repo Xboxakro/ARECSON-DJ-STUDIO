@@ -78,13 +78,10 @@ void WaveformWidget::analyze(QString path)
         cursor += got;
         if (!knownLength && cursor / 1024 >= bins) break;
     }
-    const ma_uint32 sampleRate = decoder.outputSampleRate;
     ma_decoder_uninit(&decoder);
     {
         std::lock_guard<std::mutex> lock(mutex_);
         peaks_ = std::move(peaks);
-        if (knownLength && sampleRate > 0)
-            durationMs_ = qint64((totalFrames * 1000ULL) / sampleRate);
         analyzing_ = false;
     }
     QMetaObject::invokeMethod(this, [this] { update(); }, Qt::QueuedConnection);
