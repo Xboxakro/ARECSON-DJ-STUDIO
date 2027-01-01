@@ -207,13 +207,30 @@ protected:
             p.setPen(QPen(QColor("#9baac0"), 1));
             p.setBrush(hub);
             p.drawEllipse(platter.center(), d*.145, d*.145);
-            p.setPen(QColor("#dce6f4"));
-            QFont logo("Sans Serif", qMax(6, qRound(d*.035)), QFont::Black);
-            logo.setLetterSpacing(QFont::AbsoluteSpacing, 1.2);
-            p.setFont(logo);
-            p.drawText(QRectF(platter.center().x()-d*.13, platter.center().y()-d*.025,
-                              d*.26, d*.05), Qt::AlignCenter,
-                       child->objectName() == "jogPlatterA" ? "A" : "B");
+            // Use ARECSON's own supplied logo in the platter hub. Its rotation
+            // follows the matching deck's actual playback state.
+            static const QPixmap arecsonHubLogo(":/branding/arecson-logo.jpg");
+            const QString rotationKey = child->objectName() == "jogPlatterA"
+                ? "jogRotationA" : "jogRotationB";
+            if (!arecsonHubLogo.isNull()) {
+                QPainterPath hubClip;
+                hubClip.addEllipse(platter.center(), d*.135, d*.135);
+                p.save();
+                p.setClipPath(hubClip);
+                p.translate(platter.center());
+                p.rotate(property(rotationKey.toLatin1().constData()).toReal());
+                const qreal logoSide = d*.25;
+                p.drawPixmap(QRectF(-logoSide/2, -logoSide/2, logoSide, logoSide),
+                             arecsonHubLogo, arecsonHubLogo.rect());
+                p.restore();
+            } else {
+                p.setPen(QColor("#dce6f4"));
+                QFont logo("Sans Serif", qMax(6, qRound(d*.035)), QFont::Black);
+                logo.setLetterSpacing(QFont::AbsoluteSpacing, 1.2);
+                p.setFont(logo);
+                p.drawText(QRectF(platter.center().x()-d*.13, platter.center().y()-d*.025,
+                                  d*.26, d*.05), Qt::AlignCenter, "ARECSON");
+            }
             p.setPen(QPen(QColor("#6ce2d0"), 2.2));
             p.drawArc(platter.adjusted(d*.025,d*.025,-d*.025,-d*.025), 30*16, 95*16);
         }
@@ -1680,6 +1697,28 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         connect(control, &QPushButton::toggled, this, [refreshFaceplate](bool) { refreshFaceplate(); });
         connect(control, &QPushButton::clicked, this, [refreshFaceplate](bool) { refreshFaceplate(); });
     }
+    connect(&leftDeck, &Deck::playbackChanged, this, [this](bool playing) {
+        if (controllerShell) controllerShell->setProperty("jogPlayingA", playing);
+    });
+    connect(&rightDeck, &Deck::playbackChanged, this, [this](bool playing) {
+        if (controllerShell) controllerShell->setProperty("jogPlayingB", playing);
+    });
+    auto *jogRotationTimer = new QTimer(this);
+    connect(jogRotationTimer, &QTimer::timeout, this, [this] {
+        if (!controllerShell) return;
+        bool spinning = false;
+        for (const auto &deck : {QString("A"), QString("B")}) {
+            const QString playingKey = "jogPlaying" + deck;
+            const QString rotationKey = "jogRotation" + deck;
+            if (!controllerShell->property(playingKey.toLatin1().constData()).toBool()) continue;
+            const qreal angle = std::fmod(
+                controllerShell->property(rotationKey.toLatin1().constData()).toReal() + 2.4, 360.0);
+            controllerShell->setProperty(rotationKey.toLatin1().constData(), angle);
+            spinning = true;
+        }
+        if (spinning) controllerShell->update();
+    });
+    jogRotationTimer->start(33);
     auto *pageLayout = new QVBoxLayout(performancePage);
     pageLayout->setContentsMargins(0, 0, 0, 0);
     pageLayout->setSpacing(6);
