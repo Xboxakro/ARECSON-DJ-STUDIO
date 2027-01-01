@@ -763,7 +763,9 @@ void AudioEngine::workerLoop(int index)
                     ? static_cast<double>(totalFrames) * 1000.0 / s.decoder.outputSampleRate : 0.0;
                 s.duration.store(ms, std::memory_order_relaxed);
                 s.positionBaseMs.store(0.0, std::memory_order_relaxed);
-            s.position.store(0.0, std::memory_order_relaxed);
+                s.position.store(0.0, std::memory_order_relaxed);
+                detectedBpm_[static_cast<std::size_t>(index)].store(
+                    estimateTrackBpm(path), std::memory_order_release);
             } else {
                 s.isLoaded.store(false, std::memory_order_release);
                 s.duration.store(0.0, std::memory_order_relaxed);
