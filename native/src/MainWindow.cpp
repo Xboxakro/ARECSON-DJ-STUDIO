@@ -1208,7 +1208,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         auto *close = new QPushButton("CERRAR", &dialog);
         layout->addWidget(close);
         connect(inputDevice, qOverload<int>(&QComboBox::currentIndexChanged), &dialog,
-                [this, inputDevice, status, enabled, gain, echo](int index) {
+                [this, inputDevice, status, enabled, gain, echo, effect](int index) {
             const bool opened = engine.startMicrophone(index == 0 ? -1 : index - 1);
             status->setText(opened
                 ? QString("Micrófono activo: %1").arg(inputDevice->currentText())
