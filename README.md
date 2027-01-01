@@ -10,7 +10,7 @@ Aplicación DJ nativa de dos decks para Windows 10/11 y Linux x86_64, desarrolla
 - Volumen por canal, volumen master y crossfader.
 - Pitch por deck, ecualización LOW/MID/HIGH y filtro.
 - Hot Cues y loops básicos (1, 2, 4 y 8 beats).
-- Modo EFFECT con filtros low-pass/high-pass y repetición de 1 beat; todavía no equivale a una sección completa de efectos DJ (echo, reverb, flanger, etc.).
+- Modo EFFECT con filtros low-pass/high-pass y repetición de 1 beat. FX4 añade un echo estéreo de 250 ms con realimentación en el espacio adicional del deck derecho; sigue siendo una sección de efectos en desarrollo, no un rack DJ completo.
 - Análisis automático de BPM por deck en segundo plano; el resultado se calcula sobre el audio cargado y puede tardar unos segundos.
 - Ocho slots de samples one-shot (cuatro por deck): WAV/MP3/FLAC/AIFF, hasta 30 segundos por slot, disparo one-shot en la primera pulsación y ruteo por el canal de deck correspondiente (ganancia y crossfader).
 - Entrada MIDI mediante RtMidi en Linux y WinMM en Windows.
