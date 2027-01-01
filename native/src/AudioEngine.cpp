@@ -419,6 +419,55 @@ bool AudioEngine::loaded(int deck) const
     return deck >= 0 && deck < 2 && streams_[static_cast<std::size_t>(deck)].isLoaded.load(std::memory_order_acquire);
 }
 
+bool AudioEngine::loadSample(int slot, const std::string &path)
+{
+    if (slot < 0 || slot >= static_cast<int>(sampleVoices_.size()) || path.empty()) return false;
+    ma_decoder decoder{};
+    const auto config = ma_decoder_config_init(ma_format_f32, 2, 48000);
+    if (ma_decoder_init_file(path.c_str(), &config, &decoder) != MA_SUCCESS) return false;
+    auto pcm = std::make_unique<std::vector<float>>();
+    pcm->reserve(48000u * 2u * 10u);
+    std::array<float, 4096 * 2> block{};
+    constexpr std::size_t maxFrames = 48000u * 30u;
+    std::size_t totalFrames = 0;
+    while (totalFrames < maxFrames) {
+        ma_uint64 got = 0;
+        const ma_uint64 request = std::min<ma_uint64>(4096, maxFrames - totalFrames);
+        const auto result = ma_decoder_read_pcm_frames(&decoder, block.data(), request, &got);
+        if (got == 0) break;
+        pcm->insert(pcm->end(), block.begin(), block.begin() + static_cast<std::ptrdiff_t>(got * 2));
+        totalFrames += static_cast<std::size_t>(got);
+        if (result != MA_SUCCESS) break;
+    }
+    ma_decoder_uninit(&decoder);
+    if (pcm->empty()) return false;
+    const auto *raw = pcm.get();
+    {
+        std::lock_guard<std::mutex> lock(sampleStorageMutex_);
+        sampleStorage_.push_back(std::move(pcm));
+    }
+    auto &voice = sampleVoices_[static_cast<std::size_t>(slot)];
+    voice.playing.store(false, std::memory_order_release);
+    voice.position.store(0, std::memory_order_relaxed);
+    voice.pcm.store(raw, std::memory_order_release);
+    return true;
+}
+
+bool AudioEngine::sampleLoaded(int slot) const noexcept
+{
+    return slot >= 0 && slot < static_cast<int>(sampleVoices_.size()) &&
+           sampleVoices_[static_cast<std::size_t>(slot)].pcm.load(std::memory_order_acquire) != nullptr;
+}
+
+void AudioEngine::triggerSample(int slot) noexcept
+{
+    if (slot < 0 || slot >= static_cast<int>(sampleVoices_.size())) return;
+    auto &voice = sampleVoices_[static_cast<std::size_t>(slot)];
+    if (!voice.pcm.load(std::memory_order_acquire)) return;
+    voice.position.store(0, std::memory_order_relaxed);
+    voice.playing.store(true, std::memory_order_release);
+}
+
 float AudioEngine::deckPeak(int deck) const noexcept
 {
     return deck >= 0 && deck < 2 ? deckPeak_[static_cast<std::size_t>(deck)].load(std::memory_order_relaxed) : 0.0f;
@@ -689,6 +738,25 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
             frequencyBands_[1][band].store(spectrumB[band], std::memory_order_relaxed);
         }
         mixer_.process(a.data(), b.data(), mixed.data(), count, fourChannel ? cue.data() : nullptr, cueA, cueB);
+        // Fire-and-forget sample voices are mixed after the two decks so they
+        // remain audible regardless of crossfader position.
+        for (auto &voice : sampleVoices_) {
+            if (!voice.playing.load(std::memory_order_acquire)) continue;
+            const auto *pcm = voice.pcm.load(std::memory_order_acquire);
+            if (!pcm || pcm->empty()) { voice.playing.store(false, std::memory_order_release); continue; }
+            std::size_t pos = voice.position.load(std::memory_order_relaxed);
+            const std::size_t sampleFrames = pcm->size() / 2;
+            const std::size_t take = std::min(count, sampleFrames > pos ? sampleFrames - pos : 0);
+            for (std::size_t frame = 0; frame < take; ++frame) {
+                mixed[frame * 2] += (*pcm)[(pos + frame) * 2];
+                mixed[frame * 2 + 1] += (*pcm)[(pos + frame) * 2 + 1];
+            }
+            pos += take;
+            voice.position.store(pos, std::memory_order_relaxed);
+            if (pos >= sampleFrames) voice.playing.store(false, std::memory_order_release);
+        }
+        for (std::size_t i = 0; i < count * 2; ++i)
+            mixed[i] = std::clamp(mixed[i], -1.0f, 1.0f);
         const auto masterSpectrum = fftSpectrumBands(mixed.data(), count);
         for (std::size_t band = 0; band < masterSpectrum.size(); ++band)
             masterFrequencyBands_[band].store(masterSpectrum[band], std::memory_order_relaxed);
