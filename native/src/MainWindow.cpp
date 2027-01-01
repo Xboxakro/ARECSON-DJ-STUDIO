@@ -1333,7 +1333,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     browseControlLayout->setSpacing(2);
     auto *browseCaption = new QLabel("BROWSE");
     browseCaption->setAlignment(Qt::AlignCenter);
-    browseCaption->hide();
+    // Show the physical BROWSE legend above the centre encoder.
     browseCaption->setStyleSheet("color:#d7dce8;font-size:9px;font-weight:1000;letter-spacing:1px;background:transparent;border:0;");
     auto *browseDial = new PhotoDial;
     browseDial->setObjectName("physicalBrowseDial");
@@ -1480,7 +1480,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             cell->setSpacing(1);
             auto *caption = new QLabel(label);
             caption->setAlignment(Qt::AlignHCenter);
-            caption->hide();
+            // Keep each physical channel-knob legend visible above its dial.
             caption->setStyleSheet("font-size:10px;font-weight:900;color:#c3b9ff");
             auto *dial = new PhotoDial;
             // Zero is a real endpoint for LEVEL and both EQ bands; 5 is unity/flat.
@@ -1512,11 +1512,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             return dial;
         };
 
-        auto *level = makeKnob("LEVEL", "LEVEL");
+        auto *level = makeKnob("GAIN", "LEVEL");
         // Match the physical panel legends: HIGH EQ and LOW EQ.
         // There is no MID knob on the Party Mix Live surface.
-        auto *high = makeKnob("HIGH EQ", "HIGH");
-        auto *low = makeKnob("LOW EQ", "LOW");
+        auto *high = makeKnob("TREBLE", "HIGH");
+        auto *low = makeKnob("BASS", "LOW");
         // FILTER is a rotary control on the physical channel strip, not a
         // long vertical fader. Keep it in the same four-knob column.
         auto *filter = makeKnob("FILTER", "FILTER");
@@ -1592,12 +1592,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 
     auto *crossTitle = new QLabel("CROSSFADER");
     crossTitle->setAlignment(Qt::AlignHCenter);
-    crossTitle->setStyleSheet("color:transparent;background:transparent;border:0;");
-    crossTitle->hide();
+    crossTitle->setStyleSheet("color:#aebbd0;background:transparent;border:0;font-size:9px;font-weight:900;letter-spacing:1.4px;padding-top:2px;");
     mixLayout->addWidget(crossTitle);
     crossfader = new QSlider(Qt::Horizontal);
     crossfader->setObjectName("physicalCrossfader");
-    crossfader->setStyleSheet("QSlider{background:transparent;} QSlider::groove:horizontal{background:transparent;border:0;height:12px;} QSlider::handle:horizontal{background:transparent;border:0;width:24px;height:20px;margin:-4px 0;}");
+    crossfader->setStyleSheet("QSlider{background:transparent;padding:3px 4px;} QSlider::groove:horizontal{height:6px;background:#293448;border:1px solid #46536a;border-radius:3px;} QSlider::sub-page:horizontal{background:#00D2FF;border-radius:3px;} QSlider::handle:horizontal{width:22px;height:20px;margin:-8px 0;background:#e8f4ff;border:2px solid #00D2FF;border-radius:5px;} QSlider::handle:horizontal:hover{background:#ffffff;border-color:#72e8ff;}");
     crossfader->setRange(0,100);
     crossfader->setValue(50);
     crossfader->setMinimumHeight(18);
@@ -3288,9 +3287,9 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // physical-style buttons visually grouped without an extra software label.
     auto *transportRow = new QHBoxLayout;
     transportRow->setSpacing(7);
-    auto *play = new QPushButton("PLAY"); play->setObjectName("play"); play->setMinimumHeight(32); play->setCheckable(true); play->setIcon(style()->standardIcon(QStyle::SP_MediaPlay)); play->setIconSize(QSize(19,19));
+    auto *play = new QPushButton("PLAY/PAUSE"); play->setObjectName("play"); play->setMinimumHeight(32); play->setCheckable(true); play->setIcon(style()->standardIcon(QStyle::SP_MediaPlay)); play->setIconSize(QSize(19,19));
     play->setIcon(QIcon());
-    play->setStyleSheet("QPushButton{background:transparent;color:transparent;border:0;padding:0;} QPushButton:checked,QPushButton:hover,QPushButton:pressed{background:transparent;color:transparent;border:0;}");
+    play->setStyleSheet("QPushButton{background:#17372f;color:#a6f5d2;border:1px solid #3caa82;border-radius:6px;padding:4px 5px;font-size:8px;font-weight:900;letter-spacing:.4px;} QPushButton:checked{background:#1d9a6d;color:#071b13;border:2px solid #8affc7;} QPushButton:hover{border-color:#8affc7;} QPushButton:pressed{background:#0d5940;}");
     auto *pause = new QPushButton("PAUSA"); pause->setIcon(style()->standardIcon(QStyle::SP_MediaPause)); pause->setIconSize(QSize(17,17));
     auto *cue = new QPushButton("CUE AURICULARES");
     cue->setObjectName(deck == &leftDeck ? "physicalCueMonitorA" : "physicalCueMonitorB");
@@ -3299,9 +3298,9 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     cue->setIconSize(QSize(17,17));
     cue->setToolTip("Activa o desactiva la preescucha de este deck en auriculares");
     cue->setStyleSheet("QPushButton{background:#241522;color:#ff8cbd;border:1px solid #8e3b68;border-radius:5px;font-weight:900;} QPushButton:checked{background:#ed4b91;color:#190711;border:2px solid #ffb5d5;} QPushButton:pressed{background:#f0448a;color:#180711;}");
-    auto *returnCue = new QPushButton("");
+    auto *returnCue = new QPushButton("CUE");
     returnCue->setObjectName("physicalCueReturn");
-    returnCue->setStyleSheet("QPushButton{background:transparent;color:transparent;border:0;padding:0;} QPushButton:hover,QPushButton:pressed{background:transparent;color:transparent;border:0;}");
+    returnCue->setStyleSheet("QPushButton{background:#182d42;color:#9bdcff;border:1px solid #3c83ad;border-radius:6px;padding:4px 5px;font-size:9px;font-weight:900;letter-spacing:1px;} QPushButton:hover{background:#214666;border-color:#8adfff;} QPushButton:pressed{background:#0d2438;}");
     returnCue->setToolTip("Detiene el deck y vuelve al punto CUE guardado");
     auto *sync = new QPushButton("SYNC");
     sync->setObjectName("physicalSync");
@@ -3309,7 +3308,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     sync->setToolTip("SYNC: iguala el tempo y alinea la fase de los golpes detectados con el otro deck.");
     sync->setMinimumSize(66, 48);
     sync->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    sync->setStyleSheet("QPushButton{background:transparent;color:transparent;border:0;padding:0;} QPushButton:disabled{background:transparent;color:transparent;border:0;}");
+    sync->setStyleSheet("QPushButton{background:#20283a;color:#d9e3f5;border:1px solid #586783;border-radius:6px;padding:4px 5px;font-size:9px;font-weight:900;letter-spacing:1px;} QPushButton:hover{background:#303e58;border-color:#9bb4dc;} QPushButton:pressed{background:#151d2b;} QPushButton:disabled{color:#667085;border-color:#343d4d;}");
     auto *stop = new QPushButton("DETENER"); stop->setIcon(style()->standardIcon(QStyle::SP_MediaStop)); stop->setIconSize(QSize(17,17));
     auto *cueSet = new QPushButton("FIJAR CUE");
     cueSet->setIcon(style()->standardIcon(QStyle::SP_DialogSaveButton));
@@ -3492,7 +3491,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     padModeButton->setCheckable(false);
     // The real control is a small horizontal rectangular key with a four-square
     // symbol; PAD MODE is printed beside it, not inside a tall two-line key.
-    padModeButton->setFixedSize(42, 32);
+    padModeButton->setText("▦ PAD MODE");
+    padModeButton->setFixedSize(76, 32);
     padModeButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     auto *padModeLegend = new QLabel("PAD\nMODE");
     padModeLegend->setAlignment(Qt::AlignCenter);
@@ -3611,7 +3611,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // The PAD MODE indicator changes with the active pad bank mode.
     auto refreshPadModeIndicator = [this, currentPadMode, padModeButton, modes] {
         const int activeMode = qBound(0, modes.indexOf(*currentPadMode), 3);
-        padModeButton->setStyleSheet("QPushButton{background:transparent;color:transparent;border:0;padding:0;} QPushButton:pressed{background:transparent;color:transparent;border:0;}");
+        padModeButton->setStyleSheet("QPushButton{background:#38202a;color:#ffd2df;border:1px solid #b65a79;border-radius:5px;padding:3px 5px;font-size:8px;font-weight:900;letter-spacing:.3px;} QPushButton:hover{background:#55283a;border-color:#ff9fbe;} QPushButton:pressed{background:#a83d63;color:#fff;}");
         padModeButton->setProperty("padMode", *currentPadMode);
         padModeButton->setProperty("padModeIndex", activeMode);
         padModeButton->setToolTip("Modo de pads activo: " + *currentPadMode + ". LED rojo " +
@@ -3644,7 +3644,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         pad->setMinimumSize(58, 46);
         pad->setMaximumSize(92, 70);
         pad->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-        pad->setStyleSheet("QPushButton{background:transparent;border:0;border-radius:0;color:transparent;padding:0;} QPushButton:hover,QPushButton:checked,QPushButton:pressed,QPushButton:disabled{background:transparent;border:0;color:transparent;}");
+        const QString padAccent = deck == &leftDeck ? "#00D2FF" : "#FF8A3D";
+        pad->setStyleSheet(QString("QPushButton{background:#182333;color:#eaf6ff;border:1px solid %1;border-radius:7px;padding:4px;font-size:13px;font-weight:900;} QPushButton:hover{background:#26364b;border:2px solid %1;} QPushButton:checked{background:%1;color:#07121b;border:2px solid #f4fbff;} QPushButton:pressed{background:#40516a;color:white;} QPushButton:disabled{background:#171c26;color:#667085;border-color:#303849;}").arg(padAccent));
         pads->addWidget(pad, i / 2, i % 2);
         padButtons.append(pad);
         const QString padAction = QString("HOTCUE_%1%2").arg(deck == &leftDeck ? "A" : "B").arg(i + 1);
