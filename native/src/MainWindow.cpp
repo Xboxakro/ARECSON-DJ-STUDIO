@@ -2877,6 +2877,27 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     padModeLegend->setStyleSheet("QLabel{background:#e8e8e8;color:#292929;font-size:8px;font-weight:700;padding:2px 3px;}");
     padModeRow->addWidget(padModeButton, 0, Qt::AlignVCenter);
     padModeRow->addWidget(padModeLegend, 0, Qt::AlignVCenter);
+    // FX4 is an additional software effect in the spare right-deck pad area;
+    // it does not pretend to be a fifth hardware pad or remap the real PAD 4.
+    if (deck == &rightDeck) {
+        auto *fx4Button = new QPushButton("FX 4");
+        fx4Button->setObjectName("softwareFx4");
+        fx4Button->setCheckable(true);
+        fx4Button->setFixedSize(52, 32);
+        fx4Button->setToolTip("FX 4 · ECHO 250 ms con realimentación. Control software adicional.");
+        fx4Button->setStyleSheet(
+            "QPushButton{background:#28203c;color:#d9c8ff;border:1px solid #8e73c4;"
+            "border-radius:5px;font-size:9px;font-weight:900;padding:2px;}"
+            "QPushButton:checked{background:#9c65e5;color:#fff;border:1px solid #f1d8ff;}");
+        padModeRow->addWidget(fx4Button, 0, Qt::AlignVCenter);
+        connect(fx4Button, &QPushButton::toggled, deck, [deck](bool enabled) {
+            deck->setEcho(enabled ? 0.58f : 0.0f);
+        });
+        connect(deck, &Deck::trackLoaded, fx4Button, [deck, fx4Button](const QString &) {
+            fx4Button->setChecked(false);
+            deck->setEcho(0.0f);
+        });
+    }
     const QStringList modes = {"HOT CUE", "LOOP", "SAMPLE", "EFFECT"};
     auto currentPadMode = std::make_shared<QString>("HOT CUE");
     auto refreshPadLabels = std::make_shared<std::function<void()>>();
