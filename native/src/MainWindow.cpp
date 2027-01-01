@@ -168,7 +168,7 @@ protected:
         QFont compactFont("Sans Serif", qMax(6, qRound(h * .010)), QFont::DemiBold);
         p.setFont(compactFont);
         p.setPen(QColor("#8292aa"));
-        p.drawText(QRectF(mixer.left() + 4, mixer.bottom() - 18, mixer.width() - 8, 12),
+        p.drawText(QRectF(mixer.left() + 4, mixer.bottom() - 76, mixer.width() - 8, 12),
                    Qt::AlignCenter, "MASTER  •  CUE");
 
         // The jog artwork follows the real layout geometry, so the transparent
@@ -302,6 +302,11 @@ protected:
                 p.setPen(QPen(QColor("#aab8ca"),1));
                 p.setBrush(cap);
                 p.drawRoundedRect(QRectF(cx-11,y-8,22,16),4,4);
+                p.setPen(QColor("#9aaac0"));
+                QFont sliderCaption("Sans Serif", qMax(5, qRound(h * .008)), QFont::DemiBold);
+                p.setFont(sliderCaption);
+                p.drawText(QRectF(r.left()-8, r.top()-11, r.width()+16, 9),
+                           Qt::AlignCenter, name == "pitchFader" ? "PITCH" : "LEVEL");
             } else {
                 const qreal cy = r.center().y();
                 p.setPen(QPen(QColor("#050a11"), 7, Qt::SolidLine, Qt::RoundCap));
