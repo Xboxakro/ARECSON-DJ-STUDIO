@@ -775,6 +775,11 @@ protected:
             std::clamp((midA + midB) * 1.6f, 0.0f, 1.0f),
             std::clamp((highA + highB) * 2.0f, 0.0f, 1.0f)
         }};
+        // STROBE is triggered by a real low-frequency rise, not a free-running
+        // timer. Keep the flash tinted and brief instead of flashing white.
+        if (mode_ == 2 && energy[0] > .34f && lastBass_ <= .34f)
+            strobeFrames_ = 2;
+        lastBass_ = energy[0];
         const std::array<qreal, 3> centres{{.18, .50, .82}};
         const std::array<qreal, 3> hues{{330.0, 195.0, 275.0}};
         p.setCompositionMode(QPainter::CompositionMode_Screen);
@@ -829,6 +834,12 @@ protected:
                 p.drawPoint(QPointF(x, y));
             }
         }
+        if (mode_ == 2 && strobeFrames_ > 0) {
+            QColor bassFlash("#a84cff");
+            bassFlash.setAlpha(strobeFrames_ == 2 ? 58 : 26);
+            p.fillRect(rect(), bassFlash);
+            --strobeFrames_;
+        }
         p.setCompositionMode(QPainter::CompositionMode_SourceOver);
     }
 
@@ -836,6 +847,8 @@ private:
     AudioEngine *audio_ = nullptr;
     QTimer timer_;
     int mode_ = 0;
+    int strobeFrames_ = 0;
+    float lastBass_ = 0.0f;
     qreal phase_ = 0.0;
 };
 
