@@ -934,8 +934,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 
     // Keep the mixer narrow and physically central, like the Party Mix Live.
     // The two decks occupy the broad left/right wings; channel strips stay side by side.
-    mixer->setMinimumWidth(280);
-    mixer->setMaximumWidth(340);
+    // Let the central mixer scale with the full physical surface instead of
+    // forcing a fixed-width software panel.
+    mixer->setMinimumWidth(0);
+    mixer->setMaximumWidth(QWIDGETSIZE_MAX);
+    mixer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     mixer->setTitle(QString());
     mixer->setObjectName("centralMixerSurface");
     mixer->setStyleSheet("QGroupBox#centralMixerSurface{background:transparent;border:0;margin:0;padding:0;}");
@@ -1535,11 +1538,12 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
 {
     auto *box = new QGroupBox(name == "DECK A" ? "PLATO A  /  DECK IZQUIERDO" : "PLATO B  /  DECK DERECHO");
     box->setObjectName(name == "DECK A" ? "deckA" : "deckB");
-    box->setMinimumWidth(390);
+    // Width is governed by the complete controller shell, not a standalone deck card.
+    box->setMinimumWidth(0);
     box->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     auto *v = new QVBoxLayout(box);
-    v->setContentsMargins(8, 10, 8, 8);
-    v->setSpacing(6);
+    v->setContentsMargins(5, 6, 5, 5);
+    v->setSpacing(4);
     auto *deckTopBar = new QHBoxLayout;
     auto *deckIdentity = new QLabel(name == "DECK A" ? "A  /  REPRODUCTOR" : "B  /  REPRODUCTOR");
     deckIdentity->setStyleSheet("font-size:10px;font-weight:800;color:#c3b9ff;letter-spacing:1px");
@@ -1832,14 +1836,14 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // outer edge, and pads/transport toward the central mixer.
     auto *performanceRow = new QHBoxLayout;
     performanceRow->setContentsMargins(0, 2, 0, 2);
-    performanceRow->setSpacing(7);
+    performanceRow->setSpacing(4);
     auto *padBank = new QVBoxLayout;
     padBank->setSpacing(5);
     padBank->addLayout(padModeRow);
     padBank->addLayout(pads, 1);
     padBank->addLayout(loopRow);
     jog->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    jog->setMinimumSize(150, 150);
+    jog->setMinimumSize(104, 104);
     if (deck == &leftDeck) {
         performanceRow->addLayout(pitchRow, 0);
         performanceRow->addWidget(jog, 0, Qt::AlignVCenter);
