@@ -188,3 +188,20 @@ Esta sección sustituye cualquier indicación anterior que contradiga la reprodu
 - La biblioteca, títulos de pista, BPM, formas de onda y analizadores son información del programa, no elementos impresos de la calcomanía. Deben residir en una zona de software separada y no alterar las proporciones ni la geometría de los controles físicos.
 - El SVG maestro es una guía geométrica de trabajo, no prueba de fidelidad final. La aceptación exige comparar la superficie completa con las fotografías reales y el diagrama superior del manual antes de compilar o presentar una versión visual.
 
+## Calibración del mezclador central contra el panel superior oficial — 2027-01-01
+
+La página «Top Panel» del manual oficial de Party Mix Live es la referencia geométrica para el orden de los controles (no para copiar logotipos ni acabados de marca). Corregir cualquier wireframe o widget que contradiga esta disposición:
+
+- BROWSE: dial único, centrado en la parte superior del mezclador.
+- LOAD 1 y LOAD 2: dos botones inmediatamente debajo de BROWSE, uno a cada lado.
+- MAIN GAIN y CUE GAIN: dos diales físicos independientes en la columna central; no sustituirlos por controles de software adicionales.
+- LEVEL, HIGH EQ, LOW EQ y FILTER: cuatro diales por canal, distribuidos en dos columnas laterales simétricas; no apilarlos como una tira vertical genérica si eso altera la geometría del panel.
+- PFL/CUE: dos botones físicos, uno por canal, situados en la zona central entre los controles de canal.
+- CHANNEL VOLUME: dos faders verticales, uno por canal, en la zona interior junto a la columna central.
+- CROSSFADER: un único fader horizontal en la parte inferior central.
+- No dibujar VU meters de canal, medidores VU centrales, ni el control CUE MIX como si fueran mandos físicos: no aparecen como controles del panel superior del manual.
+- Los controles internos de software que no existen físicamente pueden seguir funcionando fuera de la superficie física, pero no deben deformar ni contaminar la calcomanía.
+
+La calcomanía conserva además las condiciones ya aprobadas: carcasa continua, dos jogs en sus centros físicos, pitch faders en los bordes interiores de cada deck, pads 2×2 en las zonas exteriores inferiores, botones SYNC/CUE/PLAY en el borde inferior, y dos huecos de altavoz blancos vacíos sin rejillas ni ilustraciones. Mantener el diseño de identidad ARECSON sin marcas Numark.
+
+La referencia visual usada para validar el orden es el diagrama «Top Panel» de la página 5 del manual oficial Party Mix Live User Guide v1.3. La geometría final debe cotejarse visualmente con ese diagrama y con las fotos reales del usuario antes de compilar o presentar una versión.
