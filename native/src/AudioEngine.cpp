@@ -748,8 +748,8 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
             const std::size_t sampleFrames = pcm->size() / 2;
             const std::size_t take = std::min(count, sampleFrames > pos ? sampleFrames - pos : 0);
             for (std::size_t frame = 0; frame < take; ++frame) {
-                mixed[frame * 2] += (*pcm)[(pos + frame) * 2];
-                mixed[frame * 2 + 1] += (*pcm)[(pos + frame) * 2 + 1];
+                mixed[frame * 2] += (*pcm)[(pos + frame) * 2] * 0.35f;
+                mixed[frame * 2 + 1] += (*pcm)[(pos + frame) * 2 + 1] * 0.35f;
             }
             pos += take;
             voice.position.store(pos, std::memory_order_relaxed);
