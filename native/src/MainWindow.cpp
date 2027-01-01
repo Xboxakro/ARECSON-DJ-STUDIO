@@ -52,6 +52,7 @@
 #include <QDockWidget>
 #include <QStackedWidget>
 #include <QTabWidget>
+#include <QSplitter>
 #include <QMediaDevices>
 #include <QAudioDevice>
 #include <QDrag>
@@ -61,6 +62,71 @@
 #include <cmath>
 #include <memory>
 
+
+class AcidPatternWidget final : public QWidget
+{
+public:
+    struct Step { int note = 48; int length = 1; bool enabled = false; };
+    using Change = std::function<void(int, const Step &)>;
+    explicit AcidPatternWidget(QWidget *parent = nullptr) : QWidget(parent)
+    {
+        setMinimumHeight(190); setMaximumHeight(220);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed); setMouseTracking(true);
+        steps_[0]={48,1,true}; steps_[3]={48,1,true}; steps_[5]={55,2,true};
+        steps_[7]={53,1,true}; steps_[10]={50,1,true}; steps_[12]={55,2,true}; steps_[15]={43,1,true};
+    }
+    void setChangeCallback(Change callback) { change_=std::move(callback); }
+protected:
+    QRectF gridRect() const { return QRectF(rect()).adjusted(25,12,-7,-20); }
+    int stepAt(qreal x) const { auto r=gridRect(); return qBound(0,int((x-r.left())/(r.width()/16.0)),15); }
+    int noteAt(qreal y) const { auto r=gridRect(); return 59-qBound(0,int((y-r.top())/(r.height()/12.0)),11); }
+    void publish(int i) { if(change_) change_(i,steps_[static_cast<std::size_t>(i)]); update(); }
+    void paintEvent(QPaintEvent *) override {
+        QPainter p(this); p.setRenderHint(QPainter::Antialiasing); p.fillRect(rect(),QColor("#0a111c"));
+        const QRectF r=gridRect(); const qreal cw=r.width()/16.0,rh=r.height()/12.0;
+        for(int row=0;row<12;++row){
+            int note=59-row;
+            if(note%12==0||note%12==5||note%12==7) p.fillRect(QRectF(r.left(),r.top()+row*rh,r.width(),rh),QColor("#111e2c"));
+            p.setPen(QColor("#8190a7")); p.setFont(QFont("Sans Serif",7,QFont::DemiBold));
+            p.drawText(QRectF(1,r.top()+row*rh,22,rh),Qt::AlignCenter,QString::number(note));
+        }
+        for(int i=0;i<16;++i){
+            qreal x=r.left()+i*cw; p.setPen(QPen(i%4==0?QColor("#60728e"):QColor("#28364a"),i%4==0?1.4:0.7));
+            p.drawLine(QPointF(x,r.top()),QPointF(x,r.bottom()));
+            p.setPen(QColor("#8492a8")); p.setFont(QFont("Sans Serif",7));
+            p.drawText(QRectF(x,r.bottom()+2,cw,14),Qt::AlignCenter,QString::number(i+1));
+            const auto &s=steps_[static_cast<std::size_t>(i)]; if(!s.enabled) continue;
+            int row=59-s.note; QRectF n(r.left()+i*cw+1.5,r.top()+row*rh+1.5,std::max(5.0,cw*std::min(s.length,4)-3.0),rh-3.0);
+            p.setPen(QPen(QColor("#ffb44d"),1)); p.setBrush(QColor("#c46b25")); p.drawRoundedRect(n,3,3);
+            p.setPen(QColor("#fff0cf")); p.drawLine(QPointF(n.right()-3,n.top()+2),QPointF(n.right()-3,n.bottom()-2));
+        }
+        p.setPen(QColor("#35445a")); p.drawRect(r);
+    }
+    void mousePressEvent(QMouseEvent *e) override {
+        if(e->button()!=Qt::LeftButton||!gridRect().contains(e->position())) return;
+        source_=stepAt(e->position().x()); auto &s=steps_[static_cast<std::size_t>(source_)];
+        if(s.enabled){ qreal right=gridRect().left()+(source_+s.length)*(gridRect().width()/16.0);
+            resizing_=e->position().x()>=right-7.0; dragging_=!resizing_;
+        }else{s={noteAt(e->position().y()),1,true};dragging_=true;resizing_=false;publish(source_);}
+        e->accept();
+    }
+    void mouseMoveEvent(QMouseEvent *e) override {
+        if(source_<0||(!dragging_&&!resizing_)) return;
+        int target=stepAt(e->position().x());
+        if(resizing_){auto &s=steps_[static_cast<std::size_t>(source_)];s.length=qBound(1,target-source_+1,4);publish(source_);}
+        else{
+            if(target!=source_&&!steps_[static_cast<std::size_t>(target)].enabled){
+                Step moved=steps_[static_cast<std::size_t>(source_)];steps_[static_cast<std::size_t>(source_)].enabled=false;
+                int old=source_;source_=target;steps_[static_cast<std::size_t>(target)]=moved;publish(old);publish(target);
+            }
+            auto &s=steps_[static_cast<std::size_t>(source_)];int pitch=noteAt(e->position().y());
+            if(s.note!=pitch){s.note=pitch;publish(source_);}
+        } e->accept();
+    }
+    void mouseReleaseEvent(QMouseEvent *e) override {source_=-1;dragging_=resizing_=false;e->accept();}
+private:
+    std::array<Step,16> steps_{}; Change change_; int source_=-1; bool dragging_=false,resizing_=false;
+};
 
 class TrackLibraryWidget final : public QListWidget
 {
@@ -2136,63 +2202,58 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     multiView->addWidget(makeInfoPage("INFORMACIÓN DE REPRODUCCIÓN · DECK A", &multiTrackA, &multiTimeA));
     multiView->addWidget(makeInfoPage("INFORMACIÓN DE REPRODUCCIÓN · DECK B", &multiTrackB, &multiTimeB));
 
-    auto *loopPage = new QWidget;
-    auto *loopLayout = new QVBoxLayout(loopPage);
-    loopLayout->setContentsMargins(14, 8, 14, 8);
-    auto *loopHeading = new QLabel("CONTROL DE BUCLES");
-    loopHeading->setStyleSheet("color:#c3b9ff;font-size:11px;font-weight:900;letter-spacing:1px;");
-    auto *loopStatus = new QLabel("DECK A: SIN BUCLE  ·  DECK B: SIN BUCLE");
-    loopStatus->setStyleSheet("color:#edf0fa;background:#0b0e16;border:1px solid #343b52;border-radius:6px;padding:8px;font-weight:800;");
-    auto *loopControls = new QHBoxLayout;
-    auto *loopDeck = new QComboBox;
-    loopDeck->addItems({"DECK A", "DECK B"});
-    loopControls->addWidget(loopDeck);
-    for (double beats : {0.25, 0.5, 1.0, 2.0, 4.0, 8.0}) {
-        auto *loopButton = new QPushButton(QString("%1 BEAT%2").arg(beats).arg(beats == 1.0 ? "" : "S"));
-        loopControls->addWidget(loopButton);
-        connect(loopButton, &QPushButton::clicked, this, [this, loopDeck, beats] {
-            (loopDeck->currentIndex() == 0 ? &leftDeck : &rightDeck)->toggleBeatLoop(beats);
-        });
-    }
-    auto *loopToggle = new QPushButton("ACTIVAR / DESACTIVAR BUCLE");
-    loopControls->addWidget(loopToggle);
-    connect(loopToggle, &QPushButton::clicked, this, [this, loopDeck] {
-        (loopDeck->currentIndex() == 0 ? &leftDeck : &rightDeck)->toggleLoop();
-    });
-    auto *manualLoopControls = new QHBoxLayout;
-    auto *loopIn = new QPushButton("MARCAR IN");
-    auto *loopOut = new QPushButton("MARCAR OUT");
-    loopIn->setToolTip("Fija el punto inicial del bucle manual en la posición actual.");
-    loopOut->setToolTip("Fija el punto final y activa el bucle manual.");
-    manualLoopControls->addWidget(loopIn);
-    manualLoopControls->addWidget(loopOut);
-    connect(loopIn, &QPushButton::clicked, this, [this, loopDeck] {
-        (loopDeck->currentIndex() == 0 ? &leftDeck : &rightDeck)->setLoopIn();
-        statusBar()->showMessage("Punto IN del bucle marcado.", 2500);
-    });
-    connect(loopOut, &QPushButton::clicked, this, [this, loopDeck] {
-        (loopDeck->currentIndex() == 0 ? &leftDeck : &rightDeck)->setLoopOut();
-        statusBar()->showMessage("Punto OUT del bucle manual aplicado si el punto IN era válido.", 3500);
-    });
-    loopLayout->addWidget(loopHeading);
-    loopLayout->addWidget(loopStatus);
-    loopLayout->addLayout(loopControls);
-    auto *rollSubdivisionRow = new QHBoxLayout;
-    auto *rollSubdivisionLabel = new QLabel("ROLL / STUTTER:");
-    rollSubdivisionLabel->setStyleSheet("color:#cbd5e4;font-size:9px;font-weight:800;");
-    auto *rollSubdivision = new QComboBox(loopPage);
-    rollSubdivision->addItems({"1/8", "1/4", "1/2", "1 BEAT"});
-    rollSubdivision->setCurrentIndex(1);
-    rollSubdivision->setToolTip("Subdivisión del Roll sincronizada con el BPM efectivo de cada deck.");
-    rollSubdivisionRow->addWidget(rollSubdivisionLabel);
-    rollSubdivisionRow->addWidget(rollSubdivision, 1);
-    loopLayout->addLayout(rollSubdivisionRow);
-    connect(rollSubdivision, qOverload<int>(&QComboBox::currentIndexChanged),
-            this, [this](int index) { engine.setRollSubdivision(index); });
+    auto *acidPage = new QWidget;
+    auto *acidLayout = new QVBoxLayout(acidPage);
+    acidLayout->setContentsMargins(8,6,8,5); acidLayout->setSpacing(4);
+    auto *acidTitle = new QLabel("ACID SEQUENCER · 303");
+    acidTitle->setStyleSheet("color:#ffc06b;font-size:11px;font-weight:1000;letter-spacing:1px;");
+    auto *acidTempoLabel = new QLabel("SYNC · DECK A · 120.0 BPM");
+    acidTempoLabel->setStyleSheet("color:#a7bacf;background:#101a28;border:1px solid #34445a;border-radius:4px;padding:4px;font-size:9px;font-weight:900;");
+    acidLayout->addWidget(acidTitle); acidLayout->addWidget(acidTempoLabel);
+    auto *acidPattern = new AcidPatternWidget(acidPage);
+    acidPattern->setToolTip("16 pasos · clic para crear · arrastra para mover tono/tiempo · arrastra el borde derecho para alargar y activar Slide.");
+    acidLayout->addWidget(acidPattern);
+    acidPattern->setChangeCallback([this](int i,const AcidPatternWidget::Step &v){engine.setAcidStep(i,v.enabled,v.note,v.length);});
+    const std::array<AcidPatternWidget::Step,16> initialAcid{{
+        {48,1,true},{48,1,false},{48,1,false},{48,1,true},{48,1,false},{55,2,true},{48,1,false},{53,1,true},
+        {48,1,false},{48,1,false},{50,1,true},{48,1,false},{55,2,true},{48,1,false},{48,1,false},{43,1,true}
+    }};
+    for(int i=0;i<16;++i) engine.setAcidStep(i,initialAcid[static_cast<std::size_t>(i)].enabled,initialAcid[static_cast<std::size_t>(i)].note,initialAcid[static_cast<std::size_t>(i)].length);
+    auto *acidTransport=new QHBoxLayout;
+    auto *acidPlay=new QPushButton("▶ PLAY ACID"); acidPlay->setCheckable(true);
+    acidPlay->setStyleSheet("QPushButton{background:#5b351d;color:#ffe0b0;border:1px solid #d88a3d;border-radius:5px;padding:6px;font-size:9px;font-weight:900;} QPushButton:checked{background:#9b4e21;color:white;}");
+    acidTransport->addWidget(acidPlay,1);
+    auto *acidWaveform=new QComboBox(acidPage);acidWaveform->addItems({"SAWTOOTH","SQUARE"});acidTransport->addWidget(acidWaveform,1);
+    acidLayout->addLayout(acidTransport);
+    connect(acidPlay,&QPushButton::toggled,this,[this,acidPlay](bool on){engine.setAcidRunning(on);acidPlay->setText(on?"■ STOP ACID":"▶ PLAY ACID");});
+    connect(acidWaveform,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int i){engine.setAcidWaveform(i);});
+    auto makeAcidSlider=[acidPage,acidLayout](const QString &name,int initial){
+        auto *row=new QWidget(acidPage);auto *h=new QHBoxLayout(row);h->setContentsMargins(0,0,0,0);h->setSpacing(5);
+        auto *label=new QLabel(name,row);label->setFixedWidth(82);label->setStyleSheet("color:#b8c5d8;font-size:8px;font-weight:900;");
+        auto *slider=new QSlider(Qt::Horizontal,row);slider->setRange(0,100);slider->setValue(initial);slider->setMinimumHeight(15);
+        h->addWidget(label);h->addWidget(slider,1);acidLayout->addWidget(row);return slider;
+    };
+    auto *acidCutoff=makeAcidSlider("CUTOFF",58),*acidResonance=makeAcidSlider("RESONANCE",68),
+         *acidEnv=makeAcidSlider("ENV MOD",62),*acidDecay=makeAcidSlider("DECAY",38),
+         *acidDrive=makeAcidSlider("DRIVE",48),*acidVolume=makeAcidSlider("MASTER LEVEL",55);
+    auto applyAcidParams=[this,acidCutoff,acidResonance,acidEnv,acidDecay,acidDrive,acidVolume]{
+        engine.setAcidParameters(acidCutoff->value()/100.0f,acidResonance->value()/100.0f,acidEnv->value()/100.0f,
+            std::max(0.03f,acidDecay->value()/100.0f),acidDrive->value()/100.0f,acidVolume->value()/100.0f);
+    };
+    for(auto *slider:{acidCutoff,acidResonance,acidEnv,acidDecay,acidDrive,acidVolume})
+        connect(slider,&QSlider::valueChanged,this,[applyAcidParams](int){applyAcidParams();});
+    applyAcidParams();engine.setAcidWaveform(0);engine.setAcidTempo(120.0f);
+    auto *acidRollRow=new QHBoxLayout;auto *rollSubdivisionLabel=new QLabel("ROLL / STUTTER:");
+    rollSubdivisionLabel->setStyleSheet("color:#cbd5e4;font-size:8px;font-weight:800;");
+    auto *rollSubdivision=new QComboBox(acidPage);rollSubdivision->addItems({"1/8","1/4","1/2","1 BEAT"});rollSubdivision->setCurrentIndex(1);
+    acidRollRow->addWidget(rollSubdivisionLabel);acidRollRow->addWidget(rollSubdivision,1);acidLayout->addLayout(acidRollRow);
+    connect(rollSubdivision,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int i){engine.setRollSubdivision(i);});
     engine.setRollSubdivision(1);
-    loopLayout->addLayout(manualLoopControls);
-    loopLayout->addStretch(1);
-    // The loop controls live in a side dock; the upper display stays clear for the FX workspace.
+    auto *acidSyncTimer=new QTimer(acidPage);acidSyncTimer->setInterval(100);
+    connect(acidSyncTimer,&QTimer::timeout,acidPage,[this,acidTempoLabel]{
+        const int deck=engine.activeDeckIndex();const float bpm=engine.activeDeckBpm();
+        acidTempoLabel->setText(QString("SYNC · DECK %1 · %2 BPM").arg(deck==0?"A":"B").arg(bpm,0,'f',1));
+    });acidSyncTimer->start();
 
     // Music library is embedded in the multifunction display, not a floating dock.
     auto *libraryPanel = new QWidget;
@@ -2598,7 +2659,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     // Unified right-side performance workspace: the Numark controller itself
     // remains untouched. The dock only adds software tools around it.
     // All performance tools share the library's left-hand tab column.
-    leftTabs->addTab(loopPage, "LOOPS");
     leftTabs->addTab(leftPortsPanel, "PUERTOS");
 
     auto *fxToolsPage = new QWidget(leftTabs);
@@ -2672,7 +2732,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     connect(voiceReverb, &QSlider::valueChanged, this, [this](int value) { engine.setMicrophoneReverb(value / 100.0f); });
     connect(voiceCharacter, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int index) { engine.setMicrophoneEffect(index); });
     connect(voiceFilter, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int index) { engine.setMicrophoneFilter(index); });
-    leftTabs->addTab(voiceFxPage, "VOICE FX");
+    voiceFxPage->setMinimumHeight(300);
+    auto *performancePage=new QWidget(leftTabs);
+    auto *performanceLayout=new QVBoxLayout(performancePage);performanceLayout->setContentsMargins(0,0,0,0);
+    auto *performanceSplit=new QSplitter(Qt::Vertical,performancePage);
+    performanceSplit->setChildrenCollapsible(false);performanceSplit->setHandleWidth(5);
+    performanceSplit->addWidget(acidPage);performanceSplit->addWidget(voiceFxPage);
+    performanceSplit->setStretchFactor(0,3);performanceSplit->setStretchFactor(1,2);
+    performanceSplit->setSizes({430,360});performanceLayout->addWidget(performanceSplit);
+    leftTabs->addTab(performancePage,"ACID / MIC");
     auto *samplesPage = new QWidget(leftTabs);
     auto *samplesLayout = new QVBoxLayout(samplesPage);
     samplesLayout->setContentsMargins(12, 12, 12, 12);
