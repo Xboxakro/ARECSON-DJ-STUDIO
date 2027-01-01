@@ -149,8 +149,8 @@ protected:
         const qreal consoleBottom = inner.bottom() - 12;
         const qreal consoleH = consoleBottom - consoleTop;
         const qreal gap = 7;
-        const qreal deckW = (inner.width() - 24 - 2 * gap) * 10.0 / 24.0;
-        const qreal mixW = (inner.width() - 24 - 2 * gap) * 4.0 / 24.0;
+        const qreal deckW = (inner.width() - 24 - 2 * gap) * 8.0 / 22.0;
+        const qreal mixW = (inner.width() - 24 - 2 * gap) * 6.0 / 22.0;
         QRectF deckA(inner.left() + 12, consoleTop, deckW, consoleH);
         QRectF mixer(deckA.right() + gap, consoleTop, mixW, consoleH);
         QRectF deckB(mixer.right() + gap, consoleTop, deckW, consoleH);
@@ -1477,7 +1477,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     deckA->setStyleSheet("QGroupBox#deckA{background:transparent;border:0;margin:0;padding:0;}");
     deckB->setStyleSheet("QGroupBox#deckB{background:transparent;border:0;margin:0;padding:0;}");
     // Symmetric broad decks flank a compact centre strip.
-    console->addWidget(deckA, 10);
+    console->addWidget(deckA, 8);
     auto *mixer = new QGroupBox("MEZCLADOR CENTRAL");
     auto *mixLayout = new QVBoxLayout(mixer);
     mixLayout->setContentsMargins(10, 18, 10, 12);
@@ -1807,8 +1807,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     mixer->setTitle(QString());
     mixer->setObjectName("centralMixerSurface");
     mixer->setStyleSheet("QGroupBox#centralMixerSurface{background:transparent;border:0;margin:0;padding:0;}");
-    console->addWidget(mixer, 4);
-    console->addWidget(deckB, 10);
+    console->addWidget(mixer, 6);
+    console->addWidget(deckB, 8);
     // Keep the performance surface uncluttered; MIDI setup lives on its own tab.
     auto *workspace = new QTabWidget;
     workspace->setDocumentMode(true);
@@ -1816,9 +1816,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *performancePage = new QWidget;
     controllerShell = new ControllerFaceplate(performancePage);
     controllerShell->setObjectName("arecsonControllerShell");
-    controllerShell->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
-    controllerShell->setMinimumHeight(320);
-    controllerShell->setMaximumHeight(380);
+    controllerShell->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    controllerShell->setMinimumSize(900, 440);
+    controllerShell->setMaximumHeight(560);
     controllerShell->setStyleSheet("background:transparent;border:0;border-radius:12px;");
     auto *shellLayout = new QVBoxLayout(controllerShell);
     shellLayout->setContentsMargins(8, 8, 8, 8);
@@ -1871,16 +1871,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *pageLayout = new QVBoxLayout(performancePage);
     pageLayout->setContentsMargins(0, 0, 0, 0);
     pageLayout->setSpacing(6);
-    // Centre the physical face and let resizeEvent cap its width to the
-    // 325.5:199 reference ratio, instead of stretching it across widescreens.
+    // Fill the performance workspace with a readable desktop controller surface.
     auto *shellHost = new QWidget(performancePage);
     shellHost->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     auto *shellHostLayout = new QHBoxLayout(shellHost);
     shellHostLayout->setContentsMargins(0, 0, 0, 0);
     shellHostLayout->setSpacing(0);
-    shellHostLayout->addStretch(1);
-    shellHostLayout->addWidget(controllerShell, 0);
-    shellHostLayout->addStretch(1);
+    shellHostLayout->addWidget(controllerShell, 1);
     auto *partyModeRow = new QHBoxLayout;
     partyModeRow->setContentsMargins(10, 4, 10, 2);
     auto *partyModeHint = new QLabel("¿Solo escuchar? Convierte la pantalla en una pista de luces sincronizadas.");
