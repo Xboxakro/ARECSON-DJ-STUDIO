@@ -865,7 +865,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     buildChannelStrip("DECK B", &rightDeck, "_B", &rightVolume, &rightMeter);
     mixLayout->addLayout(channelRow, 1);
 
-    auto *masterLabel = new QLabel("SALIDA MASTER");
+    auto *masterLabel = new QLabel("MAIN GAIN");
     masterLabel->setAlignment(Qt::AlignHCenter);
     masterLabel->setStyleSheet("color:#ffb18f;font-weight:900;letter-spacing:1px");
     mixLayout->addWidget(masterLabel);
@@ -873,7 +873,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     masterVolume = new QSlider(Qt::Horizontal);
     masterVolume->setRange(0,100);
     masterVolume->setValue(85);
-    masterVolume->setToolTip("Volumen general de salida");
+    masterVolume->setToolTip("Ganancia general de salida · MAIN GAIN");
     masterOutputRow->addWidget(masterVolume, 1);
     auto *masterMeterColumn = new QVBoxLayout;
     masterMeterColumn->setSpacing(2);
@@ -927,14 +927,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     cueMix->setValue(0);
     cueMix->setToolTip("Izquierda: solo CUE; derecha: MASTER");
     mixLayout->addWidget(cueMix);
-    auto *cueVolLabel = new QLabel("VOLUMEN CUE");
+    auto *cueVolLabel = new QLabel("CUE GAIN");
     cueVolLabel->setAlignment(Qt::AlignHCenter);
     cueVolLabel->setStyleSheet("color:#aeb6ca;font-size:9px;font-weight:800");
     mixLayout->addWidget(cueVolLabel);
     cueVolume = new QSlider(Qt::Horizontal);
     cueVolume->setRange(0,100);
     cueVolume->setValue(85);
-    cueVolume->setToolTip("Volumen de auriculares");
+    cueVolume->setToolTip("Ganancia de auriculares · CUE GAIN");
     mixLayout->addWidget(cueVolume);
     connect(cueMix, &QSlider::valueChanged, this, [this](int value) {
         engine.setCueMix(value / 100.0f);
