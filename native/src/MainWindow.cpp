@@ -2111,7 +2111,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *loopDeck = new QComboBox;
     loopDeck->addItems({"DECK A", "DECK B"});
     loopControls->addWidget(loopDeck);
-    for (double beats : {1.0, 2.0, 4.0, 8.0}) {
+    for (double beats : {0.25, 0.5, 1.0, 2.0, 4.0, 8.0}) {
         auto *loopButton = new QPushButton(QString("%1 BEAT%2").arg(beats).arg(beats == 1.0 ? "" : "S"));
         loopControls->addWidget(loopButton);
         connect(loopButton, &QPushButton::clicked, this, [this, loopDeck, beats] {
@@ -3761,7 +3761,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     });
     auto *loopRow = new QHBoxLayout;
     const QList<QPair<QString, double>> loopSizes = {
-        {"1/2", 0.5}, {"1", 1.0}, {"2", 2.0}, {"4", 4.0}, {"8", 8.0}
+        {"1/4", 0.25}, {"1/2", 0.5}, {"1", 1.0}, {"2", 2.0}, {"4", 4.0}, {"8", 8.0}
     };
     auto loopButtons = std::make_shared<QList<QPushButton*>>();
     for (const auto &loop : loopSizes) {
