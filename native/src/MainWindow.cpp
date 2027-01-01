@@ -2282,6 +2282,14 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     pitch->setMinimumHeight(150);
     pitch->setTickPosition(QSlider::TicksBothSides);
     pitchRow->addWidget(pitch, 1, Qt::AlignHCenter);
+    auto *pitchReset = new QPushButton("0");
+    pitchReset->setObjectName(deck == &leftDeck ? "pitchResetA" : "pitchResetB");
+    pitchReset->setFixedSize(24, 20);
+    pitchReset->setToolTip("Centrar el pitch exactamente en 0 %");
+    pitchReset->setCursor(Qt::PointingHandCursor);
+    pitchReset->setStyleSheet("QPushButton{background:#183c43;color:#8fffee;border:1px solid #55cbbb;border-radius:5px;font-size:10px;font-weight:900;padding:0;} QPushButton:hover{background:#245d62;color:#ffffff;} QPushButton:pressed{background:#0d252b;}");
+    pitchRow->addWidget(pitchReset, 0, Qt::AlignHCenter);
+    connect(pitchReset, &QPushButton::clicked, pitch, [pitch] { pitch->setValue(0); });
     auto *pitchValue = new QLabel("0 %");
     pitchValue->setMinimumWidth(42);
     pitchValue->setAlignment(Qt::AlignHCenter);
