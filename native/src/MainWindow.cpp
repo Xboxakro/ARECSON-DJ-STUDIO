@@ -1266,7 +1266,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     header->addWidget(brandLogo);
     auto *multiButtons = new QButtonGroup(this);
     multiButtons->setExclusive(true);
-    const QStringList multiNames = {"DECK A", "DECK B", "MÚSICA"};
+    const QStringList multiNames = {"DECK A", "DECK B", "MÚSICA", "BPM / KEY"};
     for (int i = 0; i < multiNames.size(); ++i) {
         auto *button = new QPushButton(multiNames.at(i));
         button->setCheckable(true);
@@ -2242,6 +2242,88 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     trackLibrary->setStyleSheet("QListWidget{background:#0b0e16;border:1px solid #343b52;border-radius:7px;color:#edf0fa;padding:4px;} QListWidget::item{padding:7px;border-bottom:1px solid #202638;} QListWidget::item:selected{background:#493d70;color:white;}");
     libraryLayout->addWidget(trackLibrary);
     multiView->addWidget(libraryPanel);
+
+    // BPM colour-matching workspace: compares the two loaded tracks using
+    // the audio engine's measured tempo, never fabricated/demo values.
+    auto *bpmMatchPage = new QWidget;
+    auto *bpmMatchLayout = new QVBoxLayout(bpmMatchPage);
+    bpmMatchLayout->setContentsMargins(12, 8, 12, 8);
+    bpmMatchLayout->setSpacing(6);
+    auto *bpmMatchTitle = new QLabel("BPM MATCH  ·  COMPATIBILIDAD DE TEMPO");
+    bpmMatchTitle->setStyleSheet("color:#c7baff;font-size:11px;font-weight:900;letter-spacing:1px;");
+    bpmMatchLayout->addWidget(bpmMatchTitle);
+    auto *bpmDeckRow = new QHBoxLayout;
+    auto makeBpmCard = [bpmMatchPage](const QString &deckName, QLabel **tempoOut, QLabel **trackOut) {
+        auto *card = new QFrame(bpmMatchPage);
+        card->setStyleSheet("QFrame{background:#101725;border:1px solid #39445e;border-radius:7px;}");
+        auto *v = new QVBoxLayout(card);
+        v->setContentsMargins(12, 6, 12, 6);
+        v->setSpacing(2);
+        auto *name = new QLabel(deckName);
+        name->setStyleSheet("color:#9eabca;font-size:9px;font-weight:900;border:0;");
+        auto *tempo = new QLabel("— BPM");
+        tempo->setAlignment(Qt::AlignCenter);
+        tempo->setStyleSheet("color:#8290a8;font-size:25px;font-weight:900;border:0;");
+        auto *track = new QLabel("SIN PISTA");
+        track->setAlignment(Qt::AlignCenter);
+        track->setStyleSheet("color:#aeb8cc;font-size:9px;border:0;");
+        track->setTextInteractionFlags(Qt::NoTextInteraction);
+        v->addWidget(name);
+        v->addWidget(tempo);
+        v->addWidget(track);
+        *tempoOut = tempo;
+        *trackOut = track;
+        return card;
+    };
+    QLabel *bpmAValue = nullptr, *bpmATrack = nullptr;
+    QLabel *bpmBValue = nullptr, *bpmBTrack = nullptr;
+    bpmDeckRow->addWidget(makeBpmCard("DECK A", &bpmAValue, &bpmATrack));
+    bpmDeckRow->addWidget(makeBpmCard("DECK B", &bpmBValue, &bpmBTrack));
+    bpmMatchLayout->addLayout(bpmDeckRow);
+    auto *bpmCompatibility = new QLabel("CARGA DOS CANCIONES PARA COMPARAR");
+    bpmCompatibility->setAlignment(Qt::AlignCenter);
+    bpmCompatibility->setStyleSheet("color:#91a0b8;font-size:10px;font-weight:900;padding:4px;border:0;");
+    bpmMatchLayout->addWidget(bpmCompatibility);
+    auto *bpmLegend = new QLabel("TEMPO:  <100 AZUL   ·   100–119 CIAN   ·   120–129 VERDE   ·   130–139 ÁMBAR   ·   ≥140 MAGENTA");
+    bpmLegend->setWordWrap(true);
+    bpmLegend->setAlignment(Qt::AlignCenter);
+    bpmLegend->setStyleSheet("color:#8290a8;font-size:8px;border:0;");
+    bpmMatchLayout->addWidget(bpmLegend);
+    multiView->addWidget(bpmMatchPage);
+    auto bpmColour = [](float bpm) {
+        if (bpm < 100.0f) return QString("#69a9ff");
+        if (bpm < 120.0f) return QString("#55d8e8");
+        if (bpm < 130.0f) return QString("#65df9a");
+        if (bpm < 140.0f) return QString("#ffc36b");
+        return QString("#e58aff");
+    };
+    auto bpmMatchTimer = new QTimer(this);
+    connect(bpmMatchTimer, &QTimer::timeout, this,
+            [this, bpmAValue, bpmATrack, bpmBValue, bpmBTrack, bpmCompatibility, bpmColour] {
+        const float a = leftDeck.bpm();
+        const float b = rightDeck.bpm();
+        const bool validA = a >= 60.0f && a <= 200.0f;
+        const bool validB = b >= 60.0f && b <= 200.0f;
+        bpmAValue->setText(validA ? QString("%1 BPM").arg(a, 0, 'f', 1) : "ANALIZANDO");
+        bpmBValue->setText(validB ? QString("%1 BPM").arg(b, 0, 'f', 1) : "ANALIZANDO");
+        bpmAValue->setStyleSheet(QString("color:%1;font-size:25px;font-weight:900;border:0;").arg(validA ? bpmColour(a) : "#8290a8"));
+        bpmBValue->setStyleSheet(QString("color:%1;font-size:25px;font-weight:900;border:0;").arg(validB ? bpmColour(b) : "#8290a8"));
+        bpmATrack->setText(leftDeck.isLoaded() ? "DECK A · PISTA CARGADA" : "SIN PISTA");
+        bpmBTrack->setText(rightDeck.isLoaded() ? "DECK B · PISTA CARGADA" : "SIN PISTA");
+        if (!validA || !validB) {
+            bpmCompatibility->setText("CARGA DOS CANCIONES Y ESPERA AL ANÁLISIS BPM");
+            bpmCompatibility->setStyleSheet("color:#91a0b8;font-size:10px;font-weight:900;padding:4px;border:0;");
+            return;
+        }
+        const float difference = std::abs(a - b);
+        const QString status = difference <= 2.0f ? "MUY COMPATIBLES" :
+                               difference <= 5.0f ? "COMPATIBLES CON AJUSTE" : "TEMPOS ALEJADOS";
+        const QString colour = difference <= 2.0f ? "#65df9a" :
+                               difference <= 5.0f ? "#ffc36b" : "#ff777f";
+        bpmCompatibility->setText(QString("%1  ·  DIFERENCIA %2 BPM").arg(status).arg(difference, 0, 'f', 1));
+        bpmCompatibility->setStyleSheet(QString("color:%1;font-size:10px;font-weight:900;padding:4px;border:0;").arg(colour));
+    });
+    bpmMatchTimer->start(500);
     // The upper information/library display must sit above the physical-style decks.
     layout->addWidget(multiView, 0);
     layout->addWidget(workspace, 1);
