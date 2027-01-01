@@ -538,10 +538,11 @@ public:
         setAttribute(Qt::WA_NoSystemBackground);
         setAutoFillBackground(false);
         setStyleSheet("background: transparent;");
-        // Size the platter from available deck geometry instead of a fixed pixel rectangle.
-        setMinimumSize(180, 180);
-        setMaximumSize(250, 250);
-        setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+        // Large premium platter: let each deck give the jog most of its vertical
+        // space, while keeping a responsive ceiling for smaller laptop windows.
+        setMinimumSize(300, 300);
+        setMaximumSize(370, 370);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         setCursor(Qt::OpenHandCursor);
         setToolTip("Arrastra el plato para hacer scratch; suelta para volver a la reproducción.");
         motionStopTimer_ = new QTimer(this);
@@ -558,7 +559,7 @@ public:
             update();
         });
     }
-    QSize sizeHint() const override { return QSize(224, 224); }
+    QSize sizeHint() const override { return QSize(340, 340); }
     bool hasHeightForWidth() const override { return true; }
     int heightForWidth(int width) const override { return width; }
     void setTouchCallback(std::function<void(bool)> callback) { touchCallback_ = std::move(callback); }
@@ -597,23 +598,8 @@ protected:
         p.setBrush(touched_ ? QColor("#ffbd78") : QColor("#d9fff8"));
         p.drawEllipse(outer, 2.5, 2.5);
 
-        // Static ARECSON hub badge: the logo stays upright while the platter marker rotates.
-        const qreal hubD = d * .29;
-        const QRectF hub(c.x()-hubD/2, c.y()-hubD/2, hubD, hubD);
-        QRadialGradient hubShade(c.x()-hubD*.18, c.y()-hubD*.22, hubD*.78);
-        hubShade.setColorAt(0.0, QColor("#27384b"));
-        hubShade.setColorAt(0.62, QColor("#101a28"));
-        hubShade.setColorAt(1.0, QColor("#070c14"));
-        p.setPen(QPen(QColor("#6b819b"), 1.0));
-        p.setBrush(hubShade);
-        p.drawEllipse(hub);
-        p.setPen(QPen(QColor("#62d9c8"), 1.2));
-        p.drawEllipse(hub.adjusted(hubD*.10, hubD*.10, -hubD*.10, -hubD*.10));
-        QFont hubFont("Sans Serif", qMax(5, qRound(hubD*.19)), QFont::Black);
-        hubFont.setLetterSpacing(QFont::AbsoluteSpacing, .6);
-        p.setFont(hubFont);
-        p.setPen(QColor("#e4f5f5"));
-        p.drawText(hub.adjusted(1, 0, -1, 0), Qt::AlignCenter, "ARECSON");
+        // The hub and ARECSON medallion are painted once on the faceplate below.
+        // Keep this overlay dedicated to the live rotation marker.
 
     }
     void mousePressEvent(QMouseEvent *e) override
@@ -4070,13 +4056,11 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     padBank->addLayout(padModeRow, 0);
     padBank->addLayout(loopRow);
     jog->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-    // The full faceplate is only 325 mm tall at the on-screen hardware ratio.
-    // Reserve room beside each platter for its stereo meter and BPM badge.
-    // The centre mixer is intentionally narrow (3 parts versus 9 per deck),
-    // so the platters can be the dominant visual feature of each deck.
-    // Keep a generous but bounded diameter to preserve room for pads/pitch.
-    jog->setMinimumSize(250, 250);
-    jog->setMaximumSize(292, 292);
+    // Premium-sized jog wheels are the visual focal point of both decks.
+    // The centre mixer stays compact; deck layouts give the platters priority.
+    // Responsive limits preserve the lower performance controls on small screens.
+    jog->setMinimumSize(300, 300);
+    jog->setMaximumSize(370, 370);
 
     // Keep each platter laterally aligned with the outside edge of its own deck:
     // left deck -> left side; right deck -> right side. Do not center the jog
