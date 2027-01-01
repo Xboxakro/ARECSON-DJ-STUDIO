@@ -1931,7 +1931,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         return state;
     };
     auto *phonesState = makePortStatus(leftPortsLayout, "PHONES", "Comprobando…");
-    auto *usbState = makePortStatus(leftPortsLayout, "USB / MIDI", "Comprobando…");
+    auto *usbState = makePortStatus(leftPortsLayout, "USB", "Comprobando…");
+    auto *midiState = makePortStatus(leftPortsLayout, "MIDI", "Comprobando…");
     auto *audioInState = makePortStatus(leftPortsLayout, "AUDIO IN", "Comprobando…");
     auto *audioOutState = makePortStatus(leftPortsLayout, "AUDIO OUT", "Comprobando…");
     leftPortsLayout->addStretch(1);
@@ -2070,7 +2071,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 
     auto *portDetectionTimer = new QTimer(this);
     connect(portDetectionTimer, &QTimer::timeout, this,
-            [this, phonesState, usbState, audioInState, audioOutState] {
+            [this, phonesState, usbState, midiState, audioInState, audioOutState] {
         const QStringList midiInputs = midi.availableInputs();
         const QStringList midiOutputs = midi.availableOutputs();
         const auto audioInputs = QMediaDevices::audioInputs();
@@ -2080,8 +2081,17 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             label->setStyleSheet(QString("color:%1;font-size:8px;")
                 .arg(connected ? "#61e0b0" : "#8995a8"));
         };
-        const bool midiConnected = !midiInputs.isEmpty() || !midiOutputs.isEmpty();
-        setState(usbState, midiConnected, midiConnected ? "Controlador MIDI detectado" : "Sin dispositivo MIDI");
+        QStringList controllerNames = midiInputs;
+        for (const QString &name : midiOutputs)
+            if (!controllerNames.contains(name)) controllerNames.push_back(name);
+        const bool usbMidiConnected = !controllerNames.isEmpty();
+        setState(usbState, usbMidiConnected,
+                 usbMidiConnected ? "USB MIDI detectada: " + controllerNames.join(" / ")
+                                  : "Sin dispositivo USB MIDI");
+        const bool midiConnected = !midiInputs.isEmpty();
+        setState(midiState, midiConnected,
+                 midiConnected ? "Controladora MIDI detectada: " + midiInputs.join(" / ")
+                               : "Sin entrada de controladora MIDI");
         const bool phonesConnected = std::any_of(audioOutputsNow.begin(), audioOutputsNow.end(),
             [](const QAudioDevice &device) {
                 const QString n = device.description().toLower();
@@ -2092,8 +2102,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
                  phonesConnected ? "Salida de auriculares detectada" : "Jack no identificable por el sistema");
         setState(audioInState, !audioInputs.isEmpty(),
                  audioInputs.isEmpty() ? "Sin entrada de audio" : QString("%1 entrada(s)").arg(audioInputs.size()));
-        setState(audioOutState, !audioOutputsNow.isEmpty(),
-                 audioOutputsNow.isEmpty() ? "Sin salida de audio" : QString("%1 salida(s)").arg(audioOutputsNow.size()));
+        QStringList outputNames;
+        for (const QAudioDevice &device : audioOutputsNow)
+            outputNames.push_back(device.description());
+        setState(audioOutState, !outputNames.isEmpty(),
+                 outputNames.isEmpty() ? "Sin salida de audio" : outputNames.join(" · "));
     });
     portDetectionTimer->start(1800);
 
