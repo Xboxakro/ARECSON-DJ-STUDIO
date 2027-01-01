@@ -173,3 +173,18 @@ La foto de pantalla IMG_20261231_191740.jpg NO es una referencia de geometría f
 ### Corrección de ubicación del pitch fader (contraste con manual oficial)
 
 Se corrige cualquier mención anterior que situara el pitch en el borde exterior: el diagrama Top Panel del manual oficial muestra cada pitch fader en el borde interior de su deck, entre el jog y el bloque central del mixer. El SVG maestro ya refleja esa ubicación. Referencia: Numark Party Mix Live User Guide v1.3, página 5 (diagrama Top Panel), y descripción del control 13 en la página siguiente.
+
+
+## Rectificación obligatoria de la calcomanía física — 2027-01-01 (prevalece sobre apartados anteriores)
+
+Esta sección sustituye cualquier indicación anterior que contradiga la reproducción física de la superficie:
+
+- La franja superior de los altavoces NO se convierte en pantallas ni visualizadores. Se representa únicamente como dos huecos blancos vacíos, sin rejilla, cono, perforaciones ni dibujo interior. La identidad ARECSON puede ocupar el espacio central sin alterar los huecos.
+- No se añaden controles que no existan en el panel físico. En particular, el mezclador de la Party Mix Live no tiene potenciómetro MID: sus controles de canal son LEVEL, HIGH EQ, LOW EQ y FILTER, además del fader de canal y el indicador de nivel.
+- La superficie se dibuja como una única carcasa continua. No usar tarjetas independientes para los decks y el mezclador.
+- La disposición horizontal de la superficie, de izquierda a derecha, debe mantener los dos decks en sus mitades físicas y el mezclador en el centro. Los jogs permanecen centrados en sus respectivos decks; nunca se desplazan al centro global.
+- Los pitch faders quedan en los bordes interiores de los decks, entre cada jog y el mezclador central.
+- Cada banco de pads conserva cuatro botones en cuadrícula 2×2 en el lado exterior de su jog. Los controles de transporte respetan sus posiciones físicas y no se agrupan como una columna de software arbitraria.
+- La biblioteca, títulos de pista, BPM, formas de onda y analizadores son información del programa, no elementos impresos de la calcomanía. Deben residir en una zona de software separada y no alterar las proporciones ni la geometría de los controles físicos.
+- El SVG maestro es una guía geométrica de trabajo, no prueba de fidelidad final. La aceptación exige comparar la superficie completa con las fotografías reales y el diagrama superior del manual antes de compilar o presentar una versión visual.
+
