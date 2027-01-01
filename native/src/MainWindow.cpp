@@ -843,9 +843,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             deck->setFilter(static_cast<float>(v - 5) / 5.0f);
         });
 
-        auto *faderLabel = new QLabel("CHANNEL");
-        faderLabel->setAlignment(Qt::AlignHCenter);
-        faderLabel->setStyleSheet("font-size:9px;font-weight:800;color:#ffb18f");
         // Channel VU meters are useful software diagnostics, but they are not
         // physical controls on the Party Mix Live. Keep the meter data target
         // hidden so audio metering remains available without drawing fake hardware.
@@ -893,7 +890,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     masterLabel->setAlignment(Qt::AlignHCenter);
     masterLabel->setStyleSheet("color:#ffb18f;font-weight:900;letter-spacing:1px");
     mixLayout->addWidget(masterLabel);
-    auto *masterOutputRow = new QHBoxLayout;
     masterVolume = new QDial;
     masterVolume->setRange(0,100);
     masterVolume->setValue(85);
@@ -903,30 +899,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     masterVolume->setMaximumSize(48,48);
     masterVolume->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     masterVolume->setToolTip("Ganancia general de salida · MAIN GAIN");
-    masterOutputRow->addWidget(masterVolume, 0, Qt::AlignHCenter | Qt::AlignVCenter);
-    auto *masterMeterColumn = new QVBoxLayout;
-    masterMeterColumn->setSpacing(2);
-    auto *masterVuLabel = new QLabel("VU");
-    masterVuLabel->setAlignment(Qt::AlignHCenter);
-    masterVuLabel->setStyleSheet("color:#ffb18f;font-size:8px;font-weight:900;");
-    masterMeterColumn->addWidget(masterVuLabel);
-    masterMeter = new QProgressBar;
-    masterMeter->setOrientation(Qt::Vertical);
-    masterMeter->setRange(0,1000);
-    masterMeter->setTextVisible(false);
-    masterMeter->setFixedWidth(11);
-    masterMeter->setMinimumHeight(64);
-    masterMeter->setMaximumHeight(92);
-    masterMeter->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
-    masterMeter->setInvertedAppearance(false);
-    masterMeter->setStyleSheet(
-        "QProgressBar{background:#151b27;border:1px solid #414968;border-radius:3px;}"
-        "QProgressBar::chunk{border-radius:2px;"
-        "background:qlineargradient(x1:0,y1:1,x2:0,y2:0,"
-        "stop:0 #22c55e,stop:0.68 #a3e635,stop:0.84 #facc15,stop:1 #ef4444);}");
-    masterMeterColumn->addWidget(masterMeter, 1, Qt::AlignHCenter);
-    masterOutputRow->addLayout(masterMeterColumn);
-    mixLayout->addLayout(masterOutputRow);
+    mixLayout->addWidget(masterVolume, 0, Qt::AlignHCenter);
 
     auto *crossTitle = new QLabel("CROSSFADER");
     crossTitle->setAlignment(Qt::AlignHCenter);
@@ -938,24 +911,16 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     crossfader->setMinimumHeight(18);
     crossfader->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     mixLayout->addWidget(crossfader);
-    auto *crossLabels = new QLabel("DECK A  ◀                 ▶  DECK B");
-    crossLabels->setAlignment(Qt::AlignHCenter);
-    crossLabels->setStyleSheet("color:#8992aa;font-size:10px;font-weight:800");
-    mixLayout->addWidget(crossLabels);
 
-    auto *cueTitle = new QLabel("PREESCUCHA DE AURICULARES");
-    cueTitle->setAlignment(Qt::AlignHCenter);
-    cueTitle->setStyleSheet("color:#ff6da8;font-weight:900;letter-spacing:1px");
-    mixLayout->addWidget(cueTitle);
-    auto *cueMixLabel = new QLabel("CUE  ◀  MEZCLA  ▶  MASTER");
-    cueMixLabel->setAlignment(Qt::AlignHCenter);
-    cueMixLabel->setStyleSheet("color:#aeb6ca;font-size:9px;font-weight:800");
-    mixLayout->addWidget(cueMixLabel);
-    cueMix = new QSlider(Qt::Horizontal);
+    // Keep software-only cue blend controls out of the physical decal.
+    // The engine control remains available to the software layer and retains
+    // its signal connection, but it must not occupy space on the hardware face.
+    cueMix = new QSlider(Qt::Horizontal, mixer);
     cueMix->setRange(0,100);
     cueMix->setValue(0);
     cueMix->setToolTip("Izquierda: solo CUE; derecha: MASTER");
-    mixLayout->addWidget(cueMix);
+    cueMix->hide();
+
     auto *cueVolLabel = new QLabel("CUE GAIN");
     cueVolLabel->setAlignment(Qt::AlignHCenter);
     cueVolLabel->setStyleSheet("color:#aeb6ca;font-size:9px;font-weight:800");
@@ -970,6 +935,18 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     cueVolume->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     cueVolume->setToolTip("Ganancia de auriculares · CUE GAIN");
     mixLayout->addWidget(cueVolume, 0, Qt::AlignHCenter);
+
+    // The master meter is diagnostic software feedback, not a physical
+    // control or indicator on the Party Mix Live face.
+    masterMeter = new QProgressBar(mixer);
+    masterMeter->setOrientation(Qt::Vertical);
+    masterMeter->setRange(0,1000);
+    masterMeter->setTextVisible(false);
+    masterMeter->setFixedWidth(11);
+    masterMeter->setMinimumHeight(64);
+    masterMeter->setMaximumHeight(92);
+    masterMeter->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
+    masterMeter->hide();
     connect(cueMix, &QSlider::valueChanged, this, [this](int value) {
         engine.setCueMix(value / 100.0f);
     });
