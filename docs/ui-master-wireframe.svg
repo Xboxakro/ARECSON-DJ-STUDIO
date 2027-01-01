@@ -57,20 +57,36 @@
  <rect x="1505" y="760" width="100" height="54" rx="8" fill="#351421" stroke="#ec4d91" stroke-width="3"/><text x="1555" y="794" text-anchor="middle" class="label">CUE</text>
  <rect x="1615" y="760" width="100" height="54" rx="8" fill="#152b43" stroke="#3198ee" stroke-width="3"/><text x="1665" y="794" text-anchor="middle" class="label">SYNC</text>
 </g>
-<!-- Central mixer: mirrored channel strips and the physical browse/load/master controls. -->
+<!-- Central mixer: physical channel controls, two channel faders, PFL and crossfader. -->
 <g>
  <rect x="790" y="225" width="340" height="650" rx="20" fill="#151d28" stroke="#697482" stroke-width="3"/>
- <circle cx="960" cy="285" r="34" class="knob"/><text x="960" y="337" text-anchor="middle" class="tiny">BROWSE</text>
- <rect x="835" y="350" width="100" height="38" rx="6" fill="#26384d" stroke="#aab4bf"/><text x="885" y="375" text-anchor="middle" class="tiny">LOAD 1</text>
- <rect x="985" y="350" width="100" height="38" rx="6" fill="#26384d" stroke="#aab4bf"/><text x="1035" y="375" text-anchor="middle" class="tiny">LOAD 2</text>
- <text x="875" y="430" text-anchor="middle" class="tiny">CHANNEL 1</text><text x="1045" y="430" text-anchor="middle" class="tiny">CHANNEL 2</text>
- <g><circle cx="850" cy="480" r="24" class="knob"/><circle cx="850" cy="555" r="24" class="knob"/><circle cx="850" cy="630" r="24" class="knob"/><circle cx="850" cy="705" r="24" class="knob"/>
- <circle cx="1070" cy="480" r="24" class="knob"/><circle cx="1070" cy="555" r="24" class="knob"/><circle cx="1070" cy="630" r="24" class="knob"/><circle cx="1070" cy="705" r="24" class="knob"/>
- <text x="850" y="515" text-anchor="middle" class="tiny">LEVEL</text><text x="850" y="590" text-anchor="middle" class="tiny">HIGH</text><text x="850" y="665" text-anchor="middle" class="tiny">LOW</text><text x="850" y="740" text-anchor="middle" class="tiny">FILTER</text>
- <text x="1070" y="515" text-anchor="middle" class="tiny">LEVEL</text><text x="1070" y="590" text-anchor="middle" class="tiny">HIGH</text><text x="1070" y="665" text-anchor="middle" class="tiny">LOW</text><text x="1070" y="740" text-anchor="middle" class="tiny">FILTER</text></g>
- <text x="960" y="425" text-anchor="middle" class="tiny">MASTER / CUE</text>
- <circle cx="960" cy="470" r="24" class="knob"/><circle cx="960" cy="540" r="24" class="knob"/>
- <rect x="824" y="785" width="272" height="16" rx="8" class="slot"/><rect x="940" y="778" width="38" height="30" rx="6" fill="#aeb6bf" stroke="#edf0f2" stroke-width="2"/><text x="960" y="835" text-anchor="middle" class="tiny">CROSSFADER</text>
-</g>
+ <circle cx="960" cy="275" r="31" class="knob"/><text x="960" y="321" text-anchor="middle" class="tiny">BROWSE</text>
+ <rect x="830" y="337" width="105" height="34" rx="6" fill="#26384d" stroke="#aab4bf"/><text x="882" y="359" text-anchor="middle" class="tiny">LOAD 1</text>
+ <rect x="985" y="337" width="105" height="34" rx="6" fill="#26384d" stroke="#aab4bf"/><text x="1037" y="359" text-anchor="middle" class="tiny">LOAD 2</text>
+ <text x="960" y="398" text-anchor="middle" class="tiny">MAIN GAIN · CUE GAIN</text>
+ <circle cx="930" cy="435" r="22" class="knob"/><circle cx="990" cy="435" r="22" class="knob"/>
+ <text x="930" y="470" text-anchor="middle" class="tiny">MAIN</text><text x="990" y="470" text-anchor="middle" class="tiny">CUE</text>
+ <text x="850" y="505" text-anchor="middle" class="tiny">CHANNEL 1</text>
+ <text x="1070" y="505" text-anchor="middle" class="tiny">CHANNEL 2</text>
+ <!-- Four rotary controls per channel, with channel faders on the inner edges. -->
+ <circle cx="850" cy="540" r="19" class="knob"/><circle cx="850" cy="595" r="19" class="knob"/>
+ <circle cx="850" cy="650" r="19" class="knob"/><circle cx="850" cy="705" r="19" class="knob"/>
+ <circle cx="1070" cy="540" r="19" class="knob"/><circle cx="1070" cy="595" r="19" class="knob"/>
+ <circle cx="1070" cy="650" r="19" class="knob"/><circle cx="1070" cy="705" r="19" class="knob"/>
+ <text x="850" y="570" text-anchor="middle" class="tiny">LEVEL</text><text x="850" y="625" text-anchor="middle" class="tiny">HIGH</text>
+ <text x="850" y="680" text-anchor="middle" class="tiny">LOW</text><text x="850" y="735" text-anchor="middle" class="tiny">FILTER</text>
+ <text x="1070" y="570" text-anchor="middle" class="tiny">LEVEL</text><text x="1070" y="625" text-anchor="middle" class="tiny">HIGH</text>
+ <text x="1070" y="680" text-anchor="middle" class="tiny">LOW</text><text x="1070" y="735" text-anchor="middle" class="tiny">FILTER</text>
+ <rect x="920" y="520" width="14" height="190" rx="6" class="slot"/><path d="M927 528V702" stroke="#9ba5b0" stroke-width="2"/>
+ <rect x="914" y="600" width="26" height="28" rx="5" fill="#aeb6bf" stroke="#edf0f2" stroke-width="2"/>
+ <rect x="986" y="520" width="14" height="190" rx="6" class="slot"/><path d="M993 528V702" stroke="#9ba5b0" stroke-width="2"/>
+ <rect x="980" y="600" width="26" height="28" rx="5" fill="#aeb6bf" stroke="#edf0f2" stroke-width="2"/>
+ <text x="927" y="730" text-anchor="middle" class="tiny">CH 1</text><text x="993" y="730" text-anchor="middle" class="tiny">CH 2</text>
+ <rect x="900" y="747" width="54" height="30" rx="5" fill="#351421" stroke="#ec4d91" stroke-width="2"/>
+ <rect x="966" y="747" width="54" height="30" rx="5" fill="#351421" stroke="#ec4d91" stroke-width="2"/>
+ <text x="927" y="767" text-anchor="middle" class="tiny">PFL 1</text><text x="993" y="767" text-anchor="middle" class="tiny">PFL 2</text>
+ <rect x="824" y="805" width="272" height="14" rx="7" class="slot"/><rect x="940" y="798" width="38" height="28" rx="6" fill="#aeb6bf" stroke="#edf0f2" stroke-width="2"/>
+ <text x="960" y="850" text-anchor="middle" class="tiny">CROSSFADER</text>
+</g>>
 <text x="960" y="900" text-anchor="middle" class="tiny">ESQUEMA NORMALIZADO DE UNA SOLA CARCASA · POSICIONES A VALIDAR CONTRA EL PANEL SUPERIOR OFICIAL</text>
 </svg>
