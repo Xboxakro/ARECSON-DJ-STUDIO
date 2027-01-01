@@ -42,6 +42,7 @@
 #include <QDialogButtonBox>
 #include <QMessageBox>
 #include <QListWidget>
+#include <QLineEdit>
 #include <QSignalBlocker>
 #include <QDockWidget>
 #include <QStackedWidget>
@@ -1252,6 +1253,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     layout->setContentsMargins(12, 9, 12, 9);
     layout->setSpacing(8);
     auto *multiView = new QStackedWidget;
+    auto *libraryDock = new QDockWidget("BIBLIOTECA DE CANCIONES", this);
+    libraryDock->setObjectName("musicLibraryDock");
+    libraryDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+    libraryDock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
+    libraryDock->setMinimumWidth(270);
     multiView->setObjectName("multifunctionPanel");
     multiView->setMinimumHeight(145);
     multiView->setMaximumHeight(190);
@@ -1274,7 +1280,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         button->setStyleSheet("QPushButton{background:#1b2130;color:#aeb6ca;border:1px solid #414968;border-radius:5px;padding:6px 12px;font-size:10px;font-weight:900;} QPushButton:checked{background:#493d70;color:#fff;border:1px solid #b8aaff;}");
         multiButtons->addButton(button, i);
         header->addWidget(button);
-        connect(button, &QPushButton::clicked, this, [multiView, i] { multiView->setCurrentIndex(i); });
+        connect(button, &QPushButton::clicked, this, [multiView, libraryDock, i] {
+            if (i == 2) {
+                libraryDock->show();
+                libraryDock->raise();
+            } else {
+                multiView->setCurrentIndex(i == 3 ? 2 : i);
+            }
+        });
         if (i == 0) button->setChecked(true);
     }
     header->addStretch();
@@ -2256,6 +2269,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *libraryPanel = new QWidget;
     auto *libraryLayout = new QVBoxLayout(libraryPanel);
     libraryLayout->setContentsMargins(8, 6, 8, 8);
+    auto *librarySearch = new QLineEdit(libraryPanel);
+    librarySearch->setObjectName("musicLibrarySearch");
+    librarySearch->setPlaceholderText("Buscar canción...");
+    librarySearch->setClearButtonEnabled(true);
+    librarySearch->setStyleSheet("QLineEdit{background:#0b0e16;color:#edf0fa;border:1px solid #414968;border-radius:6px;padding:7px;}");
+    libraryLayout->addWidget(librarySearch);
     auto *libraryToolbar = new QHBoxLayout;
     auto *addTracks = new QPushButton("AÑADIR CANCIONES");
     addTracks->setIcon(style()->standardIcon(QStyle::SP_FileDialogNewFolder));
@@ -2286,12 +2305,22 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     connect(browseDial, &QDial::valueChanged, this, [multiView, trackLibrary](int row) {
         if (row < 0 || row >= trackLibrary->count()) return;
         trackLibrary->setCurrentRow(row);
-        multiView->setCurrentIndex(2);
+        libraryDock->show();
+        libraryDock->raise();
     });
     trackLibrary->setMinimumHeight(92);
     trackLibrary->setStyleSheet("QListWidget{background:#0b0e16;border:1px solid #343b52;border-radius:7px;color:#edf0fa;padding:4px;} QListWidget::item{padding:7px;border-bottom:1px solid #202638;} QListWidget::item:selected{background:#493d70;color:white;}");
     libraryLayout->addWidget(trackLibrary);
-    multiView->addWidget(libraryPanel);
+    libraryDock->setWidget(libraryPanel);
+    connect(librarySearch, &QLineEdit::textChanged, trackLibrary, [trackLibrary](const QString &query) {
+        const QString needle = query.trimmed();
+        for (int i = 0; i < trackLibrary->count(); ++i) {
+            auto *item = trackLibrary->item(i);
+            item->setHidden(!needle.isEmpty() &&
+                !item->text().contains(needle, Qt::CaseInsensitive) &&
+                !item->data(Qt::UserRole).toString().contains(needle, Qt::CaseInsensitive));
+        }
+    });
 
     // BPM colour-matching workspace: compares the two loaded tracks using
     // the audio engine's measured tempo, never fabricated/demo values.
@@ -2453,13 +2482,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 
 
     setCentralWidget(root);
+    addDockWidget(Qt::RightDockWidgetArea, libraryDock);
+    resizeDocks({libraryDock}, {310}, Qt::Horizontal);
     auto *loopDock = new QDockWidget("CONTROL DE BUCLES", this);
     loopDock->setObjectName("loopControlDock");
     loopDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
     loopDock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
     loopDock->setMinimumWidth(235);
     loopDock->setWidget(loopPage);
-    addDockWidget(Qt::RightDockWidgetArea, loopDock);
+    addDockWidget(Qt::LeftDockWidgetArea, loopDock);
 
     auto persistLibrary = [trackLibrary] {
         QStringList paths;
