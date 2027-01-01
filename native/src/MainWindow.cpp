@@ -1752,6 +1752,9 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     pitchValue->setAlignment(Qt::AlignHCenter);
     pitchValue->setStyleSheet("color:#ffb18f;font-size:10px;font-weight:900");
     pitchRow->addWidget(pitchValue);
+    // Numeric pitch readout is software feedback, not a separate printed
+    // element on the controller face. Keep its updates wired but hide it.
+    pitchValue->hide();
     if (deck == &leftDeck) leftPitch = pitch; else rightPitch = pitch;
     connect(pitch, &QSlider::valueChanged, deck, [deck](int value){ deck->setPitch(value); });
     connect(pitch, &QSlider::valueChanged, pitchValue, [pitchValue](int value) {
@@ -1875,6 +1878,9 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         loopButton->setToolTip(QString("Bucle automático de %1 beat%2").arg(loop.second).arg(loop.second == 1.0 ? "" : "s"));
         loopButton->setStyleSheet("QPushButton{background:#202638;color:#c3b9ff;border:1px solid #414968;border-radius:4px;font-size:9px;font-weight:900;padding:3px 2px;} QPushButton:checked{background:#5b477e;color:#fff;border-color:#c3b9ff;}");
         loopRow->addWidget(loopButton);
+        // Dedicated loop shortcut buttons are software-only. The physical
+        // PAD MODE key switches the four hardware pads into loop modes.
+        loopButton->hide();
         loopButtons->append(loopButton);
         connect(loopButton, &QPushButton::clicked, this, [deck, loopButton, loopButtons, beats=loop.second](bool checked) {
             if (checked) {
