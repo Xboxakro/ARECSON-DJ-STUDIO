@@ -35,6 +35,8 @@ qt_add_executable(arecson-dj
   src/main.cpp
   src/AudioMixerCore.cpp
   src/AudioMixerCore.h
+  src/AcidSynthCore.cpp
+  src/AcidSynthCore.h
   src/AudioEngine.cpp
   src/AudioEngine.h
   src/miniaudio_impl.cpp
@@ -88,6 +90,8 @@ if(BUILD_TESTING)
     tests/AudioMixerCoreTests.cpp
     src/AudioMixerCore.cpp
     src/AudioMixerCore.h
+    src/AcidSynthCore.cpp
+    src/AcidSynthCore.h
   )
   target_include_directories(audio-mixer-core-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
   add_test(NAME audio-mixer-core-tests COMMAND audio-mixer-core-tests)
