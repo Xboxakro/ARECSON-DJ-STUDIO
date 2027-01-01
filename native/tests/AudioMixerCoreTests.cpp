@@ -1,4 +1,5 @@
 #include "AudioMixerCore.h"
+#include "AcidSynthCore.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -236,6 +237,44 @@ int main()
             std::cerr << "FX " << effect << " is indistinguishable from dry output\\n";
             return EXIT_FAILURE;
         }
+    }
+
+    // TB-303 acid oscillator/filter must generate finite, non-silent audio.
+    AcidSynthCore acidSaw(48000.0);
+    acidSaw.setStep(0, true, 48, 2);
+    acidSaw.setStep(4, true, 55, 1);
+    acidSaw.setTempo(128.0f);
+    acidSaw.setWaveform(0);
+    acidSaw.setParameters(0.62f, 0.72f, 0.66f, 0.4f, 0.55f, 0.7f);
+    acidSaw.setRunning(true);
+    std::vector<float> acidOutput(48000 * 2, 0.0f);
+    acidSaw.render(acidOutput.data(), 48000);
+    double acidEnergy = 0.0;
+    for (float sample : acidOutput) {
+        if (!std::isfinite(sample)) {
+            std::cerr << "Acid synth generated non-finite audio\\n";
+            return EXIT_FAILURE;
+        }
+        acidEnergy += static_cast<double>(sample) * sample;
+    }
+    if (!(acidEnergy > 0.01)) {
+        std::cerr << "Acid synth produced silence\\n";
+        return EXIT_FAILURE;
+    }
+    AcidSynthCore acidSquare(48000.0);
+    acidSquare.setStep(0, true, 48, 1);
+    acidSquare.setTempo(128.0f);
+    acidSquare.setWaveform(1);
+    acidSquare.setParameters(0.62f, 0.72f, 0.66f, 0.4f, 0.55f, 0.7f);
+    acidSquare.setRunning(true);
+    std::vector<float> squareOutput(48000 * 2, 0.0f);
+    acidSquare.render(squareOutput.data(), 48000);
+    double waveformDifference = 0.0;
+    for (std::size_t i = 0; i < acidOutput.size(); ++i)
+        waveformDifference += std::abs(static_cast<double>(acidOutput[i]) - squareOutput[i]);
+    if (!(waveformDifference > 1.0)) {
+        std::cerr << "Sawtooth and square acid oscillators are indistinguishable\\n";
+        return EXIT_FAILURE;
     }
 
     std::cout << "AudioMixerCore tests passed\n";
