@@ -272,10 +272,10 @@ private:
     bool touched_=false;
 };
 
-class SpeakerGrilleWidget final : public QFrame
+class SpeakerOpeningWidget final : public QFrame
 {
 public:
-    explicit SpeakerGrilleWidget(QWidget *parent = nullptr) : QFrame(parent)
+    explicit SpeakerOpeningWidget(QWidget *parent = nullptr) : QFrame(parent)
     {
         setFixedSize(82, 82);
         setAttribute(Qt::WA_TranslucentBackground, false);
@@ -285,37 +285,14 @@ protected:
     {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
-        const QRectF bounds = rect().adjusted(1.5, 1.5, -1.5, -1.5);
-        const QPointF center = bounds.center();
-        const qreal radius = qMin(bounds.width(), bounds.height()) * 0.5;
-        p.setPen(QPen(QColor("#3a4352"), 2.0));
-        p.setBrush(QColor("#0b0f16"));
-        p.drawEllipse(bounds);
-        p.setPen(QPen(QColor("#252e3d"), 1.0));
-        p.setBrush(QColor("#111722"));
-        p.drawEllipse(bounds.adjusted(4, 4, -4, -4));
-        QPainterPath grilleClip;
-        grilleClip.addEllipse(bounds.adjusted(7, 7, -7, -7));
-        p.save();
-        p.setClipPath(grilleClip);
-        // Dense, evenly spaced perforations reproduce the real speaker mesh.
-        for (int y = -8; y <= 8; ++y) {
-            for (int x = -8; x <= 8; ++x) {
-                const qreal px = center.x() + x * 4.0 + ((y & 1) ? 2.0 : 0.0);
-                const qreal py = center.y() + y * 4.0;
-                const qreal distance = std::hypot(px - center.x(), py - center.y());
-                if (distance > radius - 9.0) continue;
-                p.setPen(Qt::NoPen);
-                p.setBrush(QColor("#03060a"));
-                p.drawEllipse(QPointF(px + 0.7, py + 0.9), 1.35, 1.35);
-                p.setBrush(QColor("#3a4351"));
-                p.drawEllipse(QPointF(px, py), 1.15, 1.15);
-            }
-        }
-        p.restore();
-        p.setPen(QPen(QColor("#080b10"), 1.0));
+        const QRectF opening = rect().adjusted(2, 2, -2, -2);
+        // Empty white opening only: no grille, perforations, cone or speaker artwork.
+        p.setPen(QPen(QColor("#687080"), 2.0));
+        p.setBrush(QColor("#ffffff"));
+        p.drawEllipse(opening);
+        p.setPen(QPen(QColor("#d9dde4"), 1.0));
         p.setBrush(Qt::NoBrush);
-        p.drawEllipse(bounds.adjusted(2, 2, -2, -2));
+        p.drawEllipse(opening.adjusted(4, 4, -4, -4));
     }
 };
 
@@ -666,9 +643,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     header->addWidget(recordPanel);
     connect(recordingButton, &QPushButton::clicked, recordAction, &QAction::trigger);
     layout->addLayout(header);
-    // Original ARECSON upper audio rail with a full-width grille,
-    // one circular speaker at each end and a clean central brand wordmark.
-    // The full rail remains the reserved expansion footprint.
+    // Upper ARECSON rail: leave both speaker positions as empty white openings.
+    // No speaker mesh, cone, perforations or speaker illustration is shown.
     auto *diyExpansionRail = new QFrame(root);
     diyExpansionRail->setObjectName("diyExpansionRail");
     diyExpansionRail->setFixedHeight(104);
@@ -678,13 +654,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *diyRailLayout = new QHBoxLayout(diyExpansionRail);
     diyRailLayout->setContentsMargins(34, 8, 34, 8);
     diyRailLayout->setSpacing(24);
-    auto makeSpeakerGrille = [diyExpansionRail](const QString &name) {
-        auto *speaker = new SpeakerGrilleWidget(diyExpansionRail);
+    auto makeSpeakerOpening = [diyExpansionRail](const QString &name) {
+        auto *speaker = new SpeakerOpeningWidget(diyExpansionRail);
         speaker->setObjectName(name);
         return speaker;
     };
-    auto *leftSpeaker = makeSpeakerGrille("leftSpeakerGrille");
-    auto *rightSpeaker = makeSpeakerGrille("rightSpeakerGrille");
+    auto *leftSpeaker = makeSpeakerGrille("leftSpeakerOpening");
+    auto *rightSpeaker = makeSpeakerGrille("rightSpeakerOpening");
     auto *diyRailLabel = new QLabel("ARECSON");
     diyRailLabel->setAlignment(Qt::AlignCenter);
     diyRailLabel->setMinimumWidth(280);
