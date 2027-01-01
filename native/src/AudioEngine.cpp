@@ -559,7 +559,16 @@ void AudioEngine::setDeckPitch(int deck, float percent)
 void AudioEngine::setJogTouch(int deck, bool touched)
 {
     if (deck < 0 || deck > 1) return;
-    streams_[static_cast<std::size_t>(deck)].jogTouched.store(touched, std::memory_order_release);
+    auto &stream = streams_[static_cast<std::size_t>(deck)];
+    // Discard encoder movement/rate left at the edge of a touch gesture.
+    // Otherwise a final MIDI tick racing with NOTE-OFF could be replayed as
+    // a sudden jump the next time the platter is touched.
+    if (!touched) {
+        stream.jogDeltaFrames.store(0, std::memory_order_relaxed);
+        stream.jogRate.store(0.0f, std::memory_order_relaxed);
+        stream.jogBend.store(1.0f, std::memory_order_relaxed);
+    }
+    stream.jogTouched.store(touched, std::memory_order_release);
 }
 void AudioEngine::setJogRate(int deck, float rate)
 {
