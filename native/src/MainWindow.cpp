@@ -1076,15 +1076,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         rightDeck.pause();
     });
     keyboardMenu->addSeparator();
-    addKeyboardAction("Deck A — Pad 1", QKeySequence("Q"), [this] { leftDeck.triggerHotCue(0); });
-    addKeyboardAction("Deck A — Pad 2", QKeySequence("W"), [this] { leftDeck.triggerHotCue(1); });
-    addKeyboardAction("Deck A — Pad 3", QKeySequence("E"), [this] { leftDeck.triggerHotCue(2); });
-    addKeyboardAction("Deck A — Pad 4", QKeySequence("R"), [this] { leftDeck.triggerHotCue(3); });
+    addKeyboardAction("Deck A — Pad 1", QKeySequence("Q"), [this] { if (QPushButton *button = midiButtons.value("HOTCUE_A1")) button->click(); });
+    addKeyboardAction("Deck A — Pad 2", QKeySequence("W"), [this] { if (QPushButton *button = midiButtons.value("HOTCUE_A2")) button->click(); });
+    addKeyboardAction("Deck A — Pad 3", QKeySequence("E"), [this] { if (QPushButton *button = midiButtons.value("HOTCUE_A3")) button->click(); });
+    addKeyboardAction("Deck A — Pad 4", QKeySequence("R"), [this] { if (QPushButton *button = midiButtons.value("HOTCUE_A4")) button->click(); });
     keyboardMenu->addSeparator();
-    addKeyboardAction("Deck B — Pad 1", QKeySequence("U"), [this] { rightDeck.triggerHotCue(0); });
-    addKeyboardAction("Deck B — Pad 2", QKeySequence("I"), [this] { rightDeck.triggerHotCue(1); });
-    addKeyboardAction("Deck B — Pad 3", QKeySequence("O"), [this] { rightDeck.triggerHotCue(2); });
-    addKeyboardAction("Deck B — Pad 4", QKeySequence("P"), [this] { rightDeck.triggerHotCue(3); });
+    addKeyboardAction("Deck B — Pad 1", QKeySequence("U"), [this] { if (QPushButton *button = midiButtons.value("HOTCUE_B1")) button->click(); });
+    addKeyboardAction("Deck B — Pad 2", QKeySequence("I"), [this] { if (QPushButton *button = midiButtons.value("HOTCUE_B2")) button->click(); });
+    addKeyboardAction("Deck B — Pad 3", QKeySequence("O"), [this] { if (QPushButton *button = midiButtons.value("HOTCUE_B3")) button->click(); });
+    addKeyboardAction("Deck B — Pad 4", QKeySequence("P"), [this] { if (QPushButton *button = midiButtons.value("HOTCUE_B4")) button->click(); });
 
     keyboardMenu->addSeparator();
     auto *configureKeys = keyboardMenu->addAction("Personalizar asignación de teclas…");
@@ -1130,31 +1130,25 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     });
 
     keyboardMenu->addSeparator();
-    auto *resetMappings = keyboardMenu->addAction("Restablecer teclado y borrar mapeos MIDI…");
+    auto *resetMappings = keyboardMenu->addAction("Restablecer teclado…");
     connect(resetMappings, &QAction::triggered, this, [this] {
-        const auto answer = QMessageBox::question(this, "Restablecer asignaciones",
-            "Se restaurarán los atajos de teclado originales y se borrarán los mapeos MIDI aprendidos. "
-            "Los controles MIDI deberán volver a asignarse usando APRENDER MIDI. "
-            "No se aplicará ningún mapa de fábrica no verificado. ¿Continuar?",
+        const auto answer = QMessageBox::question(this, "Restablecer teclado",
+            "Se restaurarán únicamente los atajos de teclado originales. "
+            "Los mapeos MIDI aprendidos de la controladora se conservarán. ¿Continuar?",
             QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
         if (answer != QMessageBox::Yes) return;
 
         QSettings settings("ARECSON", "DJ STUDIO");
         settings.remove("keyboard");
-        settings.remove("midi");
         settings.sync();
         for (auto it = keyboardActions.begin(); it != keyboardActions.end(); ++it) {
             const QString factory = it.value()->property("factoryShortcut").toString();
             it.value()->setShortcut(QKeySequence::fromString(factory, QKeySequence::PortableText));
         }
 
-        midiMap.clear();
-        learningAction.clear();
-        if (midiActivity)
-            midiActivity->setText("MIDI SIN ASIGNAR · USA APRENDER MIDI PARA CADA CONTROL");
         statusBar()->showMessage(
-            "Atajos de teclado restaurados. Mapeos MIDI borrados: vuelve a aprender los controles reales.",
-            7000);
+            "Atajos de teclado restaurados. Los mapeos MIDI se han conservado.",
+            5000);
     });
 
     auto *guideAction = menuBar()->addAction("GUÍA PARA APRENDER");
@@ -2958,37 +2952,16 @@ void MainWindow::refreshMidiDevices()
         return;
     }
 
-    // Load the bundled community profile only for a named Party Mix Live /
-    // Party Mix II port. Existing learned assignments always take precedence.
+    // Never auto-install the old MK2/II community map on a Party Mix Live.
+    // Hardware revisions can emit different MIDI addresses; only user-learned
+    // assignments are safe until the exact controller has been measured.
     const QString selectedPort = devices.at(preferredIndex);
     const bool partyMixLive = selectedPort.contains("Party Mix Live", Qt::CaseInsensitive) ||
                               selectedPort.contains("Party Mix II", Qt::CaseInsensitive);
-    if (partyMixLive && midiSettings.value("midi/partyMixLiveCommunityMapVersion", 0).toInt() < 1) {
-        QFile mappingFile(":/midi/party_mix_live_mapping.json");
-        if (mappingFile.open(QIODevice::ReadOnly)) {
-            QJsonParseError parseError{};
-            const QJsonDocument document = QJsonDocument::fromJson(mappingFile.readAll(), &parseError);
-            if (parseError.error == QJsonParseError::NoError && document.isObject()) {
-                const QJsonObject events = document.object().value("events").toObject();
-                int installed = 0;
-                for (auto it = events.begin(); it != events.end(); ++it) {
-                    const QString key = "midi/" + it.key();
-                    const QString event = it.value().toString();
-                    if (event.isEmpty() || midiSettings.value(key).toString().isEmpty()) continue;
-                    midiSettings.setValue(key, event);
-                    midiMap.insert(it.key(), event);
-                    ++installed;
-                }
-                midiSettings.setValue("midi/partyMixLiveCommunityMapVersion", 1);
-                midiSettings.sync();
-                midiActivity->setText(QString("PERFIL PARTY MIX LIVE · %1 asignaciones cargadas; los controles aprendidos se conservan.")
-                                          .arg(installed));
-            } else {
-                midiActivity->setText("Error leyendo el perfil MIDI Party Mix Live: " + parseError.errorString());
-            }
-        } else {
-            midiActivity->setText("No se pudo abrir el perfil MIDI integrado de Party Mix Live.");
-        }
+    if (partyMixLive && midiSettings.value("midi/partyMixLiveCommunityMapVersion", 0).toInt() < 2) {
+        midiSettings.setValue("midi/partyMixLiveCommunityMapVersion", 2);
+        midiSettings.sync();
+        midiActivity->setText("PARTY MIX LIVE DETECTADA · perfil automático desactivado; usa APRENDER MIDI para verificar cada control.");
     }
 
     if (!midi.openInput(preferredIndex)) {
