@@ -25,6 +25,7 @@ public:
 
     void setSampleRate(double sampleRate);
     void setDeckControls(int deck, const DeckControls &controls);
+    void setDeckRollQuarterBeatFrames(int deck, float frames) noexcept;
     void setMasterGain(float gain);
     void setCrossfader(float position); // 0 = A, 0.5 = centre, 1 = B
     void setCueMix(float position);
