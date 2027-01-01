@@ -206,3 +206,8 @@ La página «Top Panel» del manual oficial de Party Mix Live es la referencia g
 La calcomanía conserva además las condiciones ya aprobadas: carcasa continua, dos jogs en sus centros físicos, pitch faders en los bordes interiores de cada deck, pads 2×2 en las zonas exteriores inferiores, botones SYNC/CUE/PLAY en el borde inferior, y dos huecos de altavoz blancos vacíos sin rejillas ni ilustraciones. Mantener el diseño de identidad ARECSON sin marcas Numark.
 
 La referencia visual usada para validar el orden es el diagrama «Top Panel» de la página 5 del manual oficial Party Mix Live User Guide v1.3. La geometría final debe cotejarse visualmente con ese diagrama y con las fotos reales del usuario antes de compilar o presentar una versión.
+
+
+### Ajuste de posición lateral de los jogs — 2027-01-01
+
+Nueva indicación del usuario que prevalece sobre la frase anterior «centrados en sus respectivos decks»: los jogs no deben quedar centrados dentro de cada mitad de la carcasa. El jog izquierdo se alinea hacia el lateral exterior izquierdo de su deck y el jog derecho hacia el lateral exterior derecho de su deck, manteniendo el mezclador despejado en el centro. Esta alineación lateral se realiza sin desplazar los jogs al centro global ni alterar la ubicación física relativa de pads, pitch y transporte. El diámetro queda pendiente de confirmar con el usuario antes de fijar una nueva medida; conservar por ahora el tamaño adaptable y no dar por cerrada la geometría hasta revisar una nueva captura.
