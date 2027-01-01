@@ -1689,7 +1689,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     v->addLayout(transportRow);
     connect(*seek,&QSlider::sliderMoved,deck,&Deck::seek);
 
-    // Pitch is drawn vertically, matching the long outer-edge pitch fader.
+    // Pitch is drawn vertically, matching the long inner-edge pitch fader beside the mixer.
     auto *pitchRow = new QVBoxLayout;
     pitchRow->setSpacing(5);
     auto *pitchCaption = new QLabel("PITCH");
