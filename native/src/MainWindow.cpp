@@ -36,6 +36,8 @@
 #include <QMessageBox>
 #include <QListWidget>
 #include <QSignalBlocker>
+#include <QMediaPlayer>
+#include <QAudioOutput>
 #include <QDockWidget>
 #include <QStackedWidget>
 #include <QDrag>
