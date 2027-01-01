@@ -1791,12 +1791,16 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // The hardware has one PAD MODE key with an indicator, not three
     // separate mode buttons. Each press advances the active pad mode.
     auto *padModeRow = new QVBoxLayout;
-    auto *padModeButton = new QPushButton("PAD MODE");
+    padModeRow->setContentsMargins(0, 0, 0, 0);
+    padModeRow->setSpacing(0);
+    auto *padModeButton = new QPushButton("PAD\nMODE");
     padModeButton->setObjectName("physicalPadMode");
     padModeButton->setCheckable(false);
-    padModeButton->setMinimumHeight(24);
-    padModeButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    padModeRow->addWidget(padModeButton);
+    // This is one compact physical key beside the 2x2 pad bank, not a
+    // full-width strip. Keep its footprint stable as the deck scales.
+    padModeButton->setFixedSize(46, 48);
+    padModeButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    padModeRow->addWidget(padModeButton, 0, Qt::AlignVCenter);
     const QStringList modes = {"HOT CUE", "BUCLE AUTO", "BUCLE MANUAL"};
     auto currentPadMode = std::make_shared<QString>("HOT CUE");
     auto refreshPadLabels = std::make_shared<std::function<void()>>();
