@@ -227,8 +227,13 @@ protected:
                 p.setClipPath(hubClip);
                 p.translate(platter.center());
                 p.rotate(property(rotationKey.toLatin1().constData()).toDouble());
-                const qreal logoSide = d*.25;
-                p.drawPixmap(QRectF(-logoSide/2, -logoSide/2, logoSide, logoSide),
+                // Preserve the supplied wordmark's aspect ratio and keep
+                // its full width inside the circular hub instead of squashing
+                // a landscape logo into a square and clipping its first/last letters.
+                const qreal logoWidth = d * .235;
+                const qreal logoHeight = logoWidth * arecsonHubLogo.height() /
+                                         qMax(1, arecsonHubLogo.width());
+                p.drawPixmap(QRectF(-logoWidth/2, -logoHeight/2, logoWidth, logoHeight),
                              arecsonHubLogo, arecsonHubLogo.rect());
                 p.restore();
             } else {
