@@ -4253,20 +4253,13 @@ void MainWindow::loadTrackIntoDeck(Deck *deck, WaveformWidget *waveform)
 void MainWindow::resizeEvent(QResizeEvent *event)
 {
     QMainWindow::resizeEvent(event);
-    // The controller face follows the real hardware's 325.5 × 199 mm
-    // silhouette. Recompute after the layout has assigned the new height.
-    QTimer::singleShot(0, this, [this] {
-        if (!controllerShell || controllerShell->height() <= 0) return;
-        const int proportionalWidth = qRound(controllerShell->height() * (325.5 / 199.0));
-        // A maximum width alone lets the preferred size collapse below the
-        // physical silhouette. Lock both bounds so the photo and hit zones
-        // retain the same 325.5 × 199 proportion at every window size.
-        if (controllerShell->minimumWidth() != proportionalWidth ||
-            controllerShell->maximumWidth() != proportionalWidth) {
-            controllerShell->setMinimumWidth(proportionalWidth);
-            controllerShell->setMaximumWidth(proportionalWidth);
-        }
-    });
+    // The software workspace is wider than the physical controller silhouette.
+    // Keep the faceplate responsive to the available desktop width; do not
+    // lock its width to the hardware's aspect ratio or leave unused side space.
+    if (controllerShell) {
+        controllerShell->setMaximumWidth(QWIDGETSIZE_MAX);
+        controllerShell->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    }
 }
 
 void MainWindow::dragEnterEvent(QDragEnterEvent *event)
