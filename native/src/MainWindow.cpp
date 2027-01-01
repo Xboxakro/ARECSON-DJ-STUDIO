@@ -232,7 +232,7 @@ protected:
                 // Preserve the supplied wordmark's aspect ratio and keep
                 // its full width inside the circular hub instead of squashing
                 // a landscape logo into a square and clipping its first/last letters.
-                const qreal logoWidth = d * .17;
+                const qreal logoWidth = d * .11;
                 const qreal logoHeight = logoWidth * arecsonHubLogo.height() /
                                          qMax(1, arecsonHubLogo.width());
                 p.drawPixmap(QRectF(-logoWidth/2, -logoHeight/2, logoWidth, logoHeight),
