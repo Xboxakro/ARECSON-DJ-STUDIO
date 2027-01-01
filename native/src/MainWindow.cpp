@@ -1712,7 +1712,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             const QString rotationKey = "jogRotation" + deck;
             if (!controllerShell->property(playingKey.toLatin1().constData()).toBool()) continue;
             const qreal angle = std::fmod(
-                controllerShell->property(rotationKey.toLatin1().constData()).toDouble() + 2.4, 360.0);
+                controllerShell->property(rotationKey.toLatin1().constData()).toDouble() + 6.6, 360.0);
             controllerShell->setProperty(rotationKey.toLatin1().constData(), angle);
             spinning = true;
         }
