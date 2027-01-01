@@ -21,6 +21,7 @@
 #include <climits>
 #include <algorithm>
 #include <QSettings>
+#include <QTime>
 #include <QTimer>
 #include <QElapsedTimer>
 #include <QProgressBar>
@@ -2041,6 +2042,25 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     midiActivity = new QLabel("Conecta la Numark por USB y selecciona sus entradas y salidas MIDI.");
     midiActivity->setObjectName("activity");
     midiLayout->addWidget(midiActivity);
+
+    auto *monitorTitle = new QLabel("MONITOR MIDI EN TIEMPO REAL");
+    monitorTitle->setStyleSheet("color:#dbe8ff;font-size:10px;font-weight:900;letter-spacing:1px;");
+    midiLayout->addWidget(monitorTitle);
+    midiMonitor = new QPlainTextEdit;
+    midiMonitor->setObjectName("midiMonitor");
+    midiMonitor->setReadOnly(true);
+    midiMonitor->setMaximumBlockCount(500);
+    midiMonitor->setPlaceholderText("Los mensajes MIDI de la controladora aparecerán aquí: canal, tipo, nota/CC y valor…");
+    midiMonitor->setMinimumHeight(150);
+    midiMonitor->setStyleSheet("QPlainTextEdit#midiMonitor{background:#090d14;color:#8ee7ff;border:1px solid #344158;border-radius:6px;padding:7px;font-family:monospace;font-size:10px;}");
+    midiLayout->addWidget(midiMonitor, 1);
+    auto *monitorActions = new QHBoxLayout;
+    auto *clearMidiMonitor = new QPushButton("LIMPIAR MONITOR");
+    monitorActions->addWidget(clearMidiMonitor);
+    monitorActions->addStretch(1);
+    midiLayout->addLayout(monitorActions);
+    connect(clearMidiMonitor, &QPushButton::clicked, midiMonitor, &QPlainTextEdit::clear);
+
     auto *learnRow = new QGridLayout;
     const QList<QPair<QString, QString>> learnItems = {
         {"PLAY_A", "Aprender PLAY A"}, {"CUE_A", "Aprender CUE A"}, {"CUE_MONITOR_A", "Aprender PFL A"}, {"SYNC_A", "Aprender SYNC A"},
@@ -3932,6 +3952,20 @@ void MainWindow::handleMidiMessage(int status, int data1, int data2)
         midiActivity->setText(QString("MIDI 0x%1  ·  CANAL %2  ·  %3 %4  ·  VALOR %5  ·  %6")
             .arg(status, 2, 16, QLatin1Char('0')).arg(channel + 1)
             .arg(kind).arg(data1).arg(data2).arg(assignment).toUpper());
+        if (midiMonitor) {
+            const QString messageName = messageType == 0xB0 ? "CONTROL CHANGE" :
+                messageType == 0x90 ? (data2 == 0 ? "NOTE OFF (NOTE ON 0)" : "NOTE ON") :
+                messageType == 0x80 ? "NOTE OFF" :
+                messageType == 0xE0 ? "PITCH BEND" :
+                messageType == 0xC0 ? "PROGRAM CHANGE" : QString("STATUS 0x%1").arg(status, 2, 16, QLatin1Char('0')).toUpper();
+            const QString dataLabel = messageType == 0xB0 ? "CC" :
+                (messageType == 0x90 || messageType == 0x80) ? "NOTE" : "DATA1";
+            midiMonitor->appendPlainText(
+                QTime::currentTime().toString("HH:mm:ss.zzz") +
+                QString("  CH %1  %2  %3 %4  VALUE %5  [STATUS 0x%6]")
+                    .arg(channel + 1).arg(messageName).arg(dataLabel).arg(data1).arg(data2)
+                    .arg(status, 2, 16, QLatin1Char('0')).toUpper());
+        }
     }
 
     if (learningAction.isEmpty() && messageType == 0x90 && noteOn &&
