@@ -727,6 +727,110 @@ private:
     std::array<float, 8> levels_{{0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}};
 };
 
+class PartyModeVisualizer final : public QWidget
+{
+public:
+    explicit PartyModeVisualizer(AudioEngine *audio, QWidget *parent = nullptr)
+        : QWidget(parent), audio_(audio)
+    {
+        setMinimumSize(640, 360);
+        setAttribute(Qt::WA_OpaquePaintEvent);
+        timer_.setInterval(33);
+        QObject::connect(&timer_, &QTimer::timeout, this, [this] {
+            phase_ += 0.045;
+            update();
+        });
+        timer_.start();
+    }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        const qreal w = width(), h = height();
+        p.fillRect(rect(), QColor("#02030a"));
+
+        // Subtle atmospheric haze behind the three reactive light columns.
+        QRadialGradient haze(QPointF(w * .5, h * .72), w * .72);
+        haze.setColorAt(0, QColor(35, 18, 68, 72));
+        haze.setColorAt(.55, QColor(12, 12, 36, 34));
+        haze.setColorAt(1, QColor(0, 0, 0, 0));
+        p.fillRect(rect(), haze);
+
+        const float bassA = audio_ ? audio_->frequencyLevel(0, 0) : 0.0f;
+        const float bassB = audio_ ? audio_->frequencyLevel(1, 0) : 0.0f;
+        const float midA = audio_ ? (audio_->frequencyLevel(0, 2) + audio_->frequencyLevel(0, 3)) * .5f : 0.0f;
+        const float midB = audio_ ? (audio_->frequencyLevel(1, 2) + audio_->frequencyLevel(1, 3)) * .5f : 0.0f;
+        const float highA = audio_ ? (audio_->frequencyLevel(0, 5) + audio_->frequencyLevel(0, 6) + audio_->frequencyLevel(0, 7)) / 3.0f : 0.0f;
+        const float highB = audio_ ? (audio_->frequencyLevel(1, 5) + audio_->frequencyLevel(1, 6) + audio_->frequencyLevel(1, 7)) / 3.0f : 0.0f;
+        const std::array<float, 3> energy{{
+            std::clamp((bassA + bassB) * 1.8f, 0.0f, 1.0f),
+            std::clamp((midA + midB) * 1.6f, 0.0f, 1.0f),
+            std::clamp((highA + highB) * 2.0f, 0.0f, 1.0f)
+        }};
+        const std::array<qreal, 3> centres{{.18, .50, .82}};
+        const std::array<qreal, 3> hues{{330.0, 195.0, 275.0}};
+        p.setCompositionMode(QPainter::CompositionMode_Screen);
+        for (int i = 0; i < 3; ++i) {
+            const qreal pulse = .12 + energy[static_cast<std::size_t>(i)] * .88;
+            const qreal sway = std::sin(phase_ * (i == 1 ? .72 : 1.0) + i * 2.1) * w * .035;
+            const qreal x = w * centres[static_cast<std::size_t>(i)] + sway;
+            const qreal spread = w * (.055 + pulse * .045);
+            QColor core = QColor::fromHsvF(std::fmod(hues[static_cast<std::size_t>(i)] / 360.0 + phase_ * .012, 1.0), .88, 1.0);
+            const int alpha = 45 + qRound(pulse * 150.0);
+
+            QRadialGradient pool(QPointF(x, h * .91), spread * 3.6);
+            QColor poolColor = core; poolColor.setAlpha(alpha / 2);
+            pool.setColorAt(0, poolColor);
+            pool.setColorAt(1, QColor(0, 0, 0, 0));
+            p.setPen(Qt::NoPen);
+            p.setBrush(pool);
+            p.drawEllipse(QPointF(x, h * .91), spread * 3.6, h * .20);
+
+            QLinearGradient shaft(QPointF(x, h * .08), QPointF(x, h * .96));
+            QColor top = core; top.setAlpha(0);
+            QColor middle = core; middle.setAlpha(alpha);
+            QColor bottom = core; bottom.setAlpha(8);
+            shaft.setColorAt(0, top);
+            shaft.setColorAt(.38, middle);
+            shaft.setColorAt(1, bottom);
+            QPolygonF beam;
+            beam << QPointF(x - spread * .16, 0)
+                 << QPointF(x + spread * .16, 0)
+                 << QPointF(x + spread * (1.1 + pulse * .65), h)
+                 << QPointF(x - spread * (1.1 + pulse * .65), h);
+            p.setBrush(shaft);
+            p.drawPolygon(beam);
+
+            QRadialGradient flare(QPointF(x, h * (.30 + .08 * std::sin(phase_ + i))), spread * (1.5 + pulse));
+            QColor flareColor = core; flareColor.setAlpha(alpha);
+            flare.setColorAt(0, flareColor);
+            flare.setColorAt(1, QColor(0, 0, 0, 0));
+            p.setBrush(flare);
+            p.drawEllipse(QPointF(x, h * .30), spread * (1.5 + pulse), h * .25);
+        }
+
+        // Tiny high-frequency sparkles; no flashing full-screen white frames.
+        const float sparkle = std::max(energy[1], energy[2]);
+        if (sparkle > .08f) {
+            QColor spark(210, 230, 255, qRound(sparkle * 65));
+            p.setPen(QPen(spark, 1.0));
+            for (int i = 0; i < 18; ++i) {
+                const qreal x = std::fmod((i * 97.0 + phase_ * 90.0), qMax<qreal>(1, w));
+                const qreal y = h * (.12 + .72 * std::fmod(i * .173, 1.0));
+                p.drawPoint(QPointF(x, y));
+            }
+        }
+        p.setCompositionMode(QPainter::CompositionMode_SourceOver);
+    }
+
+private:
+    AudioEngine *audio_ = nullptr;
+    QTimer timer_;
+    qreal phase_ = 0.0;
+};
+
 static QString timeText(qint64 ms)
 {
     const qint64 seconds = qMax<qint64>(0, ms / 1000);
@@ -1569,6 +1673,45 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     shellHostLayout->addStretch(1);
     shellHostLayout->addWidget(controllerShell, 0);
     shellHostLayout->addStretch(1);
+    auto *partyModeRow = new QHBoxLayout;
+    partyModeRow->setContentsMargins(10, 4, 10, 2);
+    auto *partyModeHint = new QLabel("¿Solo escuchar? Convierte la pantalla en una pista de luces sincronizadas.");
+    partyModeHint->setStyleSheet("color:#8997ad;font-size:10px;");
+    partyModeRow->addWidget(partyModeHint, 1);
+    auto *partyModeButton = new QPushButton("✦  PARTY MODE");
+    partyModeButton->setCursor(Qt::PointingHandCursor);
+    partyModeButton->setMinimumHeight(36);
+    partyModeButton->setStyleSheet(
+        "QPushButton{background:#24133c;color:#f5eaff;border:1px solid #a56cff;"
+        "border-bottom:3px solid #e24acb;border-radius:8px;padding:7px 22px;"
+        "font-size:11px;font-weight:900;letter-spacing:1px;}"
+        "QPushButton:hover{background:#482064;border-color:#e2a4ff;}"
+        "QPushButton:pressed{background:#160c28;}");
+    partyModeRow->addWidget(partyModeButton, 0);
+    pageLayout->addLayout(partyModeRow, 0);
+    connect(partyModeButton, &QPushButton::clicked, this, [this] {
+        auto *partyWindow = new QDialog(this);
+        partyWindow->setAttribute(Qt::WA_DeleteOnClose);
+        partyWindow->setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
+        partyWindow->setStyleSheet("QDialog{background:#02030a;}");
+        auto *partyLayout = new QVBoxLayout(partyWindow);
+        partyLayout->setContentsMargins(0, 0, 0, 0);
+        partyLayout->setSpacing(0);
+        auto *topBar = new QHBoxLayout;
+        topBar->setContentsMargins(18, 12, 18, 8);
+        auto *partyTitle = new QLabel("ARECSON  ·  PARTY MODE");
+        partyTitle->setStyleSheet("color:#e8d8ff;font-size:11px;font-weight:900;letter-spacing:3px;");
+        topBar->addWidget(partyTitle);
+        topBar->addStretch(1);
+        auto *exitParty = new QPushButton("SALIR  ✕");
+        exitParty->setCursor(Qt::PointingHandCursor);
+        exitParty->setStyleSheet("QPushButton{background:#21162e;color:#f3eaff;border:1px solid #77529b;border-radius:7px;padding:8px 18px;font-weight:800;} QPushButton:hover{background:#59366f;}");
+        topBar->addWidget(exitParty);
+        partyLayout->addLayout(topBar);
+        partyLayout->addWidget(new PartyModeVisualizer(&engine, partyWindow), 1);
+        connect(exitParty, &QPushButton::clicked, partyWindow, &QDialog::accept);
+        partyWindow->showFullScreen();
+    });
     pageLayout->addWidget(shellHost, 1);
     workspace->addTab(performancePage, "  MEZCLA  ");
     auto *midiBox = new QGroupBox("PARTY MIX LIVE — ASIGNACIÓN MIDI / MONITOR DE EVENTOS");
