@@ -8,12 +8,14 @@
 #include <fstream>
 #include <limits>
 
-static float estimateTrackBpm(const std::string& path, const std::atomic<bool>* cancel) noexcept
+struct TrackAnalysis { float bpm = 0.0f; float beatOffsetMs = 0.0f; };
+
+static TrackAnalysis estimateTrackBpm(const std::string& path, const std::atomic<bool>* cancel) noexcept
 {
     ma_decoder decoder{};
     const auto config = ma_decoder_config_init(ma_format_f32, 2, 48000);
     if (ma_decoder_init_file(path.c_str(), &config, &decoder) != MA_SUCCESS)
-        return 0.0f;
+        return {};
 
     // Analyze up to 90 seconds off the audio callback. A 10 ms RMS envelope
     // keeps the transient detector inexpensive even for long tracks.
@@ -45,11 +47,11 @@ static float estimateTrackBpm(const std::string& path, const std::atomic<bool>* 
     }
     ma_decoder_uninit(&decoder);
     if ((cancel && cancel->load(std::memory_order_acquire)) || envelope.size() < 500)
-        return 0.0f;
+        return {};
 
     float maximum = 0.0f;
     for (float v : envelope) maximum = std::max(maximum, v);
-    if (maximum < 0.0005f) return 0.0f;
+    if (maximum < 0.0005f) return {};
     for (float& v : envelope) v /= maximum;
 
     double bestScore = 0.0;
@@ -66,8 +68,13 @@ static float estimateTrackBpm(const std::string& path, const std::atomic<bool>* 
         const double normalized = score / std::sqrt(std::max(1.0e-12, leftEnergy * rightEnergy));
         if (normalized > bestScore) { bestScore = normalized; bestLag = lag; }
     }
-    if (bestLag == 0 || bestScore < 0.12) return 0.0f;
-    return 6000.0f / static_cast<float>(bestLag);
+    if (bestLag == 0 || bestScore < 0.12) return {};
+    std::vector<double> phaseEnergy(static_cast<std::size_t>(bestLag), 0.0);
+    for (std::size_t i = 0; i < envelope.size(); ++i)
+        phaseEnergy[i % static_cast<std::size_t>(bestLag)] += envelope[i];
+    const auto phaseIt = std::max_element(phaseEnergy.begin(), phaseEnergy.end());
+    const double phaseMs = static_cast<double>(std::distance(phaseEnergy.begin(), phaseIt)) * 10.0;
+    return {6000.0f / static_cast<float>(bestLag), static_cast<float>(phaseMs)};
 }
 
 AudioEngine::AudioEngine()
@@ -502,6 +509,12 @@ float AudioEngine::detectedBpm(int deck) const noexcept
     return detectedBpm_[static_cast<std::size_t>(deck)].load(std::memory_order_relaxed);
 }
 
+float AudioEngine::detectedBeatOffsetMs(int deck) const noexcept
+{
+    if (deck < 0 || deck > 1) return -1.0f;
+    return detectedBeatOffsetMs_[static_cast<std::size_t>(deck)].load(std::memory_order_relaxed);
+}
+
 void AudioEngine::setDeckGain(int deck, float gain)
 {
     if (deck < 0 || deck > 1) return;
@@ -850,6 +863,7 @@ void AudioEngine::workerLoop(int index)
             if (bpmWorkers_[deckIndex].joinable()) bpmWorkers_[deckIndex].join();
             bpmCancel_[deckIndex].store(false, std::memory_order_release);
             detectedBpm_[deckIndex].store(0.0f, std::memory_order_release);
+            detectedBeatOffsetMs_[deckIndex].store(-1.0f, std::memory_order_release);
             closeDecoder(s);
             s.readFrame.store(0, std::memory_order_relaxed);
             s.writeFrame.store(0, std::memory_order_relaxed);
@@ -870,14 +884,18 @@ void AudioEngine::workerLoop(int index)
                 // Analyze tempo independently so the decoder worker can keep
                 // filling the playback ring while the user starts the track.
                 bpmWorkers_[deckIndex] = std::thread([this, deckIndex, path] {
-                    const float tempo = estimateTrackBpm(path, &bpmCancel_[deckIndex]);
-                    if (!bpmCancel_[deckIndex].load(std::memory_order_acquire))
-                        detectedBpm_[deckIndex].store(tempo, std::memory_order_release);
+                    const TrackAnalysis analysis = estimateTrackBpm(path, &bpmCancel_[deckIndex]);
+                    if (!bpmCancel_[deckIndex].load(std::memory_order_acquire)) {
+                        detectedBpm_[deckIndex].store(analysis.bpm, std::memory_order_release);
+                        detectedBeatOffsetMs_[deckIndex].store(analysis.bpm > 0.0f ? analysis.beatOffsetMs : -1.0f,
+                                                               std::memory_order_release);
+                    }
                 });
             } else {
                 s.isLoaded.store(false, std::memory_order_release);
                 s.duration.store(0.0, std::memory_order_relaxed);
                 detectedBpm_[static_cast<std::size_t>(index)].store(0.0f, std::memory_order_release);
+                detectedBeatOffsetMs_[static_cast<std::size_t>(index)].store(-1.0f, std::memory_order_release);
             }
         }
         if (doSeek && s.decoderReady) {
