@@ -659,8 +659,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         speaker->setObjectName(name);
         return speaker;
     };
-    auto *leftSpeaker = makeSpeakerGrille("leftSpeakerOpening");
-    auto *rightSpeaker = makeSpeakerGrille("rightSpeakerOpening");
+    auto *leftSpeaker = makeSpeakerOpening("leftSpeakerOpening");
+    auto *rightSpeaker = makeSpeakerOpening("rightSpeakerOpening");
     auto *diyRailLabel = new QLabel("ARECSON");
     diyRailLabel->setAlignment(Qt::AlignCenter);
     diyRailLabel->setMinimumWidth(280);
