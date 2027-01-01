@@ -410,25 +410,8 @@ public:
 protected:
     void paintEvent(QPaintEvent *) override
     {
-        // The faceplate owns the platter body; this live overlay rotates with
-        // playback and remains responsive to touch/scratch without moving hit zones.
-        QPainter p(this);
-        p.setRenderHint(QPainter::Antialiasing);
-        const qreal d = qMin(width(), height()) * .91;
-        const QPointF c(width()/2.0, height()/2.0);
-        const qreal a = markerAngle_ * 3.141592653589793 / 180.0;
-        const QPointF inner(c.x()+std::cos(a)*d*.36, c.y()+std::sin(a)*d*.36);
-        const QPointF outer(c.x()+std::cos(a)*d*.445, c.y()+std::sin(a)*d*.445);
-        p.setPen(QPen(touched_ ? QColor("#ffbd78") : QColor("#6ce2d0"),
-                      touched_ ? 3.2 : 2.2, Qt::SolidLine, Qt::RoundCap));
-        p.drawLine(inner, outer);
-        p.setPen(Qt::NoPen);
-        p.setBrush(touched_ ? QColor("#ffbd78") : QColor("#d9fff8"));
-        p.drawEllipse(outer, 2.5, 2.5);
-
-        // The hub and ARECSON medallion are painted once on the faceplate below.
-        // Keep this overlay dedicated to the live rotation marker.
-
+        // The real platter is visible in the photograph. This widget is only
+        // a transparent circular hit target; the parent paints its LED ring.
     }
     void mousePressEvent(QMouseEvent *e) override
     {
@@ -1767,13 +1750,26 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     const auto refreshFaceplate = [this] {
         if (controllerShell) controllerShell->update();
     };
+    const auto pulseOverlay = [refreshFaceplate](QWidget *control) {
+        if (!control) return;
+        control->setProperty("neonActive", true);
+        refreshFaceplate();
+        QTimer::singleShot(180, control, [control, refreshFaceplate] {
+            control->setProperty("neonActive", false);
+            refreshFaceplate();
+        });
+    };
     for (QDial *control : controllerShell->findChildren<QDial*>())
-        connect(control, &QDial::valueChanged, this, [refreshFaceplate](int) { refreshFaceplate(); });
+        connect(control, &QDial::valueChanged, this,
+                [pulseOverlay, control](int) { pulseOverlay(control); });
     for (QSlider *control : controllerShell->findChildren<QSlider*>())
-        connect(control, &QSlider::valueChanged, this, [refreshFaceplate](int) { refreshFaceplate(); });
+        connect(control, &QSlider::valueChanged, this,
+                [pulseOverlay, control](int) { pulseOverlay(control); });
     for (QPushButton *control : controllerShell->findChildren<QPushButton*>()) {
-        connect(control, &QPushButton::toggled, this, [refreshFaceplate](bool) { refreshFaceplate(); });
-        connect(control, &QPushButton::clicked, this, [refreshFaceplate](bool) { refreshFaceplate(); });
+        connect(control, &QPushButton::toggled, this,
+                [pulseOverlay, control](bool) { pulseOverlay(control); });
+        connect(control, &QPushButton::clicked, this,
+                [pulseOverlay, control](bool) { pulseOverlay(control); });
     }
     connect(&leftDeck, &Deck::playbackChanged, this, [this](bool playing) {
         if (controllerShell) controllerShell->setProperty("jogPlayingA", playing);
@@ -1794,7 +1790,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         for (const auto &deck : {QString("A"), QString("B")}) {
             const QString playingKey = "jogPlaying" + deck;
             const QString rotationKey = "jogRotation" + deck;
-            if (!controllerShell->property(playingKey.toLatin1().constData()).toBool()) continue;
+            const QString touchedKey = "jogTouched" + deck;
+            if (!controllerShell->property(playingKey.toLatin1().constData()).toBool() ||
+                controllerShell->property(touchedKey.toLatin1().constData()).toBool()) continue;
             const qreal angle = std::fmod(
                 controllerShell->property(rotationKey.toLatin1().constData()).toDouble() + 6.6, 360.0);
             controllerShell->setProperty(rotationKey.toLatin1().constData(), angle);
@@ -3423,9 +3421,14 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         control->hide();
         transportRow->addWidget(control, 1);
     }
-    jog->setTouchCallback([deck](bool touched) {
+    jog->setTouchCallback([this, deck](bool touched) {
         if (!touched) deck->setJogRate(0.0f);
         deck->setJogTouch(touched);
+        if (controllerShell) {
+            const char *key = deck == &leftDeck ? "jogTouchedA" : "jogTouchedB";
+            controllerShell->setProperty(key, touched);
+            controllerShell->update();
+        }
     });
     jog->setMoveCallback([deck](float rate) { deck->setJogRate(rate); });
 
