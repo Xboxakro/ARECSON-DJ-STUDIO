@@ -1,3 +1,5 @@
+> **AVISO — documento histórico.** Este blueprint contiene decisiones y descripciones antiguas que pueden contradecir las fotografías y las decisiones más recientes. Para la geometría y la calcomanía vigentes, la fuente de verdad es [`DECAL_MASTER_SPEC.md`](DECAL_MASTER_SPEC.md), junto con las fotos físicas indicadas allí. No implementar las secciones antiguas de huecos blancos de altavoz ni pads cuadrados si contradicen la especificación maestra.
+
 # ARECSON DJ STUDIO — pantalla maestra
 
 ## Objetivo
