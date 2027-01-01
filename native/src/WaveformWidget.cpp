@@ -119,6 +119,18 @@ void WaveformWidget::wheelEvent(QWheelEvent *event)
     setZoom(zoom_ * factor);
     event->accept();
 }
+void WaveformWidget::mousePressEvent(QMouseEvent *event)
+{
+    if (event->button() != Qt::LeftButton || durationMs_ <= 0 || width() <= 0) {
+        QWidget::mousePressEvent(event);
+        return;
+    }
+    const double visible = 1.0 / double(zoom_);
+    const double fraction = std::clamp(viewStart_ +
+        (event->position().x() / double(width())) * visible, 0.0, 1.0);
+    emit seekRequested(qint64(std::llround(fraction * double(durationMs_))));
+    event->accept();
+}
 void WaveformWidget::paintEvent(QPaintEvent *)
 {
     QPainter painter(this);
