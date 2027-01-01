@@ -145,3 +145,26 @@ La fotografía IMG_20261231_195015.jpg sirve como referencia de iluminación: SY
 - Sustituir tamaños fijos arbitrarios (por ejemplo, jogs y pads) por dimensiones derivadas de la geometría normalizada y del tamaño disponible, conservando límites mínimos de usabilidad.
 - Antes de compilar o enseñar una captura, verificar visualmente la distribución completa contra las fotografías y el diagrama superior del manual. No presentar el wireframe antiguo como resultado.
 - No marcar esta fase como terminada hasta que la carcasa, los dos jogs, todos los controles, sus proporciones y la iluminación estén revisados en conjunto.
+
+
+### Calibración inicial desde la fotografía real (IMG_20261231_195015.jpg)
+
+Se ha comprobado la fotografía encendida del controlador físico, no la captura antigua del programa. La foto está girada 90° y tiene perspectiva; por tanto, estas cifras son anclas de calibración aproximadas para orientar el trazado, no medidas de fabricación ni autorización para fijar cada botón sin contraste con el manual y las otras vistas.
+
+Para trabajar, orientar primero la foto con la franja de altavoces arriba y la base de controles abajo. Normalizar el rectángulo exterior completo de la carcasa a X=0–100 % e Y=0–100 %:
+
+| Referencia física | Ancla aproximada normalizada |
+|---|---:|
+| Franja superior de altavoces/huecos | Y=0–20 % |
+| Centro del jog izquierdo | X≈29 %, Y≈45 % |
+| Centro del jog derecho | X≈77 %, Y≈45 % |
+| Eje del bloque mezclador | X≈53 % |
+| Zona inferior de pitch de ambos decks | Y≈82–90 % |
+| Bloques de pads de ambos decks | Y≈78–96 %, simétricos hacia los lados exteriores |
+| Transporte SYNC/CUE/PLAY | En el lado exterior de cada deck, nunca sobre el jog |
+| Browse, LOAD y mandos master/cue | En la franja central superior del mezclador |
+| Channel faders y crossfader | En la zona central inferior, respetando la orientación real |
+
+La prioridad geométrica es conservar los centros y distancias relativas: los jogs son los dos círculos dominantes y quedan separados por el bloque central; pads, transporte y pitch se ubican según el lado físico de cada deck, no según conveniencia de un layout de tarjetas. La carcasa debe dibujarse como una única superficie y escalarse proporcionalmente. La zona de altavoces se representa únicamente como dos huecos blancos vacíos, conforme a la corrección expresa del usuario.
+
+La foto de pantalla IMG_20261231_191740.jpg NO es una referencia de geometría física: muestra una versión anterior del software y no debe usarse para copiar su distribución de controles. Las referencias físicas son las fotos IMG_20261231_195015.jpg, IMG_20261231_195030.jpg y IMG_20261231_195045.jpg, junto con el diagrama superior del manual.
