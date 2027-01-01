@@ -334,15 +334,19 @@ protected:
         for (QPushButton *button : findChildren<QPushButton*>()) {
             const QString object = button->objectName();
             if (!object.startsWith("physicalPad_") &&
-                object != "physicalPadMode" && object != "play") continue;
+                object != "physicalPadMode" && object != "play" &&
+                object != "physicalSync" && object != "physicalCueReturn") continue;
             const QPoint origin = button->mapTo(this, QPoint(0, 0));
             QRectF r(origin.x(), origin.y(), button->width(), button->height());
             const bool active = button->isChecked();
             QLinearGradient key(r.topLeft(), r.bottomRight());
-            key.setColorAt(0, active ? QColor("#57d9c8") : QColor("#45536a"));
-            key.setColorAt(.12, active ? QColor("#245e61") : QColor("#29374a"));
+            const bool transport = object == "physicalSync" || object == "physicalCueReturn";
+            const bool disabled = !button->isEnabled();
+            const QColor accent = object == "physicalCueReturn" ? QColor("#ffb176") : QColor("#62d9c8");
+            key.setColorAt(0, active ? QColor("#57d9c8") : (disabled ? QColor("#394252") : (transport ? accent.darker(175) : QColor("#45536a"))));
+            key.setColorAt(.12, active ? QColor("#245e61") : (disabled ? QColor("#222a37") : (transport ? accent.darker(250) : QColor("#29374a"))));
             key.setColorAt(1, QColor("#101925"));
-            p.setPen(QPen(active ? QColor("#8bfff0") : QColor("#71839a"), 1.2));
+            p.setPen(QPen(disabled ? QColor("#566174") : (transport ? accent : (active ? QColor("#8bfff0") : QColor("#71839a"))), 1.2));
             p.setBrush(key);
             p.drawRoundedRect(r.adjusted(1,1,-1,-1), object == "play" ? 7 : 5,
                               object == "play" ? 7 : 5);
@@ -350,7 +354,9 @@ protected:
             QFont keyFont("Sans Serif", qMax(7,qRound(r.height()*.28)), QFont::Bold);
             p.setFont(keyFont);
             const QString label = object == "play" ? "▶" :
-                object == "physicalPadMode" ? "▦" : button->text();
+                object == "physicalPadMode" ? "▦" :
+                object == "physicalSync" ? "SYNC" :
+                object == "physicalCueReturn" ? "CUE" : button->text();
             p.drawText(r, Qt::AlignCenter, label);
         }
 
@@ -2013,9 +2019,11 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     cue->setToolTip("Activa o desactiva la preescucha de este deck en auriculares");
     cue->setStyleSheet("QPushButton{background:#241522;color:#ff8cbd;border:1px solid #8e3b68;border-radius:5px;font-weight:900;} QPushButton:checked{background:#ed4b91;color:#190711;border:2px solid #ffb5d5;} QPushButton:pressed{background:#f0448a;color:#180711;}");
     auto *returnCue = new QPushButton("");
+    returnCue->setObjectName("physicalCueReturn");
     returnCue->setStyleSheet("QPushButton{background:transparent;color:transparent;border:0;padding:0;} QPushButton:hover,QPushButton:pressed{background:transparent;color:transparent;border:0;}");
     returnCue->setToolTip("Detiene el deck y vuelve al punto CUE guardado");
     auto *sync = new QPushButton("SYNC");
+    sync->setObjectName("physicalSync");
     sync->setEnabled(false);
     sync->setToolTip("SYNC físico: función de sincronización pendiente de implementar");
     sync->setMinimumSize(66, 48);
