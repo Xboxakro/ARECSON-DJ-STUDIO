@@ -2424,7 +2424,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto currentPadMode = std::make_shared<QString>("HOT CUE");
     auto refreshPadLabels = std::make_shared<std::function<void()>>();
     // The PAD MODE indicator changes with the active pad bank mode.
-    auto refreshPadModeIndicator = [currentPadMode, padModeButton, modes] {
+    auto refreshPadModeIndicator = [this, currentPadMode, padModeButton, modes] {
         const int activeMode = qBound(0, modes.indexOf(*currentPadMode), 3);
         padModeButton->setStyleSheet("QPushButton{background:transparent;color:transparent;border:0;padding:0;} QPushButton:pressed{background:transparent;color:transparent;border:0;}");
         padModeButton->setProperty("padMode", *currentPadMode);
