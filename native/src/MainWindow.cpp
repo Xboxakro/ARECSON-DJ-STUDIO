@@ -1306,8 +1306,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     libraryDock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
     libraryDock->setMinimumWidth(205);
     multiView->setObjectName("multifunctionPanel");
-    multiView->setMinimumHeight(145);
-    multiView->setMaximumHeight(190);
+    multiView->setMinimumHeight(100);
+    multiView->setMaximumHeight(120);
     auto *header = new QHBoxLayout;
     auto *brandLogo = new QLabel;
     QPixmap logoSource(":/branding/arecson-logo.jpg");
@@ -1332,7 +1332,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
                 libraryDock->show();
                 libraryDock->raise();
             } else {
-                multiView->setCurrentIndex(i == 3 ? 2 : i);
+                // Keep the normal deck-information strip compact, but expand
+                // the BPM / COLOR workspace when that dedicated view is selected.
+                const bool bpmWorkspace = i == 3;
+                multiView->setMinimumHeight(bpmWorkspace ? 250 : 100);
+                multiView->setMaximumHeight(bpmWorkspace ? 380 : 120);
+                multiView->setCurrentIndex(bpmWorkspace ? 2 : i);
             }
         });
         if (i == 0) button->setChecked(true);
@@ -1834,8 +1839,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     controllerShell = new ControllerFaceplate(performancePage);
     controllerShell->setObjectName("arecsonControllerShell");
     controllerShell->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
-    controllerShell->setMinimumHeight(240);
-    controllerShell->setMaximumHeight(340);
+    controllerShell->setMinimumHeight(320);
+    controllerShell->setMaximumHeight(380);
     controllerShell->setStyleSheet("background:transparent;border:0;border-radius:12px;");
     auto *shellLayout = new QVBoxLayout(controllerShell);
     shellLayout->setContentsMargins(8, 8, 8, 8);
@@ -2590,9 +2595,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     // out of the compact hardware drawing and give them the full-width top lane.
     auto *waveformRail = new QWidget(root);
     waveformRail->setObjectName("professionalWaveformRail");
-    auto *waveformRailLayout = new QHBoxLayout(waveformRail);
+    auto *waveformRailLayout = new QVBoxLayout(waveformRail);
     waveformRailLayout->setContentsMargins(0, 2, 0, 2);
-    waveformRailLayout->setSpacing(10);
+    waveformRailLayout->setSpacing(8);
     auto makeWaveformLane = [waveformRail](const QString &deckName, WaveformWidget *waveform,
                                             QLabel *trackLabel, const QString &accent) {
         auto *lane = new QFrame(waveformRail);
