@@ -2241,7 +2241,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             QString label;
             QString tip;
             bool enabled = true;
-            if (*currentPadMode == "CUE") {
+            if (*currentPadMode == "HOT CUE") {
                 label = QString::number(i + 1);
                 tip = QString("Guardar o disparar el punto HOT CUE %1").arg(i + 1);
             } else if (*currentPadMode == "LOOP") {
