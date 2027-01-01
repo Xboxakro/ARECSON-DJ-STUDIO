@@ -1751,33 +1751,29 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     connect(pitch, &QSlider::valueChanged, pitchValue, [pitchValue](int value) {
         pitchValue->setText(QString("%1%2 %").arg(value > 0 ? "+" : "").arg(value));
     });
+    // The hardware has one PAD MODE key with an indicator, not three
+    // separate mode buttons. Each press advances the active pad mode.
     auto *padModeRow = new QHBoxLayout;
-    auto *padModeCaption = new QLabel("PAD MODE");
-    padModeCaption->setStyleSheet("color:#aeb6ca;font-size:8px;font-weight:900;letter-spacing:1px;");
-    padModeRow->addWidget(padModeCaption);
+    auto *padModeButton = new QPushButton("PAD MODE");
+    padModeButton->setObjectName("physicalPadMode");
+    padModeButton->setCheckable(false);
+    padModeButton->setMinimumHeight(24);
+    padModeButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    padModeButton->setStyleSheet(
+        "QPushButton{background:#171b24;color:#aeb6ca;border:1px solid #414968;border-radius:3px;font-size:8px;font-weight:900;padding:2px 3px;}"
+        "QPushButton:pressed{background:#5a101b;color:#ff9aa7;border:1px solid #ff3048;}");
+    padModeRow->addWidget(padModeButton);
     const QStringList modes = {"HOT CUE", "BUCLE AUTO", "BUCLE MANUAL"};
-    auto *modeGroup = new QButtonGroup(box);
-    modeGroup->setExclusive(true);
     auto currentPadMode = std::make_shared<QString>("HOT CUE");
-    // Updated after pad construction so the four physical-style pads always
-    // show the action belonging to the selected performance mode.
     auto refreshPadLabels = std::make_shared<std::function<void()>>();
-    for (const QString &mode : modes) {
-        auto *modeButton = new QPushButton(mode);
-        modeButton->setMinimumHeight(24);
-        modeButton->setToolTip(mode == "HOT CUE" ? "Modo de puntos de entrada HOT CUE" :
-                               mode == "BUCLE AUTO" ? "Modo de bucles automáticos por beats" :
-                               "Modo de bucle manual: IN, OUT y activar");
-        modeButton->setStyleSheet("QPushButton{background:#171b24;color:#aeb6ca;border:1px solid #414968;border-radius:3px;font-size:8px;font-weight:800;padding:2px 3px;} QPushButton:checked{background:#5a101b;color:#ff9aa7;border:1px solid #ff3048;}");
-        modeButton->setCheckable(true);
-        modeGroup->addButton(modeButton);
-        if (mode == "HOT CUE") modeButton->setChecked(true);
-        connect(modeButton, &QPushButton::clicked, this, [currentPadMode, mode, refreshPadLabels] {
-            *currentPadMode = mode;
-            if (*refreshPadLabels) (*refreshPadLabels)();
-        });
-        padModeRow->addWidget(modeButton);
-    }
+    connect(padModeButton, &QPushButton::clicked, this, [currentPadMode, modes, refreshPadLabels, padModeButton] {
+        const int currentIndex = modes.indexOf(*currentPadMode);
+        *currentPadMode = modes.at((currentIndex + 1) % modes.size());
+        padModeButton->setToolTip("Modo de pads activo: " + *currentPadMode + ". Pulsa para cambiar.");
+        if (*refreshPadLabels) (*refreshPadLabels)();
+    });
+    padModeButton->setToolTip("Modo de pads activo: HOT CUE. Pulsa para cambiar.");
+
     auto *pads = new QGridLayout;
     // Numark Party Mix Live: four square performance pads in a 2 × 2 bank.
     pads->setSpacing(7);
