@@ -41,7 +41,7 @@ Se han hecho visibles controles que ya existían en la interfaz Qt pero estaban 
 - **LOOP:** pads 1–4 activan bucles de 1, 2, 4 y 8 beats; el acceso a 1/4 beat sigue disponible en los controles de loop.
 - **SAMPLER:** cuatro slots por deck, con carga de archivos y disparo sobre la mezcla sin detener la reproducción.
 - **EFFECT:** los pads son momentáneos (DSP activo mientras se mantienen pulsados): Echo, Reverb, Flanger y Roll/Stutter.
-- **Roll/Stutter:** el retardo de 1/4 beat se calcula por deck desde BPM efectivo = BPM detectado × ratio del pitch fader; duración del beat = 60000 / BPM efectivo. BPM ausente/no válido usa 120 BPM; BPM efectivo se limita a 30–300 para proteger el cálculo. El retardo se interpola y sigue suavemente el nuevo valor dentro del callback DSP. El modo disponible sigue siendo 1/4 beat; otras subdivisiones seleccionables (1/8, 1/2, 1 beat, etc.) aún no están expuestas.
+- **Roll/Stutter:** selector 1/8, 1/4, 1/2 y 1 beat, con 1/4 por defecto. El retardo se calcula por deck desde BPM efectivo = BPM detectado × ratio del pitch fader; beatMs = 60000 / BPM efectivo y la subdivisión escala ese periodo. BPM ausente/no válido usa 120 BPM; BPM efectivo se limita a 30–300. El retardo se interpola y suaviza dentro del DSP; el buffer admite hasta 1 beat a 30 BPM.
 
 ### Transporte
 - **SYNC:** se conserva la igualación de tempo y el alineamiento de fase usando BPM y beat offset analizados.
@@ -51,12 +51,12 @@ Se han hecho visibles controles que ya existían en la interfaz Qt pero estaban 
 ### Monitor MIDI en tiempo real
 - Añadido en **AJUSTES MIDI Y AUDIO** un monitor de solo lectura con hora, canal MIDI, tipo de mensaje, número de nota/CC, valor y byte de estado.
 - Registra mensajes entrantes sin asumir números de nota/CC de la Numark.
-- Incluye botón para limpiar el registro y conserva el aprendizaje MIDI existente.
+- Incluye botones COPIAR LOG MIDI y LIMPIAR MONITOR. COPIAR LOG MIDI copia al portapapeles todas las líneas recibidas desde la última limpieza; el monitor ya no limita el historial a 500 bloques. Se conserva el aprendizaje MIDI existente.
 
 ### Límites de validación
 - El monitor permite recopilar el mapa real de la Party Mix Live; el mapeo bidireccional definitivo no se fijará hasta recibir y verificar el registro físico del usuario.
 - El envío de LED MIDI depende de los mensajes de salida que la controladora acepte; requiere prueba física.
-- El Roll/Stutter usa por ahora un cuarto de beat nominal a 120 BPM; falta enlazar su longitud al BPM del deck para sincronía exacta.
+- La selección de subdivisión del Roll se aplica a ambos decks y el periodo se calcula individualmente según el BPM efectivo de cada uno.
 - El CUE momentáneo y los Pad FX deben comprobarse con pulsación y liberación MIDI reales, además de ratón.
 
 ## Verificación pendiente
@@ -64,7 +64,7 @@ Se han hecho visibles controles que ya existían en la interfaz Qt pero estaban 
 - [ ] GitHub Actions: compilación Linux.
 - [ ] Pruebas DSP con audio real: seguimiento de BPM/pitch en Roll, ausencia de clics al variar pitch/filtro y liberación de Pad FX.
 - [ ] Implementar y validar Pitch/Formant independiente con un procesador adecuado y medir latencia real.
-- [ ] Añadir selección de subdivisión para Roll (actualmente 1/4 beat).
+- [ ] Probar las cuatro subdivisiones Roll con distintos BPM y pitch fader; verificar transición sin clics.
 - [ ] Revisar captura de interfaz a 1920×1080; comprobar barra ARECSON, ambas formas de onda completas, pads 2×2, transporte y crossfader sin recortes.
 - [ ] Prueba física MIDI con Numark Party Mix Live: recopilar eventos de todos los controles, fijar mapa bidireccional y validar LEDs.
 
@@ -92,10 +92,21 @@ Se han hecho visibles controles que ya existían en la interfaz Qt pero estaban 
 - Pendiente de validación: CI Windows/Linux y captura nueva a 1920×1080 para confirmar proporciones y ausencia de recortes horizontales/verticales.
 
 
-## DSP dinámico y filtro vocal — 2027-01-01
+## DSP dinámico, filtro vocal y preparación de captura MIDI — 2027-01-01
 - Roll/Stutter: eliminado el tap fijo de 6000 frames (125 ms). Cada deck publica al mixer un retardo de 1/4 beat calculado con `BPM_efectivo = BPM_detectado × pitchRatio`; `beatMs = 60000 / BPM_efectivo`; `quarterBeatFrames = beatMs × 0.25 × 48`. BPM ausente o inválido usa 120 BPM; se protege el rango efectivo 30–300 BPM.
 - El retardo del Roll se interpola y se suaviza por muestra en el DSP, sin locks ni asignaciones en el callback.
 - VOICE FX: añadidos filtro vocal OFF, high-pass, band-pass y low-pass. El DSP mantiene los estados de filtro y suaviza el cambio de modo para evitar discontinuidades abruptas.
 - No se ha implementado todavía Pitch/Formant independiente: no se sustituye por un filtro de tono ni por una variación de velocidad. Falta integrar un algoritmo de pitch-shifting/formant preservation apropiado y medir su latencia.
-- La selección de subdivisión del Roll todavía es fija a 1/4 beat; el selector 1/8, 1/2, 1 beat, etc. queda pendiente.
+- Selector Roll añadido en LOOPS: 1/8, 1/4, 1/2 y 1 beat; 1/4 predeterminado. Multiplicadores respecto al periodo de 1/4: 0.5, 1, 2 y 4. La memoria de delay se amplió para cubrir hasta un beat a 30 BPM.
+- Monitor MIDI: el límite de 500 bloques se eliminó para conservar el registro completo de la sesión. COPIAR LOG MIDI copia el contenido completo del monitor al portapapeles; LIMPIAR MONITOR inicia una nueva captura.
+- El registro incluye cada mensaje MIDI recibido por la entrada seleccionada, con hora, canal, tipo, dato y valor; aún falta que el usuario conecte la Party Mix Live y genere el registro real.
 - Sin cambios intencionados en las rutas de salida de audio. No se declara validación auditiva ni prueba física MIDI.
+
+
+## Preparación de captura MIDI y subdivisiones Roll — 2027-01-01
+- Añadido selector en la pestaña LOOPS: 1/8, 1/4, 1/2 y 1 beat; valor inicial 1/4. Multiplicadores aplicados al periodo base de cuarto de beat: 0.5×, 1×, 2× y 4×.
+- La selección se almacena como parámetro atómico y se aplica por separado a Deck A y Deck B con el BPM efectivo (BPM analizado × pitch ratio). El suavizado de retardo por muestra se mantiene en AudioMixerCore.
+- Ampliado el historial DSP de delay a 96.000 frames para permitir un beat completo a 30 BPM sin recortar el periodo solicitado.
+- Monitor MIDI: historial sin límite artificial de 500 bloques; botón COPIAR LOG MIDI copia todos los mensajes actualmente visibles al portapapeles; LIMPIAR MONITOR vacía el registro para iniciar una captura nueva.
+- La captura depende de la entrada MIDI seleccionada. No se ha fabricado ni supuesto ningún evento: la prueba real de botones, faders, jogs y pads queda para cuando el usuario conecte y manipule la Numark Party Mix Live.
+- Pendiente: CI Windows/Linux de esta revisión y verificación de compilación limpia. Después, conectar la controladora, seleccionar su entrada MIDI, pulsar y mover todos los controles, copiar el log y compartirlo para fijar el mapa real.
