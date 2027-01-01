@@ -634,34 +634,57 @@ public:
         setMinimumHeight(64);
         setMaximumHeight(76);
         auto *timer = new QTimer(this);
-        connect(timer, &QTimer::timeout, this, qOverload<>(&FrequencyLinesWidget::update));
-        timer->start(33);
+        timer->setInterval(33);
+        connect(timer, &QTimer::timeout, this, [this] {
+            for (int band = 0; band < 8; ++band) {
+                const float raw = source_ ? std::clamp(source_(band), 0.0f, 1.0f) : 0.0f;
+                const auto index = static_cast<std::size_t>(band);
+                levels_[index] = raw >= levels_[index] ? raw : levels_[index] * 0.78f;
+            }
+            update();
+        });
+        timer->start();
     }
 protected:
     void paintEvent(QPaintEvent *) override
     {
-        QPainter p(this); p.setRenderHint(QPainter::Antialiasing);
-        // Transparent spectrum overlay: the custom ARECSON faceplate remains visible beneath it.
-        const QRectF area = rect().adjusted(10, 7, -10, -17);
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        const QRectF area = QRectF(rect()).adjusted(10, 7, -10, -17);
         p.setPen(QPen(QColor("#263149"), 1));
-        for (int i=1;i<4;++i) p.drawLine(QPointF(area.left(),area.top()+area.height()*i/4.0), QPointF(area.right(),area.top()+area.height()*i/4.0));
-        const int bands=8; QPolygonF line;
-        for(int i=0;i<bands;++i){
-            const float level=std::clamp(source_(i),0.0f,1.0f);
-            const qreal x=area.left()+area.width()*i/(bands-1);
-            const qreal y=area.bottom()-level*area.height();
-            line << QPointF(x,y);
-            p.setPen(Qt::NoPen); p.setBrush(QColor("#a99bff"));
-            p.drawEllipse(QPointF(x,y),2.8,2.8);
+        for (int i = 1; i < 4; ++i) {
+            const qreal y = area.top() + area.height() * i / 4.0;
+            p.drawLine(QPointF(area.left(), y), QPointF(area.right(), y));
         }
-        p.setPen(QPen(QColor("#ff946e"),2.2)); p.setBrush(Qt::NoBrush); p.drawPolyline(line);
-        p.setPen(QColor("#8992aa")); p.setFont(QFont("Sans Serif",8,QFont::DemiBold));
-        p.drawText(QRectF(8,height()-16,width()-16,13),Qt::AlignLeft,"55 Hz");
-        p.drawText(QRectF(8,height()-16,width()-16,13),Qt::AlignHCenter,"440 Hz");
-        p.drawText(QRectF(8,height()-16,width()-16,13),Qt::AlignRight,"7 kHz");
+
+        constexpr int bands = 8;
+        const qreal gap = 5.0;
+        const qreal barWidth = (area.width() - gap * (bands - 1)) / bands;
+        for (int band = 0; band < bands; ++band) {
+            const qreal x = area.left() + band * (barWidth + gap);
+            const qreal value = std::clamp<qreal>(levels_[static_cast<std::size_t>(band)], 0.0, 1.0);
+            const qreal barHeight = value * area.height();
+            const QRectF bar(x, area.bottom() - barHeight, barWidth, barHeight);
+            QLinearGradient gradient(bar.topLeft(), bar.bottomLeft());
+            gradient.setColorAt(0.0, QColor("#ff657e"));
+            gradient.setColorAt(0.42, QColor("#ffb45e"));
+            gradient.setColorAt(1.0, QColor("#59d9c8"));
+            p.setPen(Qt::NoPen);
+            p.setBrush(QColor("#182536"));
+            p.drawRoundedRect(QRectF(x, area.top(), barWidth, area.height()), 2, 2);
+            p.setBrush(gradient);
+            if (barHeight > 1.0) p.drawRoundedRect(bar, 2, 2);
+        }
+
+        p.setPen(QColor("#8992aa"));
+        p.setFont(QFont("Sans Serif", 8, QFont::DemiBold));
+        p.drawText(QRectF(8, height() - 16, width() - 16, 13), Qt::AlignLeft, "55 Hz");
+        p.drawText(QRectF(8, height() - 16, width() - 16, 13), Qt::AlignHCenter, "440 Hz");
+        p.drawText(QRectF(8, height() - 16, width() - 16, 13), Qt::AlignRight, "7 kHz");
     }
 private:
     std::function<float(int)> source_;
+    std::array<float, 8> levels_{{0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}};
 };
 
 static QString timeText(qint64 ms)
