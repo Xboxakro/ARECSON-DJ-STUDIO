@@ -35,6 +35,7 @@ public:
     void setMicrophoneEnabled(bool enabled) noexcept;
     void setMicrophoneGain(float gain) noexcept;
     void setMicrophoneEcho(float amount) noexcept;
+    void setMicrophoneReverb(float amount) noexcept;
     void setMicrophoneEffect(int effect) noexcept;
     std::vector<OutputDevice> outputDevices() const;
     bool hasIndependentCueOutput() const noexcept;
@@ -136,6 +137,7 @@ private:
     std::atomic<bool> microphoneEnabled_{false};
     std::atomic<float> microphoneGain_{0.8f};
     std::atomic<float> microphoneEcho_{0.0f};
+    std::atomic<float> microphoneReverb_{0.0f};
     std::atomic<float> microphonePeak_{0.0f};
     std::atomic<int> microphoneEffect_{0};
     float microphoneLowpassState_ = 0.0f;
@@ -143,6 +145,8 @@ private:
     float microphoneHighpassOutput_ = 0.0f;
     float microphoneLfoPhase_ = 0.0f;
     std::array<float, 24000> microphoneDelay_{};
+    std::array<float, 12000> microphoneReverbDelay_{};
+    std::size_t microphoneReverbPosition_ = 0;
     std::size_t microphoneDelayPosition_ = 0;
     std::array<Stream, 2> streams_;
     struct SampleVoice {
