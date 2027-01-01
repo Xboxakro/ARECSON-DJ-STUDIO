@@ -1559,6 +1559,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     midiLayout->addLayout(outputRow);
     connect(midiOutputDevices, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int index) {
         if (index < 0) return;
+        QSettings settings("ARECSON", "DJ STUDIO");
+        settings.setValue("midi/selectedOutputName", midiOutputDevices->itemText(index));
         const bool ok = midi.openOutput(index);
         midiActivity->setText(ok
             ? "Salida MIDI abierta: " + midiOutputDevices->currentText() + ". LED físicos pendientes de confirmar el protocolo."
