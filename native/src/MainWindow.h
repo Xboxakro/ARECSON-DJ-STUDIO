@@ -35,10 +35,10 @@ private:
     MidiManager midi;
     QSlider *leftVolume = nullptr;
     QSlider *rightVolume = nullptr;
-    QSlider *masterVolume = nullptr;
+    QDial *masterVolume = nullptr;
     QSlider *crossfader = nullptr;
     QSlider *cueMix = nullptr;
-    QSlider *cueVolume = nullptr;
+    QDial *cueVolume = nullptr;
     QSlider *leftSeek = nullptr;
     QSlider *rightSeek = nullptr;
     QSlider *leftPitch = nullptr;
