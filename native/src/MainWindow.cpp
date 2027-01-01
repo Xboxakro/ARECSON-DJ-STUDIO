@@ -1646,10 +1646,14 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         physicalTransport->addWidget(control);
     }
     cueSet->setText("SET CUE");
+    // Software-only transport shortcuts are retained for their signal wiring,
+    // but hidden from the physical decal: the hardware has no separate PAUSE,
+    // STOP, SET CUE or headphone-monitor button in this deck position.
     for (auto *control : {pause, cueSet, cue, stop}) {
         control->setMinimumWidth(0);
         control->setMinimumHeight(26);
         control->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        control->hide();
         transportRow->addWidget(control, 1);
     }
     jog->setTouchCallback([deck](bool touched) {
