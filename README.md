@@ -10,7 +10,7 @@ Aplicación DJ nativa de dos decks para Windows 10/11 y Linux x86_64, desarrolla
 - Volumen por canal, volumen master y crossfader.
 - Pitch por deck, ecualización LOW/MID/HIGH y filtro.
 - Hot Cues y loops básicos (1, 2, 4 y 8 beats).
-- ARECSON FX STUDIO por deck: cuatro algoritmos DSP seleccionables (Echo, Reverb, Flanger y Phaser), control Dry/Wet y acceso desde la interfaz de cada deck. FX4 ofrece acceso rápido al Phaser en el espacio adicional del deck derecho. Requiere validación auditiva con música real.
+- ARECSON FX STUDIO por deck: cuatro algoritmos DSP seleccionables (Echo, Reverb, Flanger y Phaser), controles Dry/Wet y Feedback/Rate/Depth. El banco PAD MODE → EFFECT selecciona los cuatro efectos con los pads; FX4 ofrece además un acceso rápido al Phaser en el espacio adicional del deck derecho. Requiere validación auditiva con música real.
 - Análisis automático de BPM por deck en segundo plano; el resultado se calcula sobre el audio cargado y puede tardar unos segundos.
 - Ocho slots de samples one-shot (cuatro por deck): WAV/MP3/FLAC/AIFF, hasta 30 segundos por slot, disparo one-shot en la primera pulsación y ruteo por el canal de deck correspondiente (ganancia y crossfader).
 - Entrada MIDI mediante RtMidi en Linux y WinMM en Windows.
