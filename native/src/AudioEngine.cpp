@@ -417,6 +417,7 @@ void AudioEngine::setMicrophoneGain(float gain) noexcept { microphoneGain_.store
 void AudioEngine::setMicrophoneEcho(float amount) noexcept { microphoneEcho_.store(std::clamp(amount, 0.0f, 0.85f), std::memory_order_relaxed); }
 void AudioEngine::setMicrophoneReverb(float amount) noexcept { microphoneReverb_.store(std::clamp(amount, 0.0f, 0.9f), std::memory_order_relaxed); }
 void AudioEngine::setMicrophoneEffect(int effect) noexcept { microphoneEffect_.store(std::clamp(effect, 0, 3), std::memory_order_relaxed); }
+void AudioEngine::setMicrophoneFilter(int mode) noexcept { microphoneFilterMode_.store(std::clamp(mode, 0, 3), std::memory_order_relaxed); }
 
 void AudioEngine::microphoneCallback(ma_device* device, void*, const void* input, ma_uint32 frames)
 {
@@ -899,6 +900,7 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
         const float echoAmount = microphoneEcho_.load(std::memory_order_relaxed);
         const float reverbAmount = microphoneReverb_.load(std::memory_order_relaxed);
         const int voiceEffect = microphoneEffect_.load(std::memory_order_relaxed);
+        const int voiceFilterMode = microphoneFilterMode_.load(std::memory_order_relaxed);
         auto micRead = microphoneRead_.load(std::memory_order_relaxed);
         const auto micWrite = microphoneWrite_.load(std::memory_order_acquire);
         for (std::size_t frame = 0; frame < count; ++frame) {
@@ -927,6 +929,24 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
                     microphoneLfoPhase_ -= 2.0f * 3.14159265358979323846f;
                 shaped *= 0.15f + 0.85f * (0.5f + 0.5f * std::sin(microphoneLfoPhase_));
             }
+            // Dedicated vocal filter: bypass, high-pass, band-pass or low-pass.
+            // Run the filter states continuously and slew the mode selector to
+            // avoid discontinuities when the user changes modes during playback.
+            const float hp = 0.995f * (microphoneVoiceHpOut_ + shaped - microphoneVoiceHpIn_);
+            microphoneVoiceHpIn_ = shaped;
+            microphoneVoiceHpOut_ = hp;
+            microphoneVoiceBandLp_ += 0.30f * (hp - microphoneVoiceBandLp_);
+            microphoneVoiceLowLp_ += 0.12f * (shaped - microphoneVoiceLowLp_);
+            microphoneFilterModeSmoothed_ +=
+                (static_cast<float>(voiceFilterMode) - microphoneFilterModeSmoothed_) * 0.0015f;
+            const float modePosition = std::clamp(microphoneFilterModeSmoothed_, 0.0f, 3.0f);
+            const int modeA = static_cast<int>(modePosition);
+            const int modeB = std::min(3, modeA + 1);
+            const float modeBlend = modePosition - static_cast<float>(modeA);
+            const float filterOutputs[4] = {shaped, hp, microphoneVoiceBandLp_, microphoneVoiceLowLp_};
+            const float filtered = filterOutputs[modeA] +
+                (filterOutputs[modeB] - filterOutputs[modeA]) * modeBlend;
+            shaped = filtered;
             const float delayed = microphoneDelay_[microphoneDelayPosition_];
             microphoneDelay_[microphoneDelayPosition_] = shaped + delayed * 0.35f;
             microphoneDelayPosition_ = (microphoneDelayPosition_ + 1) % microphoneDelay_.size();
