@@ -2348,7 +2348,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     // by canonical path so removing/reordering an item cannot leave a dangling pointer.
     QPointer<QListWidget> libraryGuard(trackLibrary);
     auto analyzeLibraryPath = [this, libraryGuard](const QString &path) {
-        if (!QFileInfo::exists(path)) return;
+        if (!libraryGuard || !QFileInfo::exists(path)) return;
         for (int i = 0; i < libraryGuard->count(); ++i) {
             auto *existing = libraryGuard->item(i);
             if (existing->data(Qt::UserRole).toString() == path &&
@@ -2483,6 +2483,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             const auto *source = trackLibrary->item(i);
             auto *item = new QListWidgetItem(source->text(), bpmTrackList);
             item->setData(Qt::UserRole, source->data(Qt::UserRole));
+            item->setForeground(source->foreground());
             item->setToolTip(source->toolTip());
             if (!selectedPath.isEmpty() && item->data(Qt::UserRole).toString() == selectedPath)
                 bpmTrackList->setCurrentItem(item);
@@ -2496,6 +2497,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     connect(trackLibrary->model(), &QAbstractItemModel::rowsRemoved, bpmTrackList,
             [syncBpmPicker](const QModelIndex &, int, int) { syncBpmPicker(); });
     connect(trackLibrary->model(), &QAbstractItemModel::modelReset, bpmTrackList, syncBpmPicker);
+    // BPM analysis changes item data/text without inserting or removing rows.
+    // Refresh the picker on those updates too, preserving the selected file.
+    connect(trackLibrary->model(), &QAbstractItemModel::dataChanged, bpmTrackList,
+            [syncBpmPicker](const QModelIndex &, const QModelIndex &, const QList<int> &) {
+                syncBpmPicker();
+            });
     auto *bpmLoadButtons = new QHBoxLayout;
     auto *bpmLoadA = new QPushButton("CARGAR EN DECK A");
     auto *bpmLoadB = new QPushButton("CARGAR EN DECK B");
