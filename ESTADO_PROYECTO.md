@@ -128,3 +128,13 @@ Se han hecho visibles controles que ya existían en la interfaz Qt pero estaban 
 - Se conserva el selector de subdivisión Roll/Stutter en el nuevo panel; no se han cambiado la biblioteca izquierda, el controlador Numark central, las dos formas de onda ni las demás pestañas del dock.
 - Añadidas pruebas DSP de salida no silenciosa/finita y diferenciación Saw/Square para el nuevo sintetizador ácido, junto con los tests existentes de AudioMixerCore.
 - Estado de validación: pendiente de GitHub Actions Windows/Linux. No declarar compilación ni tests aprobados hasta ver el resultado del workflow. Prueba auditiva y de sincronización con la Numark Party Mix Live queda pendiente de ejecución física.
+
+
+## Biblioteca de música asíncrona y descargas Archive.org — 2027-01-02
+- La acción principal AÑADIR CARPETA selecciona una raíz y recorre recursivamente sus subdirectorios en un trabajador de QThreadPool. Solo se importan MP3, WAV, FLAC y OGG; cada archivo conserva una sección basada en su subcarpeta relativa. Se mantiene la importación individual de archivos.
+- El análisis de BPM utiliza AudioEngine::analyzeTrackBpmFile sobre el audio real en un hilo de trabajo, nunca en el callback de audio. Los temas pendientes muestran ANALIZANDO; si no se obtiene BPM válido (60–200), se muestra SIN BPM, sin valor predeterminado ficticio.
+- Cada fila compacta muestra banda lateral por rangos: azul <120, verde 120–127, naranja 128–134 y rojo >134 BPM; BPM visible a una decimal, nombre elidido y accesos directos A/B. Hay ordenación por BPM/Color/Nombre y filtro por sección.
+- La caché biblioteca_cache.json se guarda en AppLocalDataLocation con ruta, sección, BPM, tamaño y fecha de modificación. Solo reutiliza un análisis si el archivo no ha cambiado; la escritura se hace de forma atómica con QSaveFile.
+- El buscador usa la API pública avanzada de Internet Archive y el endpoint de metadatos. La descarga directa no abre navegador; solo admite elementos cuya metadata declare dominio público o licencias CC BY/CC BY-SA, selecciona formatos MP3/WAV/FLAC/OGG y limita el archivo a 150 MB. Los datos se guardan bajo Music/Descargas_IA y se incorporan a esa sección.
+- Las peticiones HTTP son asíncronas con QNetworkAccessManager y la escritura final se delega a QThreadPool. La nueva dependencia Qt6::Network queda enlazada en CMake. El procesamiento de audio en tiempo real no usa red, disco, JSON, locks de biblioteca ni espera de workers.
+- Validación: pendiente de GitHub Actions Windows/Linux. No considerar implementado/terminado hasta compilar y pasar los tests existentes. La comprobación de latencia requiere además prueba de reproducción/mezcla prolongada en hardware real.
