@@ -118,3 +118,13 @@ Se han hecho visibles controles que ya existían en la interfaz Qt pero estaban 
 - El callback convierte la selección a mono y actualiza el medidor de pico de entrada en tiempo real antes de activar MIC ON; la monitorización no depende de activar los efectos.
 - FX 1 (Echo) usa una toma de retardo de 250 ms en vez de leer la misma posición del buffer circular, que no producía eco audible dentro de la ventana habitual de prueba. Se garantiza un Wet mínimo del 50% al activar Echo.
 - El test DSP mantiene una mezcla Wet explícita y compara energía de diferencia contra la señal seca. Pendiente de CI Windows/Linux y prueba física con micrófono conectado a In 1 e In 2 de Komplete Audio 6.
+
+
+## Secuenciador ácido TB-303 y VOICE FX en columna derecha — 2027-01-02
+- Sustituida la antigua página LOOPS por un secuenciador ácido de 16 pasos con mini piano-roll: clic para crear notas, arrastre para moverlas entre pasos y tonos, y extensión horizontal hasta cuatro pasos para generar Slide/portamento.
+- Nuevo motor DSP dedicado AcidSynthCore: oscilador Sawtooth/Square, filtro resonante de cuatro etapas con realimentación, envolvente/Env Mod, Decay y Drive. El audio se suma al bus Master dentro del callback en tiempo real, sin abrir otra salida ni modificar las rutas de reproducción existentes.
+- Transporte PLAY/STOP independiente y nivel MASTER LEVEL del sintetizador; tempo ligado automáticamente al BPM detectado multiplicado por el pitch ratio del deck activo. Si el deck activo se pausa, se selecciona el otro deck si sigue reproduciendo; si no hay BPM analizado se usa 120 BPM de referencia.
+- VOICE FX se conserva en la parte inferior del mismo panel vertical: dispositivo de captura independiente, selector In 1 / In 2 / Mix 1+2 mono, medidor, MIC ON, Echo, Reverb y filtros vocales. No se ha eliminado ni sustituido su procesamiento.
+- Se conserva el selector de subdivisión Roll/Stutter en el nuevo panel; no se han cambiado la biblioteca izquierda, el controlador Numark central, las dos formas de onda ni las demás pestañas del dock.
+- Añadidas pruebas DSP de salida no silenciosa/finita y diferenciación Saw/Square para el nuevo sintetizador ácido, junto con los tests existentes de AudioMixerCore.
+- Estado de validación: pendiente de GitHub Actions Windows/Linux. No declarar compilación ni tests aprobados hasta ver el resultado del workflow. Prueba auditiva y de sincronización con la Numark Party Mix Live queda pendiente de ejecución física.
