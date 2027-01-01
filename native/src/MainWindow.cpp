@@ -2925,8 +2925,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         QPointer<MainWindow> guard(this);QPointer<QListWidget> list(trackLibrary);
         statusBar()->showMessage("Escaneando subcarpetas en segundo plano…",3000);
         QThreadPool::globalInstance()->start([guard,list,root,addLibraryPath,persistLibrary,syncBrowseRange,refreshSectionFilter,applyLibraryFilter]{
-            QStringList files;QDirIterator it(root,QStringList{"*.mp3","*.wav","*.flac","*.ogg","*.MP3","*.WAV","*.FLAC","*.OGG"},QDir::Files,QDirIterator::Subdirectories);
-            while(it.hasNext())files<<it.next();
+            QStringList files;QDirIterator it(root,QDir::Files,QDirIterator::Subdirectories);
+            const QSet<QString> supportedAudio{"mp3","wav","flac","ogg"};
+            while(it.hasNext()){const QString candidate=it.next();if(supportedAudio.contains(QFileInfo(candidate).suffix().toLower()))files<<candidate;}
             if(!guard||!list)return;
             QMetaObject::invokeMethod(guard,[guard,list,root,files,addLibraryPath,persistLibrary,syncBrowseRange,refreshSectionFilter,applyLibraryFilter]{
                 if(!guard||!list)return;
@@ -3022,13 +3023,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             const QString license=(metadata.value("licenseurl").toString()+" "+metadata.value("rights").toString()).toLower();
             const bool allowed=license.contains("creativecommons.org/publicdomain")||license.contains("creativecommons.org/licenses/by/")||license.contains("creativecommons.org/licenses/by-sa/");
             if(!allowed){statusBar()->showMessage("Descarga bloqueada: Archive.org no declara licencia CC BY, CC BY-SA o dominio público verificable.",8000);return;}
-            const QJsonArray files=root.value("files").toArray();QString filename;double size=0;
+            const QJsonArray files=root.value("files").toArray();QString filename;
             for(const QJsonValue &v:files){
                 const QJsonObject file=v.toObject();const QString name=file.value("name").toString();const QString format=file.value("format").toString().toLower();
                 const QString ext=QFileInfo(name).suffix().toLower();
                 const bool audio=ext=="mp3"||ext=="wav"||ext=="flac"||ext=="ogg"||format.contains("mp3")||format.contains("flac")||format.contains("ogg vorbis")||format=="wave";
                 const double candidateSize=file.value("size").toString().toDouble();
-                if(audio&&!name.isEmpty()&&candidateSize>0&&candidateSize<=150.0*1024.0*1024.0&&!name.endsWith("_meta.xml")&&!name.endsWith("_files.xml")){filename=name;size=candidateSize;break;}
+                if(audio&&!name.isEmpty()&&candidateSize>0&&candidateSize<=150.0*1024.0*1024.0&&!name.endsWith("_meta.xml")&&!name.endsWith("_files.xml")){filename=name;break;}
             }
             if(filename.isEmpty()){statusBar()->showMessage("No hay una pista MP3/WAV/FLAC/OGG descargable de tamaño admitido.",6000);return;}
             const QString encoded=QString::fromLatin1(QUrl::toPercentEncoding(filename));
