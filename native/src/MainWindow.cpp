@@ -1861,8 +1861,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     rightPortsLayout->addWidget(rgbNote);
     rightPortsLayout->addStretch(1);
     auto *rgbTimer = new QTimer(this);
-    auto *rgbHue = new int(0);
-    connect(rgbToggle, &QPushButton::toggled, this, [rgbToggle, rgbPreview, rgbColorBar, rgbTimer, rgbHue](bool on) {
+    auto rgbHue = std::make_shared<int>(0);
+    connect(rgbToggle, &QPushButton::toggled, this, [rgbToggle, rgbPreview, rgbColorBar, rgbTimer](bool on) {
         rgbToggle->setText(on ? "RGB  ON" : "RGB  OFF");
         rgbPreview->setText(on ? "●  RGB ACTIVO" : "●  RGB APAGADO");
         if (on) rgbTimer->start(45);
@@ -1915,7 +1915,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
                  audioOutputsNow.isEmpty() ? "Sin salida de audio" : QString("%1 salida(s)").arg(audioOutputsNow.size()));
     });
     portDetectionTimer->start(1800);
-    emit portDetectionTimer->timeout();
 
     auto *partyModeRow = new QHBoxLayout;
     workspace->addTab(performancePage, "  MEZCLA  ");
