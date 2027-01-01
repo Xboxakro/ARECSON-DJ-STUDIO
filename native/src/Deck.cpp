@@ -228,6 +228,8 @@ float Deck::bpm() const noexcept
     return engine_ ? engine_->detectedBpm(index_) : 0.0f;
 }
 
+float Deck::pitch() const noexcept { return pitch_; }
+
 bool Deck::syncTo(const Deck& master)
 {
     if (!isLoaded() || !master.isLoaded()) return false;
