@@ -1576,7 +1576,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         // The headphone/PFL monitor belongs to each physical mixer channel,
         // not to the deck transport bank. Reuse the existing connected button
         // so mouse, MIDI input and monitor state remain synchronized.
-        auto *pflButton = midiButtons.value(suffix == "_A" ? "CUE_A" : "CUE_B", nullptr);
+        auto *pflButton = midiButtons.value(suffix == "_A" ? "CUE_MONITOR_A" : "CUE_MONITOR_B", nullptr);
         if (pflButton) {
             pflButton->setText("");
             pflButton->setIcon(QIcon());
