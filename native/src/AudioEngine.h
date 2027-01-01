@@ -39,6 +39,9 @@ public:
     double positionMs(int deck) const;
     double durationMs(int deck) const;
     bool loaded(int deck) const;
+    bool loadSample(int slot, const std::string &path);
+    bool sampleLoaded(int slot) const noexcept;
+    void triggerSample(int slot) noexcept;
     float deckPeak(int deck) const noexcept;
     float deckChannelPeak(int deck, int channel) const noexcept;
     float masterPeak() const noexcept;
@@ -106,6 +109,14 @@ private:
     ma_device device_{};
     bool deviceReady_ = false;
     std::array<Stream, 2> streams_;
+    struct SampleVoice {
+        std::atomic<const std::vector<float>*> pcm{nullptr};
+        std::atomic<std::size_t> position{0};
+        std::atomic<bool> playing{false};
+    };
+    std::array<SampleVoice, 8> sampleVoices_;
+    std::mutex sampleStorageMutex_;
+    std::vector<std::unique_ptr<std::vector<float>>> sampleStorage_;
     AudioMixerCore mixer_{48000.0};
     AudioMixerCore::DeckControls deckControls_[2];
     std::array<std::atomic<bool>, 2> cueMonitor_{{false, false}};
