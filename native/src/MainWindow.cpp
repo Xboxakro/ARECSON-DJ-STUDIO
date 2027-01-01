@@ -75,6 +75,39 @@ protected:
     }
 };
 
+class PhysicalSurfaceHost final : public QWidget
+{
+public:
+    explicit PhysicalSurfaceHost(QFrame *surface, QWidget *parent = nullptr)
+        : QWidget(parent), surface_(surface)
+    {
+        auto *layout = new QHBoxLayout(this);
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->setSpacing(0);
+        layout->addStretch(1);
+        layout->addWidget(surface_, 0, Qt::AlignCenter);
+        layout->addStretch(1);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    }
+
+protected:
+    void resizeEvent(QResizeEvent *event) override
+    {
+        QWidget::resizeEvent(event);
+        if (!surface_) return;
+
+        // The hardware face is a compact landscape controller, not a 3:1
+        // banner. Keep its width tied to its available height and centre it.
+        // 1.636 follows the speaker-free physical reference dimensions.
+        const int proportionalWidth = qRound(height() * 1.636);
+        const int targetWidth = qMin(width(), qMax(620, proportionalWidth));
+        surface_->setMaximumWidth(targetWidth);
+    }
+
+private:
+    QFrame *surface_ = nullptr;
+};
+
 class JogPlatterWidget final : public QWidget
 {
 public:
@@ -1036,7 +1069,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     // Keep live track information visible as application chrome, not as part
     // of the printed/physical controller decal.
     pageLayout->addWidget(diyExpansionRail, 0);
-    pageLayout->addWidget(controllerShell, 1);
+    controllerShell->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    auto *surfaceHost = new PhysicalSurfaceHost(controllerShell, performancePage);
+    pageLayout->addWidget(surfaceHost, 1);
     workspace->addTab(performancePage, "  MEZCLA  ");
     auto *midiBox = new QGroupBox("PARTY MIX LIVE — ASIGNACIÓN MIDI / MONITOR DE EVENTOS");
     auto *midiLayout = new QVBoxLayout(midiBox);
