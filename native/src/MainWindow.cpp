@@ -267,7 +267,7 @@ protected:
             else if (dialName.contains("LOW")) dialLabel = "LOW";
             else if (dialName.contains("FILTER")) dialLabel = "FILTER";
             else if (dialName == "physicalMasterGain") dialLabel = "MASTER";
-            else if (dialName == "physicalCueGain") dialLabel = "CUE";
+            else if (dialName == "physicalCueGain") dialLabel = "CUE GAIN";
             else if (dialName == "physicalBrowseDial") dialLabel = "BROWSE";
             if (!dialLabel.isEmpty()) {
                 p.setPen(QColor("#9aaac0"));
@@ -353,8 +353,8 @@ protected:
                 else if (mode == "SAMPLER") accent = QColor("#63b7ff");
                 else accent = QColor("#b99aff");
             }
-            key.setColorAt(0, active ? QColor("#57d9c8") : (disabled ? QColor("#394252") : ((transport || modeKey) ? accent.darker(175) : QColor("#45536a"))));
-            key.setColorAt(.12, active ? QColor("#245e61") : (disabled ? QColor("#222a37") : ((transport || modeKey) ? accent.darker(250) : QColor("#29374a"))));
+            key.setColorAt(0, active ? (cueMonitor ? QColor("#b62d70") : QColor("#57d9c8")) : (disabled ? QColor("#394252") : ((transport || modeKey) ? accent.darker(175) : QColor("#45536a"))));
+            key.setColorAt(.12, active ? (cueMonitor ? QColor("#6c1b42") : QColor("#245e61")) : (disabled ? QColor("#222a37") : ((transport || modeKey) ? accent.darker(250) : QColor("#29374a"))));
             key.setColorAt(1, QColor("#101925"));
             p.setPen(QPen(disabled ? QColor("#566174") : ((transport || modeKey) ? accent : (active ? QColor("#8bfff0") : QColor("#71839a"))), 1.2));
             p.setBrush(key);
