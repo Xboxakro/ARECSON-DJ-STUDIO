@@ -348,8 +348,9 @@ protected:
                 (object == "physicalCueReturn" ? QColor("#ffb176") : QColor("#62d9c8"));
             if (modeKey) {
                 const QString mode = button->property("padMode").toString();
-                if (mode == "HOT CUE") accent = QColor("#ff526c");
-                else if (mode == "BUCLE AUTO") accent = QColor("#ffbd5b");
+                if (mode == "CUE") accent = QColor("#ff526c");
+                else if (mode == "LOOP") accent = QColor("#ffbd5b");
+                else if (mode == "SAMPLER") accent = QColor("#63b7ff");
                 else accent = QColor("#b99aff");
             }
             key.setColorAt(0, active ? QColor("#57d9c8") : (disabled ? QColor("#394252") : ((transport || modeKey) ? accent.darker(175) : QColor("#45536a"))));
@@ -2167,16 +2168,18 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     padModeLegend->setStyleSheet("QLabel{background:#e8e8e8;color:#292929;font-size:8px;font-weight:700;padding:2px 3px;}");
     padModeRow->addWidget(padModeButton, 0, Qt::AlignVCenter);
     padModeRow->addWidget(padModeLegend, 0, Qt::AlignVCenter);
-    const QStringList modes = {"HOT CUE", "BUCLE AUTO", "BUCLE MANUAL"};
+    const QStringList modes = {"CUE", "LOOP", "SAMPLER", "EFFECT"};
     auto currentPadMode = std::make_shared<QString>("HOT CUE");
     auto refreshPadLabels = std::make_shared<std::function<void()>>();
     // The PAD MODE indicator changes with the active pad bank mode.
     auto refreshPadModeIndicator = [currentPadMode, padModeButton] {
         QString background, foreground, border;
-        if (*currentPadMode == "HOT CUE") {
+        if (*currentPadMode == "CUE") {
             background = "#5a101b"; foreground = "#ff9aa7"; border = "#ff3048";
-        } else if (*currentPadMode == "BUCLE AUTO") {
+        } else if (*currentPadMode == "LOOP") {
             background = "#50350f"; foreground = "#ffd48a"; border = "#f0a52e";
+        } else if (*currentPadMode == "SAMPLER") {
+            background = "#102f50"; foreground = "#9bd5ff"; border = "#45aaff";
         } else {
             background = "#30204e"; foreground = "#d8c2ff"; border = "#a98bff";
         }
@@ -2215,26 +2218,15 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
                 pad->setChecked(false);
                 return;
             }
-            if (*currentPadMode == "HOT CUE") {
+            if (*currentPadMode == "CUE") {
                 deck->triggerHotCue(i);
                 pad->setText(QString::number(i+1));
-                pad->setChecked(true); // Lit when this hot cue has been stored.
-            } else if (*currentPadMode == "BUCLE AUTO") {
+                pad->setChecked(true);
+            } else if (*currentPadMode == "LOOP") {
                 static const double sizes[] = {1.0, 2.0, 4.0, 8.0};
                 deck->toggleBeatLoop(sizes[i]);
                 for (auto *otherPad : padButtons) otherPad->setChecked(false);
                 if (deck->loopActive()) pad->setChecked(true);
-            } else {
-                if (i == 0) {
-                    deck->setLoopIn();
-                    pad->setChecked(true);
-                } else if (i == 1) {
-                    deck->setLoopOut();
-                    pad->setChecked(true);
-                } else if (i == 2) {
-                    deck->toggleLoop();
-                    pad->setChecked(deck->loopActive());
-                }
             }
         });
     }
@@ -2245,29 +2237,28 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             QString label;
             QString tip;
             bool enabled = true;
-            if (*currentPadMode == "HOT CUE") {
+            if (*currentPadMode == "CUE") {
                 label = QString::number(i + 1);
                 tip = QString("Guardar o disparar el punto HOT CUE %1").arg(i + 1);
-            } else if (*currentPadMode == "BUCLE AUTO") {
+            } else if (*currentPadMode == "LOOP") {
                 const int beats = 1 << i;
                 label = QString::number(beats);
                 tip = QString("Activar o cambiar el bucle de %1 beat%2").arg(beats).arg(beats == 1 ? "" : "s");
+            } else if (*currentPadMode == "SAMPLER") {
+                static const QStringList samplerLabels = {"S1", "S2", "S3", "S4"};
+                label = samplerLabels.at(i);
+                tip = "Sampler pendiente de implementar; pad desactivado para evitar una acción falsa.";
+                enabled = false;
             } else {
-                static const QStringList manualLabels = {"IN", "OUT", "LOOP", "—"};
-                static const QStringList manualTips = {
-                    "Marcar el punto inicial del bucle manual.",
-                    "Marcar el punto final del bucle manual.",
-                    "Activar o desactivar el bucle manual.",
-                    "Este pad no tiene una acción asignada en modo manual."
-                };
-                label = manualLabels.at(i);
-                tip = manualTips.at(i);
-                enabled = i != 3;
+                static const QStringList effectLabels = {"FX1", "FX2", "FX3", "BEAT"};
+                label = effectLabels.at(i);
+                tip = "Efectos DJ pendientes de implementar; pad desactivado para evitar una acción falsa.";
+                enabled = false;
             }
             padButtons.at(i)->setText(label);
             padButtons.at(i)->setToolTip(tip);
             padButtons.at(i)->setEnabled(enabled);
-            if (*currentPadMode != "HOT CUE") padButtons.at(i)->setChecked(false);
+            if (*currentPadMode != "CUE") padButtons.at(i)->setChecked(false);
         }
     };
     (*refreshPadLabels)();
