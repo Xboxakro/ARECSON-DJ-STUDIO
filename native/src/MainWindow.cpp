@@ -3052,7 +3052,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
                 const QString extension=QFileInfo(filename).suffix().toLower();
                 const bool signatureOk =
                     (extension=="mp3" && (payload.startsWith("ID3") ||
-                        (static_cast<unsigned char>(payload[0])==0xFF &&
+                        (payload.size()>1 && static_cast<unsigned char>(payload[0])==0xFF &&
                          (static_cast<unsigned char>(payload[1])&0xE0)==0xE0))) ||
                     (extension=="wav" && payload.size()>12 && payload.startsWith("RIFF") && payload.mid(8,4)=="WAVE") ||
                     (extension=="flac" && payload.startsWith("fLaC")) ||
