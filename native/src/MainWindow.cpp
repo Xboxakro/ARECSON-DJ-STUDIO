@@ -1632,7 +1632,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto *transportRow = new QHBoxLayout;
     transportRow->setSpacing(7);
     auto *play = new QPushButton("PLAY"); play->setObjectName("play"); play->setMinimumHeight(32); play->setCheckable(true); play->setIcon(style()->standardIcon(QStyle::SP_MediaPlay)); play->setIconSize(QSize(19,19));
-    play->setStyleSheet("QPushButton{background:#10291d;color:#75ff9a;border:1px solid #20d568;border-radius:5px;font-weight:900;} QPushButton:checked{background:#19c85b;color:#07150c;border:2px solid #8dffad;}");
+    play->setStyleSheet("QPushButton{background:transparent;color:transparent;border:0;padding:0;} QPushButton:checked{background:transparent;color:transparent;border:0;}");
     auto *pause = new QPushButton("PAUSA"); pause->setIcon(style()->standardIcon(QStyle::SP_MediaPause)); pause->setIconSize(QSize(17,17));
     auto *cue = new QPushButton("CUE AURICULARES"); cue->setCheckable(true); cue->setIcon(style()->standardIcon(QStyle::SP_MediaSeekBackward)); cue->setIconSize(QSize(17,17));
     cue->setToolTip("Activa o desactiva la preescucha de este deck en auriculares");
@@ -1644,7 +1644,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     sync->setToolTip("SYNC físico: función de sincronización pendiente de implementar");
     sync->setMinimumSize(66, 48);
     sync->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    sync->setStyleSheet("QPushButton:disabled{background:#102238;color:#6b91b8;border:1px solid #315b83;border-radius:5px;font-weight:900;}");
+    sync->setStyleSheet("QPushButton{background:transparent;color:transparent;border:0;padding:0;} QPushButton:disabled{background:transparent;color:transparent;border:0;}");
     auto *stop = new QPushButton("DETENER"); stop->setIcon(style()->standardIcon(QStyle::SP_MediaStop)); stop->setIconSize(QSize(17,17));
     auto *cueSet = new QPushButton("FIJAR CUE");
     cueSet->setIcon(style()->standardIcon(QStyle::SP_DialogSaveButton));
@@ -1762,6 +1762,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // Keep the printed legend compact beside the physical mode key; an
     // expanding QLabel was stretching into a long white strip across the deck.
     padModeLegend->setFixedSize(48, 32);
+    // The legend is printed on the supplied photo; keep only its invisible hit target.
+    padModeLegend->hide();
     padModeLegend->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     padModeLegend->setStyleSheet("QLabel{background:#e8e8e8;color:#292929;font-size:8px;font-weight:700;padding:2px 3px;}");
     padModeRow->addWidget(padModeButton, 0, Qt::AlignVCenter);
@@ -1779,10 +1781,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         } else {
             background = "#30204e"; foreground = "#d8c2ff"; border = "#a98bff";
         }
-        padModeButton->setStyleSheet(QString(
-            "QPushButton{background:%1;color:%2;border:2px solid %3;border-radius:3px;font-size:16px;font-weight:900;padding:1px;}"
-            "QPushButton:pressed{background:#171b24;color:white;border:1px solid %3;}")
-            .arg(background, foreground, border));
+        padModeButton->setStyleSheet("QPushButton{background:transparent;color:transparent;border:0;padding:0;} QPushButton:pressed{background:transparent;color:transparent;border:0;}");
         padModeButton->setToolTip("Modo de pads activo: " + *currentPadMode + ". Pulsa para cambiar.");
     };
     connect(padModeButton, &QPushButton::clicked, this,
@@ -1805,7 +1804,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         pad->setMinimumSize(58, 46);
         pad->setMaximumSize(92, 70);
         pad->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-        pad->setStyleSheet("QPushButton{background:#090b0e;border:3px solid #e52c55;border-top:3px solid #ff5575;border-bottom:3px solid #9c1736;border-radius:4px;color:#ff5575;font-size:12px;font-weight:900;text-align:right;padding:3px 7px 3px 3px;} QPushButton:hover{border:3px solid #ff8da5;color:#fff;} QPushButton:checked{background:#40101d;border:3px solid #ff315e;color:#ff9caf;} QPushButton:pressed{background:#8c1732;border:3px solid #ffb0bf;color:#fff;} QPushButton:disabled{background:#171719;border-color:#494047;color:#777;}");
+        pad->setStyleSheet("QPushButton{background:transparent;border:0;border-radius:0;color:transparent;padding:0;} QPushButton:hover,QPushButton:checked,QPushButton:pressed,QPushButton:disabled{background:transparent;border:0;color:transparent;}");
         pads->addWidget(pad, i / 2, i % 2);
         padButtons.append(pad);
         const QString padAction = QString("HOTCUE_%1%2").arg(deck == &leftDeck ? "A" : "B").arg(i + 1);
