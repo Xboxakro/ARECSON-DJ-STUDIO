@@ -80,6 +80,13 @@ class JogPlatterWidget final : public QWidget
 public:
     explicit JogPlatterWidget(QWidget *parent = nullptr) : QWidget(parent)
     {
+        // The global QWidget stylesheet paints opaque rectangular backgrounds.
+        // This custom-painted platter must remain transparent outside its circular
+        // geometry so the controller faceplate shows through around the jog.
+        setAttribute(Qt::WA_TranslucentBackground);
+        setAttribute(Qt::WA_NoSystemBackground);
+        setAutoFillBackground(false);
+        setStyleSheet("background: transparent;");
         // Size the platter from available deck geometry instead of a fixed pixel rectangle.
         setMinimumSize(200, 200);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
