@@ -16,6 +16,7 @@ public:
         float echo = 0.0f;  // Legacy FX4 echo amount
         int fxType = 0;      // 0 off, 1 echo, 2 reverb, 3 flanger, 4 phaser
         float fxWet = 0.0f;
+        float fxParameter = 0.5f;
         bool enabled = true;
     };
 
@@ -44,6 +45,7 @@ private:
         std::atomic<float> echo{0.0f};
         std::atomic<int> fxType{0};
         std::atomic<float> fxWet{0.0f};
+        std::atomic<float> fxParameter{0.5f};
         std::atomic<bool> enabled{true};
     };
     struct Biquad {
