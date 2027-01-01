@@ -262,7 +262,8 @@ int main()
         return EXIT_FAILURE;
     }
     AcidSynthCore acidSquare(48000.0);
-    acidSquare.setStep(0, true, 48, 1);
+    acidSquare.setStep(0, true, 48, 2);
+    acidSquare.setStep(4, true, 55, 1);
     acidSquare.setTempo(128.0f);
     acidSquare.setWaveform(1);
     acidSquare.setParameters(0.62f, 0.72f, 0.66f, 0.4f, 0.55f, 0.7f);
