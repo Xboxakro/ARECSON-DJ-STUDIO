@@ -1,5 +1,6 @@
 #pragma once
 #include <QWidget>
+#include <array>
 #include <QWheelEvent>
 #include <QMouseEvent>
 #include <QString>
@@ -16,6 +17,8 @@ public:
     void loadFile(const QString &path);
     void setPosition(qint64 positionMs, qint64 durationMs);
     void setBpm(float bpm);
+    void setHotCues(const std::array<qint64, 4> &positions);
+    void setLoop(qint64 startMs, qint64 endMs, bool active);
     void setZoom(float zoom);
 signals:
     void seekRequested(qint64 positionMs);
@@ -36,6 +39,10 @@ private:
     double progress_ = 0.0;
     qint64 durationMs_ = 0;
     float bpm_ = 0.0f;
+    std::array<qint64, 4> hotCuePositions_{{-1, -1, -1, -1}};
+    qint64 loopStartMs_ = 0;
+    qint64 loopEndMs_ = 0;
+    bool loopActive_ = false;
     float zoom_ = 1.0f;
     double viewStart_ = 0.0;
     bool analyzing_ = false;
