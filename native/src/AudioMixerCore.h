@@ -17,6 +17,7 @@ public:
         int fxType = 0;      // 0 off, 1 echo, 2 reverb, 3 flanger, 4 phaser, 5 quarter-beat roll
         float fxWet = 0.0f;
         float fxParameter = 0.5f;
+        float rollQuarterBeatFrames = 6000.0f;
         bool enabled = true;
     };
 
@@ -46,6 +47,7 @@ private:
         std::atomic<int> fxType{0};
         std::atomic<float> fxWet{0.0f};
         std::atomic<float> fxParameter{0.5f};
+        std::atomic<float> rollQuarterBeatFrames{6000.0f};
         std::atomic<bool> enabled{true};
     };
     struct Biquad {
@@ -65,6 +67,7 @@ private:
         std::array<std::size_t, 2> echoIndex{{0, 0}};
         std::array<std::array<float, 4>, 2> phaserState{};
         std::array<double, 2> fxPhase{{0.0, 0.0}};
+        std::array<float, 2> smoothedRollDelay{{6000.0f, 6000.0f}};
     };
 
     static float clamp(float value, float low, float high) noexcept;
