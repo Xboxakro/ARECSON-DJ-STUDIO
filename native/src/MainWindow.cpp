@@ -2888,7 +2888,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     }
     // Keep pad legends honest: no pad should say HOT CUE while it is
     // actually setting a loop point or selecting a beat loop.
-    *refreshPadLabels = [padButtons, currentPadMode] {
+    *refreshPadLabels = [padButtons, currentPadMode, this, deck] {
         for (int i = 0; i < padButtons.size(); ++i) {
             QString label;
             QString tip;
@@ -2901,9 +2901,12 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
                 label = QString::number(beats);
                 tip = QString("Activar o cambiar el bucle de %1 beat%2").arg(beats).arg(beats == 1 ? "" : "s");
             } else if (*currentPadMode == "SAMPLE") {
-                static const QStringList sampleLabels = {"S1", "S2", "S3", "S4"};
-                label = sampleLabels.at(i);
-                tip = "Carga un archivo de audio y dispara el sample; las siguientes pulsaciones lo vuelven a lanzar desde el inicio.";
+                const int sampleSlot = (deck == &leftDeck ? 0 : 4) + i;
+                const bool loaded = engine.sampleLoaded(sampleSlot);
+                label = loaded ? QString("S%1 ✓").arg(i + 1) : QString("S%1").arg(i + 1);
+                tip = loaded
+                    ? "Sample cargado. Pulsa para volver a dispararlo desde el inicio."
+                    : "Sin sample asignado. Pulsa para elegir un archivo de audio.";
             } else {
                 static const QStringList effectLabels = {"LPF", "HPF", "SOFT", "1 BEAT"};
                 static const QStringList effectTips = {
