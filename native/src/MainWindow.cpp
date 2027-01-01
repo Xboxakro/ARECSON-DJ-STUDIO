@@ -2284,26 +2284,28 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     // the audio engine's measured tempo, never fabricated/demo values.
     auto *bpmMatchPage = new QWidget;
     auto *bpmMatchLayout = new QVBoxLayout(bpmMatchPage);
-    bpmMatchLayout->setContentsMargins(12, 8, 12, 8);
-    bpmMatchLayout->setSpacing(6);
+    bpmMatchLayout->setContentsMargins(14, 12, 14, 12);
+    bpmMatchLayout->setSpacing(10);
     auto *bpmMatchTitle = new QLabel("BPM MATCH  ·  COMPATIBILIDAD DE TEMPO Y COLORES");
-    bpmMatchTitle->setStyleSheet("color:#c7baff;font-size:11px;font-weight:900;letter-spacing:1px;");
+    bpmMatchTitle->setStyleSheet("color:#f0eaff;font-size:14px;font-weight:900;letter-spacing:1px;padding:3px 0;");
     bpmMatchLayout->addWidget(bpmMatchTitle);
     auto *bpmDeckRow = new QHBoxLayout;
     auto makeBpmCard = [bpmMatchPage](const QString &deckName, QLabel **tempoOut, QLabel **trackOut) {
         auto *card = new QFrame(bpmMatchPage);
-        card->setStyleSheet("QFrame{background:#101725;border:1px solid #39445e;border-radius:7px;}");
+        card->setMinimumHeight(112);
+        card->setStyleSheet("QFrame{background:#080e1b;border:2px solid #53627f;border-radius:10px;}");
         auto *v = new QVBoxLayout(card);
-        v->setContentsMargins(12, 6, 12, 6);
-        v->setSpacing(2);
+        v->setContentsMargins(12, 9, 12, 9);
+        v->setSpacing(6);
         auto *name = new QLabel(deckName);
-        name->setStyleSheet("color:#9eabca;font-size:9px;font-weight:900;border:0;");
+        name->setStyleSheet("color:#e2e9f8;font-size:11px;font-weight:900;border:0;");
         auto *tempo = new QLabel("— BPM");
         tempo->setAlignment(Qt::AlignCenter);
-        tempo->setStyleSheet("color:#8290a8;font-size:25px;font-weight:900;border:0;");
+        tempo->setMinimumHeight(48);
+        tempo->setStyleSheet("color:#ffffff;background:#293449;font-size:32px;font-weight:1000;border:1px solid #71809b;border-radius:7px;padding:3px 8px;");
         auto *track = new QLabel("SIN PISTA");
         track->setAlignment(Qt::AlignCenter);
-        track->setStyleSheet("color:#aeb8cc;font-size:9px;border:0;");
+        track->setStyleSheet("color:#d5deef;font-size:10px;font-weight:800;border:0;");
         track->setTextInteractionFlags(Qt::NoTextInteraction);
         v->addWidget(name);
         v->addWidget(tempo);
@@ -2319,12 +2321,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     bpmMatchLayout->addLayout(bpmDeckRow);
     auto *bpmCompatibility = new QLabel("CARGA DOS CANCIONES PARA COMPARAR");
     bpmCompatibility->setAlignment(Qt::AlignCenter);
-    bpmCompatibility->setStyleSheet("color:#91a0b8;font-size:10px;font-weight:900;padding:4px;border:0;");
+    bpmCompatibility->setMinimumHeight(38);
+    bpmCompatibility->setStyleSheet("color:#f0f4ff;background:#202b40;font-size:13px;font-weight:900;padding:8px;border:1px solid #53627f;border-radius:7px;");
     bpmMatchLayout->addWidget(bpmCompatibility);
     auto *bpmLegend = new QLabel("TEMPO:  <100 AZUL   ·   100–119 CIAN   ·   120–129 VERDE   ·   130–139 ÁMBAR   ·   ≥140 MAGENTA");
     bpmLegend->setWordWrap(true);
     bpmLegend->setAlignment(Qt::AlignCenter);
-    bpmLegend->setStyleSheet("color:#8290a8;font-size:8px;border:0;");
+    bpmLegend->setStyleSheet("color:#d5deef;font-size:10px;font-weight:800;background:#111a2a;border:1px solid #34425c;border-radius:6px;padding:6px;");
     bpmMatchLayout->addWidget(bpmLegend);
 
     auto *bpmLibraryHeading = new QLabel("BIBLIOTECA · SELECCIONA UNA CANCIÓN Y CÁRGALA EN UN DECK");
@@ -2407,13 +2410,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         const bool validB = b >= 60.0f && b <= 200.0f;
         bpmAValue->setText(validA ? QString("%1 BPM").arg(a, 0, 'f', 1) : "ANALIZANDO");
         bpmBValue->setText(validB ? QString("%1 BPM").arg(b, 0, 'f', 1) : "ANALIZANDO");
-        bpmAValue->setStyleSheet(QString("color:%1;font-size:25px;font-weight:900;border:0;").arg(validA ? bpmColour(a) : "#8290a8"));
-        bpmBValue->setStyleSheet(QString("color:%1;font-size:25px;font-weight:900;border:0;").arg(validB ? bpmColour(b) : "#8290a8"));
+        bpmAValue->setStyleSheet(QString("color:#ffffff;background:%1;font-size:32px;font-weight:1000;border:1px solid #ffffff;border-radius:7px;padding:3px 8px;").arg(validA ? bpmColour(a) : "#354158"));
+        bpmBValue->setStyleSheet(QString("color:#ffffff;background:%1;font-size:32px;font-weight:1000;border:1px solid #ffffff;border-radius:7px;padding:3px 8px;").arg(validB ? bpmColour(b) : "#354158"));
         bpmATrack->setText(leftDeck.isLoaded() ? "DECK A · PISTA CARGADA" : "SIN PISTA");
         bpmBTrack->setText(rightDeck.isLoaded() ? "DECK B · PISTA CARGADA" : "SIN PISTA");
         if (!validA || !validB) {
             bpmCompatibility->setText("CARGA DOS CANCIONES Y ESPERA AL ANÁLISIS BPM");
-            bpmCompatibility->setStyleSheet("color:#91a0b8;font-size:10px;font-weight:900;padding:4px;border:0;");
+            bpmCompatibility->setStyleSheet("color:#f0f4ff;background:#202b40;font-size:13px;font-weight:900;padding:8px;border:1px solid #53627f;border-radius:7px;");
             return;
         }
         const float difference = std::abs(a - b);
@@ -2422,7 +2425,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         const QString colour = difference <= 2.0f ? "#65df9a" :
                                difference <= 5.0f ? "#ffc36b" : "#ff777f";
         bpmCompatibility->setText(QString("%1  ·  DIFERENCIA %2 BPM").arg(status).arg(difference, 0, 'f', 1));
-        bpmCompatibility->setStyleSheet(QString("color:%1;font-size:10px;font-weight:900;padding:4px;border:0;").arg(colour));
+        bpmCompatibility->setStyleSheet(QString("color:#101522;background:%1;font-size:13px;font-weight:1000;padding:8px;border:1px solid #ffffff;border-radius:7px;").arg(colour));
     });
     bpmMatchTimer->start(500);
     // The upper information/library display must sit above the physical-style decks.
