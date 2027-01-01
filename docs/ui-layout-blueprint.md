@@ -211,3 +211,8 @@ La referencia visual usada para validar el orden es el diagrama «Top Panel» de
 ### Ajuste de posición lateral de los jogs — 2027-01-01
 
 Nueva indicación del usuario que prevalece sobre la frase anterior «centrados en sus respectivos decks»: los jogs no deben quedar centrados dentro de cada mitad de la carcasa. El jog izquierdo se alinea hacia el lateral exterior izquierdo de su deck y el jog derecho hacia el lateral exterior derecho de su deck, manteniendo el mezclador despejado en el centro. Esta alineación lateral se realiza sin desplazar los jogs al centro global ni alterar la ubicación física relativa de pads, pitch y transporte. El diámetro queda pendiente de confirmar con el usuario antes de fijar una nueva medida; conservar por ahora el tamaño adaptable y no dar por cerrada la geometría hasta revisar una nueva captura.
+
+
+### Diámetro de jogs — prioridad de escala — 2027-01-01
+
+El usuario indica que los cuatro pads cuadrados se ven visualmente demasiado grandes en comparación con los platos. Priorizar jogs de mayor diámetro: aumentar su tamaño todo lo que permita el espacio real de cada deck, manteniendo el círculo perfecto y sin invadir pitch, pads, transporte ni mixer. La referencia de tamaño deja de ser el antiguo diámetro pequeño; el nuevo sizeHint inicial es 340×340 px y mínimo 200×200 px, sujeto a validación en captura a resolución real. No fijar un máximo arbitrario si el deck dispone de espacio adicional. Los pads deben conservar sus proporciones físicas y no competir visualmente con los platos.
