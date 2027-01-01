@@ -223,16 +223,13 @@ protected:
             const QString rotationKey = child->objectName() == "jogPlatterA"
                 ? "jogRotationA" : "jogRotationB";
             if (!arecsonHubLogo.isNull()) {
-                QPainterPath hubClip;
-                hubClip.addEllipse(platter.center(), d*.135, d*.135);
                 p.save();
-                p.setClipPath(hubClip);
                 p.translate(platter.center());
                 p.rotate(property(rotationKey.toLatin1().constData()).toDouble());
-                // Preserve the supplied wordmark's aspect ratio and keep
-                // its full width inside the circular hub instead of squashing
-                // a landscape logo into a square and clipping its first/last letters.
-                const qreal logoWidth = d * .11;
+                // Keep the complete ARECSON wordmark visible. The hub itself
+                // is circular, but the logo is a landscape wordmark: clipping
+                // it to the hub ellipse cuts the first and last letters.
+                const qreal logoWidth = d * .235;
                 const qreal logoHeight = logoWidth * arecsonHubLogo.height() /
                                          qMax(1, arecsonHubLogo.width());
                 p.drawPixmap(QRectF(-logoWidth/2, -logoHeight/2, logoWidth, logoHeight),
