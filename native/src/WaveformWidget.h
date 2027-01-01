@@ -1,5 +1,6 @@
 #pragma once
 #include <QWidget>
+#include <QWheelEvent>
 #include <QString>
 #include <mutex>
 #include <thread>
