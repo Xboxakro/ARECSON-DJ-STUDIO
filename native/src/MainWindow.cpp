@@ -678,15 +678,21 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     diyRailLayout->addWidget(diyRailLabel, 0, Qt::AlignCenter);
     diyRailLayout->addStretch(1);
     diyRailLayout->addWidget(rightSpeaker, 0, Qt::AlignVCenter);
-    layout->addWidget(diyExpansionRail);
-
+    // The upper rail is inserted into the same controller shell below.
 
     // Three-column console: left player, physical-style centre mixer, right player.
     // The arrangement mirrors the Party Mix Live's two-deck / central-mixer layout.
     auto *console = new QHBoxLayout;
-    console->setSpacing(10);
+    console->setContentsMargins(8, 8, 8, 8);
+    console->setSpacing(0);
     auto *deckA = buildDeck("DECK A", &leftDeck, &leftTrack, &leftVolume, &leftSeek, &leftTime);
     auto *deckB = buildDeck("DECK B", &rightDeck, &rightTrack, &rightVolume, &rightSeek, &rightTime);
+    // Remove software-card captions: the surrounding shell represents one physical surface.
+    deckA->setTitle(QString());
+    deckB->setTitle(QString());
+    const QString deckSurfaceStyle = "QGroupBox{background:transparent;border:0;margin:0;padding:0;}";
+    deckA->setStyleSheet(deckSurfaceStyle);
+    deckB->setStyleSheet(deckSurfaceStyle);
     console->addWidget(deckA, 10);
     auto *mixer = new QGroupBox("MEZCLADOR CENTRAL");
     auto *mixLayout = new QVBoxLayout(mixer);
@@ -931,6 +937,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     // The two decks occupy the broad left/right wings; channel strips stay side by side.
     mixer->setMinimumWidth(280);
     mixer->setMaximumWidth(340);
+    mixer->setTitle(QString());
+    mixer->setStyleSheet(deckSurfaceStyle);
     console->addWidget(mixer, 6);
     console->addWidget(deckB, 10);
     // Keep the performance surface uncluttered; MIDI setup lives on its own tab.
@@ -938,7 +946,18 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     workspace->setDocumentMode(true);
     workspace->setTabPosition(QTabWidget::North);
     auto *performancePage = new QWidget;
-    performancePage->setLayout(console);
+    auto *controllerShell = new QFrame(performancePage);
+    controllerShell->setObjectName("arecsonControllerShell");
+    controllerShell->setFrameShape(QFrame::NoFrame);
+    controllerShell->setStyleSheet("QFrame#arecsonControllerShell{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #202633,stop:0.45 #111722,stop:1 #090d14);border:2px solid #596273;border-radius:16px;}");
+    auto *shellLayout = new QVBoxLayout(controllerShell);
+    shellLayout->setContentsMargins(8, 8, 8, 8);
+    shellLayout->setSpacing(0);
+    shellLayout->addWidget(diyExpansionRail, 0);
+    shellLayout->addLayout(console, 1);
+    auto *pageLayout = new QVBoxLayout(performancePage);
+    pageLayout->setContentsMargins(0, 0, 0, 0);
+    pageLayout->addWidget(controllerShell, 1);
     workspace->addTab(performancePage, "  MEZCLA  ");
     auto *midiBox = new QGroupBox("PARTY MIX LIVE — ASIGNACIÓN MIDI / MONITOR DE EVENTOS");
     auto *midiLayout = new QVBoxLayout(midiBox);
