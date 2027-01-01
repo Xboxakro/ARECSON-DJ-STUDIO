@@ -2170,7 +2170,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     padModeRow->addWidget(padModeButton, 0, Qt::AlignVCenter);
     padModeRow->addWidget(padModeLegend, 0, Qt::AlignVCenter);
     const QStringList modes = {"CUE", "LOOP", "SAMPLER", "EFFECT"};
-    auto currentPadMode = std::make_shared<QString>("HOT CUE");
+    auto currentPadMode = std::make_shared<QString>("CUE");
     auto refreshPadLabels = std::make_shared<std::function<void()>>();
     // The PAD MODE indicator changes with the active pad bank mode.
     auto refreshPadModeIndicator = [currentPadMode, padModeButton] {
