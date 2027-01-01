@@ -149,21 +149,9 @@ protected:
             control->setProperty("photoOverlayTransparent", true);
             control->installEventFilter(this);
         };
-        for (QDial *dial : findChildren<QDial*>()) makeTransparent(dial);
-        for (QSlider *slider : findChildren<QSlider*>()) {
-            const QString name = slider->objectName();
-            if (name == "pitchFader" || name == "physicalChannelFaderA" ||
-                name == "physicalChannelFaderB" || name == "physicalCrossfader")
-                makeTransparent(slider);
-        }
-        for (QPushButton *button : findChildren<QPushButton*>()) {
-            const QString name = button->objectName();
-            if (name.startsWith("physicalPad_") || name == "physicalPadMode" ||
-                name == "play" || name == "physicalSync" ||
-                name == "physicalCueReturn" || name == "physicalCueMonitorA" ||
-                name == "physicalCueMonitorB")
-                makeTransparent(button);
-        }
+        // Suppress every child skin/text inside the photographed deck area.
+        // This leaves a clean photograph while preserving all child input events.
+        for (QWidget *child : findChildren<QWidget*>()) makeTransparent(child);
 
         p.save();
         p.setCompositionMode(QPainter::CompositionMode_Screen);
@@ -220,8 +208,10 @@ protected:
         // Faders: the photograph remains visible; only the moving cap location
         // receives a brief neon halo when changed by MIDI or by hand.
         for (QSlider *slider : findChildren<QSlider*>()) {
+            const QString name = slider->objectName();
             if (!slider->isVisible() ||
-                !slider->property("photoOverlayTransparent").toBool() ||
+                (name != "pitchFader" && name != "physicalChannelFaderA" &&
+                 name != "physicalChannelFaderB" && name != "physicalCrossfader") ||
                 !slider->property("neonActive").toBool()) continue;
             const QPoint origin = slider->mapTo(this, QPoint(0, 0));
             const QRectF r(origin.x(), origin.y(), slider->width(), slider->height());
@@ -246,8 +236,12 @@ protected:
         // Pads and transport keys: no synthetic buttons, labels or fills.
         // Only a screen-blended LED halo appears while a key is active.
         for (QPushButton *button : findChildren<QPushButton*>()) {
+            const QString name = button->objectName();
             if (!button->isVisible() ||
-                !button->property("photoOverlayTransparent").toBool()) continue;
+                !(name.startsWith("physicalPad_") || name == "physicalPadMode" ||
+                  name == "play" || name == "physicalSync" ||
+                  name == "physicalCueReturn" || name == "physicalCueMonitorA" ||
+                  name == "physicalCueMonitorB")) continue;
             const bool active = button->isDown() || button->isChecked() ||
                                 button->property("neonActive").toBool();
             if (!active) continue;
