@@ -105,6 +105,7 @@ AudioEngine::AudioEngine()
 AudioEngine::~AudioEngine()
 {
     shuttingDown_.store(true, std::memory_order_release);
+    if (microphoneReady_) { ma_device_uninit(&microphoneDevice_); microphoneReady_ = false; }
     if (deviceReady_) {
         ma_device_uninit(&device_);
         deviceReady_ = false;
@@ -353,7 +354,39 @@ bool AudioEngine::start(int outputDeviceIndex)
         deviceReady_ = false;
         return false;
     }
+    // Capture is a separate device so existing playback-device routing remains unchanged.
+    ma_device_config inputConfig = ma_device_config_init(ma_device_type_capture);
+    inputConfig.capture.format = ma_format_f32;
+    inputConfig.capture.channels = 1;
+    inputConfig.sampleRate = 48000;
+    inputConfig.periodSizeInFrames = 256;
+    inputConfig.dataCallback = &AudioEngine::microphoneCallback;
+    inputConfig.pUserData = this;
+    if (ma_device_init(ctx, &inputConfig, &microphoneDevice_) == MA_SUCCESS) {
+        if (ma_device_start(&microphoneDevice_) == MA_SUCCESS) microphoneReady_ = true;
+        else ma_device_uninit(&microphoneDevice_);
+    }
     return true;
+}
+
+bool AudioEngine::microphoneAvailable() const noexcept { return microphoneReady_; }
+void AudioEngine::setMicrophoneEnabled(bool enabled) noexcept { microphoneEnabled_.store(enabled && microphoneReady_, std::memory_order_release); }
+void AudioEngine::setMicrophoneGain(float gain) noexcept { microphoneGain_.store(std::clamp(gain, 0.0f, 2.0f), std::memory_order_relaxed); }
+void AudioEngine::setMicrophoneEcho(float amount) noexcept { microphoneEcho_.store(std::clamp(amount, 0.0f, 0.85f), std::memory_order_relaxed); }
+
+void AudioEngine::microphoneCallback(ma_device* device, void*, const void* input, ma_uint32 frames)
+{
+    if (!device || !input) return;
+    auto* self = static_cast<AudioEngine*>(device->pUserData);
+    if (!self) return;
+    const auto* samples = static_cast<const float*>(input);
+    auto write = self->microphoneWrite_.load(std::memory_order_relaxed);
+    const auto read = self->microphoneRead_.load(std::memory_order_acquire);
+    const auto available = MicrophoneRingFrames - static_cast<std::size_t>(write - read);
+    const auto count = std::min<std::size_t>(frames, available);
+    for (std::size_t i = 0; i < count; ++i)
+        self->microphoneRing_[static_cast<std::size_t>((write + i) % MicrophoneRingFrames)] = samples[i];
+    self->microphoneWrite_.store(write + count, std::memory_order_release);
 }
 
 void AudioEngine::load(int deck, const std::string& path)
@@ -801,6 +834,25 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
             frequencyBands_[1][band].store(spectrumB[band], std::memory_order_relaxed);
         }
         mixer_.process(a.data(), b.data(), mixed.data(), count, fourChannel ? cue.data() : nullptr, cueA, cueB);
+        const bool voiceOn = microphoneEnabled_.load(std::memory_order_acquire);
+        const float voiceGain = microphoneGain_.load(std::memory_order_relaxed);
+        const float echoAmount = microphoneEcho_.load(std::memory_order_relaxed);
+        auto micRead = microphoneRead_.load(std::memory_order_relaxed);
+        const auto micWrite = microphoneWrite_.load(std::memory_order_acquire);
+        for (std::size_t frame = 0; frame < count; ++frame) {
+            float voice = 0.0f;
+            if (voiceOn && micRead < micWrite) {
+                voice = microphoneRing_[static_cast<std::size_t>(micRead % MicrophoneRingFrames)];
+                ++micRead;
+            }
+            const float delayed = microphoneDelay_[microphoneDelayPosition_];
+            microphoneDelay_[microphoneDelayPosition_] = voice + delayed * 0.35f;
+            microphoneDelayPosition_ = (microphoneDelayPosition_ + 1) % microphoneDelay_.size();
+            const float processed = voice * voiceGain + delayed * echoAmount;
+            mixed[frame * 2] = std::clamp(mixed[frame * 2] + processed, -1.0f, 1.0f);
+            mixed[frame * 2 + 1] = std::clamp(mixed[frame * 2 + 1] + processed, -1.0f, 1.0f);
+        }
+        microphoneRead_.store(micRead, std::memory_order_release);
         const auto masterSpectrum = fftSpectrumBands(mixed.data(), count);
         for (std::size_t band = 0; band < masterSpectrum.size(); ++band)
             masterFrequencyBands_[band].store(masterSpectrum[band], std::memory_order_relaxed);
