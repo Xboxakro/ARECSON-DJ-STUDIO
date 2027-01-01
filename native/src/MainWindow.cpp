@@ -2289,6 +2289,70 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     bpmLegend->setAlignment(Qt::AlignCenter);
     bpmLegend->setStyleSheet("color:#8290a8;font-size:8px;border:0;");
     bpmMatchLayout->addWidget(bpmLegend);
+
+    auto *bpmLibraryHeading = new QLabel("BIBLIOTECA · SELECCIONA UNA CANCIÓN Y CÁRGALA EN UN DECK");
+    bpmLibraryHeading->setStyleSheet("color:#aeb8cc;font-size:9px;font-weight:900;border:0;");
+    bpmMatchLayout->addWidget(bpmLibraryHeading);
+    auto *bpmTrackList = new QListWidget(bpmMatchPage);
+    bpmTrackList->setObjectName("bpmTrackPicker");
+    bpmTrackList->setMinimumHeight(54);
+    bpmTrackList->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+    bpmTrackList->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    bpmTrackList->setStyleSheet("QListWidget{background:#0b0e16;border:1px solid #343b52;border-radius:6px;color:#edf0fa;padding:2px;} QListWidget::item{padding:5px;border-bottom:1px solid #202638;} QListWidget::item:selected{background:#493d70;color:white;} QScrollBar:vertical{background:#111827;width:13px;margin:2px;border-radius:5px;} QScrollBar::handle:vertical{background:#697896;min-height:22px;border-radius:5px;} QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0;}");
+    bpmMatchLayout->addWidget(bpmTrackList, 1);
+    auto syncBpmPicker = [trackLibrary, bpmTrackList] {
+        const QString selectedPath = bpmTrackList->currentItem()
+            ? bpmTrackList->currentItem()->data(Qt::UserRole).toString() : QString();
+        bpmTrackList->clear();
+        for (int i = 0; i < trackLibrary->count(); ++i) {
+            const auto *source = trackLibrary->item(i);
+            auto *item = new QListWidgetItem(source->text(), bpmTrackList);
+            item->setData(Qt::UserRole, source->data(Qt::UserRole));
+            item->setToolTip(source->toolTip());
+            if (!selectedPath.isEmpty() && item->data(Qt::UserRole).toString() == selectedPath)
+                bpmTrackList->setCurrentItem(item);
+        }
+        if (bpmTrackList->count() > 0 && !bpmTrackList->currentItem())
+            bpmTrackList->setCurrentRow(0);
+    };
+    syncBpmPicker();
+    connect(trackLibrary->model(), &QAbstractItemModel::rowsInserted, bpmTrackList,
+            [syncBpmPicker](const QModelIndex &, int, int) { syncBpmPicker(); });
+    connect(trackLibrary->model(), &QAbstractItemModel::rowsRemoved, bpmTrackList,
+            [syncBpmPicker](const QModelIndex &, int, int) { syncBpmPicker(); });
+    connect(trackLibrary->model(), &QAbstractItemModel::modelReset, bpmTrackList, syncBpmPicker);
+    auto *bpmLoadButtons = new QHBoxLayout;
+    auto *bpmLoadA = new QPushButton("CARGAR EN DECK A");
+    auto *bpmLoadB = new QPushButton("CARGAR EN DECK B");
+    bpmLoadA->setObjectName("bpmLoadDeckA");
+    bpmLoadB->setObjectName("bpmLoadDeckB");
+    bpmLoadA->setStyleSheet("QPushButton{background:#17334a;color:#a8ddff;border:1px solid #397da5;border-radius:5px;padding:6px;font-size:9px;font-weight:900;} QPushButton:hover{background:#225273;}");
+    bpmLoadB->setStyleSheet("QPushButton{background:#34234b;color:#e0c3ff;border:1px solid #7953a0;border-radius:5px;padding:6px;font-size:9px;font-weight:900;} QPushButton:hover{background:#50336f;}");
+    bpmLoadButtons->addWidget(bpmLoadA);
+    bpmLoadButtons->addWidget(bpmLoadB);
+    bpmMatchLayout->addLayout(bpmLoadButtons);
+    auto loadBpmPickerTrack = [this, bpmTrackList](bool deckA) {
+        auto *item = bpmTrackList->currentItem();
+        if (!item) {
+            statusBar()->showMessage("Selecciona primero una canción de la lista.", 3000);
+            return;
+        }
+        const QString path = item->data(Qt::UserRole).toString();
+        if (!QFileInfo::exists(path)) {
+            statusBar()->showMessage("El archivo ya no existe en la biblioteca.", 4000);
+            return;
+        }
+        Deck *deck = deckA ? &leftDeck : &rightDeck;
+        WaveformWidget *waveform = deckA ? leftWaveform : rightWaveform;
+        if (waveform) waveform->loadFile(path);
+        deck->load(QUrl::fromLocalFile(path));
+        statusBar()->showMessage(QString("Cargando %1 en DECK %2 · análisis BPM en curso")
+            .arg(QFileInfo(path).fileName(), deckA ? "A" : "B"), 4000);
+    };
+    connect(bpmLoadA, &QPushButton::clicked, this, [loadBpmPickerTrack] { loadBpmPickerTrack(true); });
+    connect(bpmLoadB, &QPushButton::clicked, this, [loadBpmPickerTrack] { loadBpmPickerTrack(false); });
+    bpmTrackList->setToolTip("Lista desplazable: usa la rueda del ratón o la barra vertical para recorrer las canciones.");
+
     multiView->addWidget(bpmMatchPage);
     auto bpmColour = [](float bpm) {
         if (bpm < 100.0f) return QString("#69a9ff");
