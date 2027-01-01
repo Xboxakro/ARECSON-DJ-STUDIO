@@ -2,14 +2,14 @@
 
 **Rama activa:** `recovery-layout-2027-01-01`  
 **Última actualización:** 2027-01-01  
-**Último cambio de interfaz:** `1efc1f1a999cf31d8f9b8e7db82d246f401811d5`
+**Último cambio de interfaz:** `fca250811b75fc429abb462b0c1f945dea14dc56`
 
 ## Paso actual: controles esenciales de la superficie inferior
 
 Se han hecho visibles controles que ya existían en la interfaz Qt pero estaban ocultos por estilos transparentes o etiquetas ocultas. Se han conservado sus conexiones y lógica existentes.
 
 ### Deck A y Deck B
-- Banco de cuatro pads numerados (1–4), ahora visibles e iluminados; acento cian para A y ámbar para B.
+- Fila horizontal de cuatro pads numerados (1–4), ahora visibles e iluminados; acento cian para A y ámbar para B.
 - Selector **PAD MODE** visible junto al banco de pads.
 - Fila inferior de transporte visible: **SYNC**, **CUE** y **PLAY/PAUSE**.
 - Se mantienen los callbacks de Hot Cue, cambio de modo, SYNC, retorno al punto CUE y reproducción/pausa.
