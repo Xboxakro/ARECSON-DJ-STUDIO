@@ -3242,7 +3242,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     {
         auto *fxStudioButton = new QPushButton("FX STUDIO");
         fxStudioButton->setObjectName(deck == &leftDeck ? "fxStudioA" : "fxStudioB");
-        fxStudioButton->setFixedSize(76, 32);
+        fxStudioButton->setFixedSize(66, 32);
         fxStudioButton->setToolTip("Abrir rack de efectos independiente para este deck");
         fxStudioButton->setStyleSheet(
             "QPushButton{background:#242038;color:#d9c8ff;border:1px solid #8068b5;"
@@ -3252,7 +3252,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         auto *fx4Button = new QPushButton("FX 4");
         fx4Button->setObjectName("softwareFx4");
         fx4Button->setCheckable(true);
-        fx4Button->setFixedSize(42, 30);
+        fx4Button->setFixedSize(34, 30);
         fx4Button->setToolTip("FX 4 · Phaser DSP. Pulsa para activar/desactivar.");
         fx4Button->setStyleSheet(
             "QPushButton{background:#28203c;color:#d9c8ff;border:1px solid #8e73c4;"
