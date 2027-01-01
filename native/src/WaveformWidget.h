@@ -13,13 +13,25 @@ public:
     ~WaveformWidget() override;
     void loadFile(const QString &path);
     void setPosition(qint64 positionMs, qint64 durationMs);
+    void setBpm(float bpm);
+    void setZoom(float zoom);
 protected:
     void paintEvent(QPaintEvent *event) override;
+    void wheelEvent(QWheelEvent *event) override;
 private:
+    struct WaveformBin {
+        float low = 0.0f;
+        float mid = 0.0f;
+        float high = 0.0f;
+    };
     void analyze(QString path);
     mutable std::mutex mutex_;
-    std::vector<float> peaks_;
+    std::vector<WaveformBin> peaks_;
     std::thread worker_;
     double progress_ = 0.0;
+    qint64 durationMs_ = 0;
+    float bpm_ = 0.0f;
+    float zoom_ = 1.0f;
+    double viewStart_ = 0.0;
     bool analyzing_ = false;
 };
