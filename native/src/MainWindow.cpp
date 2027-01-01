@@ -216,7 +216,7 @@ protected:
     void paintEvent(QPaintEvent *) override
     {
         QPainter p(this); p.setRenderHint(QPainter::Antialiasing);
-        p.fillRect(rect(), QColor("#090d16"));
+        // Transparent spectrum overlay: the physical photograph remains visible beneath it.
         const QRectF area = rect().adjusted(10, 7, -10, -17);
         p.setPen(QPen(QColor("#263149"), 1));
         for (int i=1;i<4;++i) p.drawLine(QPointF(area.left(),area.top()+area.height()*i/4.0), QPointF(area.right(),area.top()+area.height()*i/4.0));
@@ -574,7 +574,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         "#diyExpansionRail{background:transparent;border:0;border-radius:0;}");
     auto *diyRailLayout = new QHBoxLayout(diyExpansionRail);
     diyRailLayout->setContentsMargins(8, 5, 8, 5);
-    diyRailLayout->setSpacing(8);
+    diyRailLayout->setSpacing(4);
     QLabel *railTrackA = nullptr, *railTimeA = nullptr, *railBpmA = nullptr;
     QLabel *railTrackB = nullptr, *railTimeB = nullptr, *railBpmB = nullptr;
     auto makeDeckMonitor = [this, diyExpansionRail](const QString &deckName,
@@ -584,7 +584,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         panel->setMinimumWidth(180);
         panel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         panel->setStyleSheet("QFrame#deckMonitor" + deckName +
-            "{background:#080c14;border:1px solid #46516a;border-radius:6px;}");
+            "{background:transparent;border:0;border-radius:0;}");
         auto *v = new QVBoxLayout(panel);
         v->setContentsMargins(10, 5, 10, 5);
         v->setSpacing(3);
@@ -599,16 +599,18 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         time->setStyleSheet("color:#ffb18f;font-size:10px;font-weight:800;border:0;");
         auto *bpm = new QLabel("BPM  —  ·  SIN ANÁLISIS");
         bpm->setStyleSheet("color:#91d8ff;font-size:10px;font-weight:900;border:0;");
-        v->addWidget(heading);
-        v->addWidget(track, 1);
-        v->addWidget(time);
-        v->addWidget(bpm);
+        // The printed face is the artwork; keep metadata in the software
+        // status area and reserve this strip for the live spectrum only.
+        heading->hide();
+        track->hide();
+        time->hide();
+        bpm->hide();
         const int analyzerDeck = deckName == "DECK A" ? 0 : 1;
         auto *frequencyLines = new FrequencyLinesWidget([this, analyzerDeck](int band) {
             return engine.frequencyLevel(analyzerDeck, band);
         }, panel);
-        frequencyLines->setMinimumHeight(40);
-        frequencyLines->setMaximumHeight(46);
+        frequencyLines->setMinimumHeight(76);
+        frequencyLines->setMaximumHeight(88);
         frequencyLines->setToolTip("Espectro de frecuencias en directo del audio de este deck.");
         frequencyLines->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         v->addWidget(frequencyLines);
@@ -620,6 +622,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *leftMonitor = makeDeckMonitor("DECK A", &railTrackA, &railTimeA, &railBpmA);
     auto *rightMonitor = makeDeckMonitor("DECK B", &railTrackB, &railTimeB, &railBpmB);
     auto *diyRailLabel = new QLabel("ARECSON");
+    diyRailLabel->hide();
     diyRailLabel->setAlignment(Qt::AlignCenter);
     diyRailLabel->setMinimumWidth(112);
     diyRailLabel->setMaximumWidth(150);
