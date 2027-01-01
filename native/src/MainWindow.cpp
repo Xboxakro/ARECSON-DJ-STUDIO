@@ -761,7 +761,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             dial->setValue(5);
             dial->setNotchesVisible(true);
             dial->setWrapping(false);
-            dial->setFixedSize(42,42);
+            // Keep each rotary control legible while allowing the physical
+            // mixer strip to scale down with the complete controller shell.
+            dial->setMinimumSize(32,32);
+            dial->setMaximumSize(42,42);
+            dial->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
             dial->setToolTip(label);
             auto *value = new QLabel("5");
             value->setAlignment(Qt::AlignHCenter);
@@ -818,8 +822,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         auto *fader = new QSlider(Qt::Vertical);
         fader->setRange(0,100);
         fader->setValue(85);
-        fader->setMinimumHeight(220);
-        fader->setMinimumWidth(24);
+        fader->setMinimumHeight(120);
+        fader->setMinimumWidth(18);
+        fader->setMaximumWidth(28);
+        fader->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
         faderRow->addWidget(fader, 1, Qt::AlignHCenter | Qt::AlignVCenter);
         *channelVolume = fader;
         connect(fader, &QSlider::valueChanged, this, [this](int) { updateMix(); });
@@ -832,8 +838,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         meter->setOrientation(Qt::Vertical);
         meter->setRange(0,1000);
         meter->setTextVisible(false);
-        meter->setFixedWidth(13);
-        meter->setMinimumHeight(220);
+        meter->setFixedWidth(11);
+        meter->setMinimumHeight(120);
+        meter->setMaximumWidth(16);
+        meter->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
         meter->setInvertedAppearance(false);
         meter->setStyleSheet(
             "QProgressBar{background:#151b27;border:1px solid #414968;border-radius:3px;}"
