@@ -218,7 +218,7 @@ protected:
                 p.save();
                 p.setClipPath(hubClip);
                 p.translate(platter.center());
-                p.rotate(property(rotationKey.toLatin1().constData()).toReal());
+                p.rotate(property(rotationKey.toLatin1().constData()).toDouble());
                 const qreal logoSide = d*.25;
                 p.drawPixmap(QRectF(-logoSide/2, -logoSide/2, logoSide, logoSide),
                              arecsonHubLogo, arecsonHubLogo.rect());
@@ -1712,7 +1712,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             const QString rotationKey = "jogRotation" + deck;
             if (!controllerShell->property(playingKey.toLatin1().constData()).toBool()) continue;
             const qreal angle = std::fmod(
-                controllerShell->property(rotationKey.toLatin1().constData()).toReal() + 2.4, 360.0);
+                controllerShell->property(rotationKey.toLatin1().constData()).toDouble() + 2.4, 360.0);
             controllerShell->setProperty(rotationKey.toLatin1().constData(), angle);
             spinning = true;
         }
