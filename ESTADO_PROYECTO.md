@@ -2,7 +2,8 @@
 
 **Rama activa:** `recovery-layout-2027-01-01`  
 **Última actualización:** 2027-01-01  
-**Último cambio de interfaz:** `ee3c4136ae1edcdb542a4bb1fd706467c375f836`
+**Último bloque funcional:** monitor MIDI en tiempo real, Pad FX momentáneos, Roll/Stutter inicial y transporte CUE.
+**Último commit:** `4ddef1c5402e237bb71e423c237f0fc6d0956e82`
 
 ## Paso actual: controles esenciales de la superficie inferior
 
@@ -33,12 +34,37 @@ Se han hecho visibles controles que ya existían en la interfaz Qt pero estaban 
 - Reducidos márgenes y alturas de las líneas de tiempo y del jog para priorizar la visibilidad completa de DECK A y DECK B en 1920×1080.
 - Altura mínima del panel de control flexibilizada y controles de transporte compactados para evitar recortes inferiores.
 
+## Bloque funcional: Pad Modes, transporte y diagnóstico MIDI
+
+### Modos de Pad
+- **CUE / Hot Cue:** conserva los cuatro puntos Hot Cue por deck y el disparo desde los pads.
+- **LOOP:** pads 1–4 activan bucles de 1, 2, 4 y 8 beats; el acceso a 1/4 beat sigue disponible en los controles de loop.
+- **SAMPLER:** cuatro slots por deck, con carga de archivos y disparo sobre la mezcla sin detener la reproducción.
+- **EFFECT:** los pads son momentáneos (DSP activo mientras se mantienen pulsados): Echo, Reverb, Flanger y Roll/Stutter.
+- **Roll/Stutter:** añadido un modo DSP de repetición de 1/4 beat con retardo nominal de 125 ms (referencia 120 BPM). La sincronización exacta del tamaño del roll al BPM detectado de cada pista queda pendiente de calibración.
+
+### Transporte
+- **SYNC:** se conserva la igualación de tempo y el alineamiento de fase usando BPM y beat offset analizados.
+- **CUE:** al estar pausado fija el punto Cue y activa preescucha mientras se mantiene pulsado; al estar reproduciendo vuelve al punto Cue.
+- **PLAY/PAUSE:** mantiene el control de reproducción existente y la indicación visual sincronizada.
+
+### Monitor MIDI en tiempo real
+- Añadido en **AJUSTES MIDI Y AUDIO** un monitor de solo lectura con hora, canal MIDI, tipo de mensaje, número de nota/CC, valor y byte de estado.
+- Registra mensajes entrantes sin asumir números de nota/CC de la Numark.
+- Incluye botón para limpiar el registro y conserva el aprendizaje MIDI existente.
+
+### Límites de validación
+- El monitor permite recopilar el mapa real de la Party Mix Live; el mapeo bidireccional definitivo no se fijará hasta recibir y verificar el registro físico del usuario.
+- El envío de LED MIDI depende de los mensajes de salida que la controladora acepte; requiere prueba física.
+- El Roll/Stutter usa por ahora un cuarto de beat nominal a 120 BPM; falta enlazar su longitud al BPM del deck para sincronía exacta.
+- El CUE momentáneo y los Pad FX deben comprobarse con pulsación y liberación MIDI reales, además de ratón.
+
 ## Verificación pendiente
 - [ ] GitHub Actions: compilación Windows.
 - [ ] GitHub Actions: compilación Linux.
-- [ ] Pruebas DSP.
+- [ ] Pruebas DSP (incluido Roll/Stutter y liberación de Pad FX).
 - [ ] Revisar captura de interfaz a 1920×1080; comprobar barra ARECSON, ambas formas de onda completas, pads 2×2, transporte y crossfader sin recortes.
-- [ ] Prueba física MIDI con Numark Party Mix Live.
+- [ ] Prueba física MIDI con Numark Party Mix Live: recopilar eventos de todos los controles, fijar mapa bidireccional y validar LEDs.
 
 ## Siguientes tareas conocidas
 1. Verificar y corregir la comunicación MIDI real de los botones de la Numark.
