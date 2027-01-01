@@ -75,6 +75,24 @@ protected:
     }
 };
 
+class PhotoDial final : public QDial
+{
+public:
+    explicit PhotoDial(QWidget *parent = nullptr) : QDial(parent)
+    {
+        setAttribute(Qt::WA_TranslucentBackground);
+        setAttribute(Qt::WA_NoSystemBackground);
+        setAutoFillBackground(false);
+        setStyleSheet("background:transparent;border:0;");
+    }
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        // Keep QDial's native mouse/keyboard interaction, but let the
+        // physical rotary control printed on the photo remain visible.
+    }
+};
+
 class JogPlatterWidget final : public QWidget
 {
 public:
@@ -643,7 +661,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     browseCaption->setAlignment(Qt::AlignCenter);
     browseCaption->hide();
     browseCaption->setStyleSheet("color:#d7dce8;font-size:9px;font-weight:1000;letter-spacing:1px;background:transparent;border:0;");
-    auto *browseDial = new QDial;
+    auto *browseDial = new PhotoDial;
     browseDial->setObjectName("physicalBrowseDial");
     browseDial->setRange(0, 0);
     browseDial->setNotchesVisible(false);
@@ -695,7 +713,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     masterLabel->hide();
     masterLabel->setStyleSheet("color:#ffb18f;font-weight:900;letter-spacing:1px");
     mainGainColumn->addWidget(masterLabel);
-    masterVolume = new QDial;
+    masterVolume = new PhotoDial;
     masterVolume->setRange(0,100);
     masterVolume->setValue(85);
     masterVolume->setNotchesVisible(false);
@@ -712,7 +730,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     cueVolLabel->hide();
     cueVolLabel->setStyleSheet("color:#aeb6ca;font-size:9px;font-weight:800");
     cueGainColumn->addWidget(cueVolLabel);
-    cueVolume = new QDial;
+    cueVolume = new PhotoDial;
     cueVolume->setRange(0,100);
     cueVolume->setValue(85);
     cueVolume->setNotchesVisible(false);
@@ -755,6 +773,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         auto *pflButton = midiButtons.value(suffix == "_A" ? "CUE_A" : "CUE_B", nullptr);
         if (pflButton) {
             pflButton->setText("");
+            pflButton->setIcon(QIcon());
             pflButton->setStyleSheet("QPushButton{background:transparent;color:transparent;border:0;padding:0;} QPushButton:checked,QPushButton:pressed{background:transparent;color:transparent;border:0;}");
             pflButton->setToolTip("Preescucha (PFL) del canal en auriculares");
             pflButton->setFixedSize(30, 30);
@@ -779,7 +798,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             caption->setAlignment(Qt::AlignHCenter);
             caption->hide();
             caption->setStyleSheet("font-size:10px;font-weight:900;color:#c3b9ff");
-            auto *dial = new QDial;
+            auto *dial = new PhotoDial;
             // Zero is a real endpoint for LEVEL and both EQ bands; 5 is unity/flat.
             dial->setObjectName(QString("physical_%1%2").arg(key, suffix));
             dial->setStyleSheet("QDial{background:transparent;border:0;}");
