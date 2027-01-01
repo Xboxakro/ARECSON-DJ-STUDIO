@@ -1201,6 +1201,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         echo->setValue(0);
         echo->setEnabled(engine.microphoneAvailable());
         layout->addWidget(echo);
+        auto *reverbLabel = new QLabel("REVERB · AMBIENTE", &dialog);
+        layout->addWidget(reverbLabel);
+        auto *reverb = new QSlider(Qt::Horizontal, &dialog);
+        reverb->setRange(0, 90);
+        reverb->setValue(0);
+        reverb->setEnabled(engine.microphoneAvailable());
+        layout->addWidget(reverb);
         auto *effectLabel = new QLabel("VOICE FX · PROCESAMIENTO EN TIEMPO REAL", &dialog);
         layout->addWidget(effectLabel);
         auto *effect = new QComboBox(&dialog);
@@ -1214,10 +1221,65 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         auto *hint = new QLabel("MIC ON activa la escucha del micrófono por la salida principal. El eco se mezcla después del efecto; evita orientar el micrófono hacia los altavoces para prevenir acoples.", &dialog);
         hint->setWordWrap(true);
         layout->addWidget(hint);
+        auto *recordTitle = new QLabel("VOICE RECORDER · GRABAR VOZ + MASTER", &dialog);
+        recordTitle->setStyleSheet("color:#66d9c8;font-weight:900;font-size:15px;margin-top:8px;");
+        layout->addWidget(recordTitle);
+        auto *recordStatus = new QLabel("Listo para grabar. WAV con voz y efectos aplicados en tiempo real.", &dialog);
+        recordStatus->setWordWrap(true);
+        layout->addWidget(recordStatus);
+        auto *recordButtons = new QHBoxLayout;
+        auto *recordStart = new QPushButton("● GRABAR WAV", &dialog);
+        auto *recordStop = new QPushButton("■ DETENER Y GUARDAR", &dialog);
+        recordStop->setEnabled(false);
+        recordButtons->addWidget(recordStart);
+        recordButtons->addWidget(recordStop);
+        layout->addLayout(recordButtons);
+        auto *recordTimer = new QTimer(&dialog);
+        recordTimer->setInterval(150);
+        connect(recordTimer, &QTimer::timeout, &dialog, [this, recordStatus, recordStart, recordStop] {
+            if (engine.isRecording()) {
+                recordStatus->setText(engine.recordingFailed()
+                    ? "Error al escribir la grabación."
+                    : "REC · Grabando master con voz y efectos procesados…");
+                recordStart->setEnabled(false);
+                recordStop->setEnabled(true);
+            } else if (recordStop->isEnabled()) {
+                recordStatus->setText(engine.recordingFailed()
+                    ? "No se pudo guardar el archivo. Comprueba permisos y espacio."
+                    : "Grabación WAV finalizada y guardada.");
+                recordStart->setEnabled(true);
+                recordStop->setEnabled(false);
+            }
+        });
+        recordTimer->start();
+        connect(recordStart, &QPushButton::clicked, &dialog, [this, &dialog, recordStatus, recordStart, recordStop] {
+            if (!engine.microphoneAvailable()) {
+                QMessageBox::warning(&dialog, "VOICE RECORDER", "Selecciona primero una entrada de micrófono disponible.");
+                return;
+            }
+            const QString folder = QStandardPaths::writableLocation(QStandardPaths::MusicLocation) + "/ARECSON Grabaciones";
+            QDir().mkpath(folder);
+            const QString suggested = folder + "/ARECSON_VOICE_" +
+                QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss") + ".wav";
+            const QString path = QFileDialog::getSaveFileName(&dialog, "Guardar grabación de voz", suggested, "Audio WAV (*.wav)");
+            if (path.isEmpty()) return;
+            if (!engine.startRecording(path.toStdString())) {
+                recordStatus->setText("No se pudo iniciar. Comprueba si ya hay otra grabación activa.");
+                return;
+            }
+            engine.setMicrophoneEnabled(true);
+            recordStatus->setText("Preparando grabación…");
+            recordStart->setEnabled(false);
+            recordStop->setEnabled(true);
+        });
+        connect(recordStop, &QPushButton::clicked, &dialog, [this, recordStatus] {
+            engine.stopRecording();
+            recordStatus->setText("Finalizando WAV y guardando los últimos datos…");
+        });
         auto *close = new QPushButton("CERRAR", &dialog);
         layout->addWidget(close);
         connect(inputDevice, qOverload<int>(&QComboBox::currentIndexChanged), &dialog,
-                [this, inputDevice, status, enabled, gain, echo, effect, micMeter](int index) {
+                [this, inputDevice, status, enabled, gain, echo, reverb, effect, micMeter](int index) {
             const bool wasEnabled = enabled->isChecked();
             const bool opened = engine.startMicrophone(index == 0 ? -1 : index - 1);
             if (opened && wasEnabled) engine.setMicrophoneEnabled(true);
@@ -1229,12 +1291,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             micMeter->setEnabled(opened);
             gain->setEnabled(opened);
             echo->setEnabled(opened);
+            reverb->setEnabled(opened);
             effect->setEnabled(opened);
             if (!opened) enabled->setChecked(false);
         });
         connect(enabled, &QCheckBox::toggled, this, [this](bool on) { engine.setMicrophoneEnabled(on); });
         connect(gain, &QSlider::valueChanged, this, [this](int value) { engine.setMicrophoneGain(value / 100.0f); });
         connect(echo, &QSlider::valueChanged, this, [this](int value) { engine.setMicrophoneEcho(value / 100.0f); });
+        connect(reverb, &QSlider::valueChanged, this, [this](int value) { engine.setMicrophoneReverb(value / 100.0f); });
         connect(effect, qOverload<int>(&QComboBox::currentIndexChanged), this,
                 [this](int index) { engine.setMicrophoneEffect(index); });
         connect(close, &QPushButton::clicked, &dialog, &QDialog::accept);
