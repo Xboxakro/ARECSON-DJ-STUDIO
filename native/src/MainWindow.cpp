@@ -2345,8 +2345,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         "QLabel#libraryEmptyState{color:#9eacc2;background:#101827;"
         "border:1px dashed #465873;border-radius:8px;padding:18px;"
         "font-size:11px;font-weight:800;line-height:1.5;}");
-    libraryLayout->addWidget(libraryEmptyState, 1);
     auto *trackLibrary = new TrackLibraryWidget(libraryPanel);
+    // Empty state and song list share one stack: never split the library height
+    // between two competing expanding widgets (which previously left a dead
+    // black rectangle when the library was empty).
+    auto *libraryContent = new QStackedWidget(libraryPanel);
+    libraryContent->setObjectName("musicLibraryContent");
+    libraryContent->addWidget(libraryEmptyState);
+    libraryContent->addWidget(trackLibrary);
+    libraryLayout->addWidget(libraryContent, 1);
     // Whole-library BPM analysis runs off the GUI thread. Results are matched
     // by canonical path so removing/reordering an item cannot leave a dangling pointer.
     QPointer<QListWidget> libraryGuard(trackLibrary);
@@ -2401,18 +2408,21 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     trackLibrary->setMinimumHeight(0);
     trackLibrary->setMaximumHeight(410); // Unas diez filas visibles; el resto se recorre con la rueda.
     trackLibrary->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    libraryEmptyState->setVisible(trackLibrary->count() == 0);
     trackLibrary->setUniformItemSizes(true);
     trackLibrary->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     trackLibrary->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     trackLibrary->setStyleSheet("QListWidget{background:#0b0e16;border:1px solid #343b52;border-radius:7px;color:#edf0fa;padding:4px;} QListWidget::item{padding:7px;border-bottom:1px solid #202638; min-height:26px;} QListWidget::item:selected{background:#493d70;color:white;}");
-    libraryLayout->addWidget(trackLibrary, 1);
-    connect(trackLibrary->model(), &QAbstractItemModel::rowsInserted, libraryEmptyState,
-            [trackLibrary, libraryEmptyState] { libraryEmptyState->setVisible(trackLibrary->count() == 0); });
-    connect(trackLibrary->model(), &QAbstractItemModel::rowsRemoved, libraryEmptyState,
-            [trackLibrary, libraryEmptyState] { libraryEmptyState->setVisible(trackLibrary->count() == 0); });
-    connect(trackLibrary->model(), &QAbstractItemModel::modelReset, libraryEmptyState,
-            [trackLibrary, libraryEmptyState] { libraryEmptyState->setVisible(trackLibrary->count() == 0); });
+    auto updateLibraryContent = [trackLibrary, libraryContent] {
+        libraryContent->setCurrentWidget(trackLibrary->count() == 0
+            ? libraryContent->widget(0) : trackLibrary);
+    };
+    updateLibraryContent();
+    connect(trackLibrary->model(), &QAbstractItemModel::rowsInserted, libraryContent,
+            [updateLibraryContent](const QModelIndex &, int, int) { updateLibraryContent(); });
+    connect(trackLibrary->model(), &QAbstractItemModel::rowsRemoved, libraryContent,
+            [updateLibraryContent](const QModelIndex &, int, int) { updateLibraryContent(); });
+    connect(trackLibrary->model(), &QAbstractItemModel::modelReset, libraryContent,
+            updateLibraryContent);
     auto *leftTabs = new QTabWidget(libraryDock);
     leftTabs->setObjectName("arecsonLeftWorkspaceTabs");
     leftTabs->setDocumentMode(true);
