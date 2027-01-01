@@ -38,6 +38,7 @@ public:
     void setMicrophoneReverb(float amount) noexcept;
     void setMicrophoneEffect(int effect) noexcept;
     void setMicrophoneFilter(int mode) noexcept;
+    void setRollSubdivision(int subdivisionIndex) noexcept;
     std::vector<OutputDevice> outputDevices() const;
     bool hasIndependentCueOutput() const noexcept;
     bool startRecording(const std::string& path);
@@ -142,6 +143,7 @@ private:
     std::atomic<float> microphonePeak_{0.0f};
     std::atomic<int> microphoneEffect_{0};
     std::atomic<int> microphoneFilterMode_{0};
+    std::atomic<int> rollSubdivisionIndex_{1};
     float microphoneFilterModeSmoothed_ = 0.0f;
     float microphoneVoiceHpIn_ = 0.0f;
     float microphoneVoiceHpOut_ = 0.0f;
