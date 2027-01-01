@@ -731,10 +731,18 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto buildChannelStrip = [this, channelRow](const QString &title, Deck *deck,
                                                 const QString &suffix, QSlider **channelVolume,
                                                 QProgressBar **meterOut) {
-        auto *strip = new QGroupBox(title);
+        auto *strip = new QGroupBox;
+        strip->setObjectName(suffix == "_A" ? "flatChannelA" : "flatChannelB");
+        strip->setTitle(QString());
+        strip->setStyleSheet(QString("QGroupBox#%1{background:transparent;border:0;margin:0;padding:0;}")
+                             .arg(strip->objectName()));
         auto *stripLayout = new QVBoxLayout(strip);
-        stripLayout->setContentsMargins(5, 8, 5, 6);
-        stripLayout->setSpacing(5);
+        stripLayout->setContentsMargins(3, 2, 3, 2);
+        stripLayout->setSpacing(3);
+        auto *stripCaption = new QLabel(title);
+        stripCaption->setAlignment(Qt::AlignHCenter);
+        stripCaption->setStyleSheet("color:#aeb6ca;font-size:9px;font-weight:900;letter-spacing:1px;background:transparent;border:0;");
+        stripLayout->addWidget(stripCaption);
 
         // Three rotary controls (LEVEL, TREBLE, BASS) and a separate
         // long FILTER slider, matching the physical Party Mix Live channel strip.
