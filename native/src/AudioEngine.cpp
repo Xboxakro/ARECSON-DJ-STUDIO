@@ -441,6 +441,12 @@ float AudioEngine::frequencyLevel(int deck, int band) const noexcept
     return frequencyBands_[static_cast<std::size_t>(deck)][static_cast<std::size_t>(band)].load(std::memory_order_relaxed);
 }
 
+float AudioEngine::masterFrequencyLevel(int band) const noexcept
+{
+    if (band < 0 || band >= 8) return 0.0f;
+    return masterFrequencyBands_[static_cast<std::size_t>(band)].load(std::memory_order_relaxed);
+}
+
 float AudioEngine::detectedBpm(int deck) const noexcept
 {
     if (deck < 0 || deck > 1) return 0.0f;
@@ -683,6 +689,9 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
             frequencyBands_[1][band].store(spectrumB[band], std::memory_order_relaxed);
         }
         mixer_.process(a.data(), b.data(), mixed.data(), count, fourChannel ? cue.data() : nullptr, cueA, cueB);
+        const auto masterSpectrum = fftSpectrumBands(mixed.data(), count);
+        for (std::size_t band = 0; band < masterSpectrum.size(); ++band)
+            masterFrequencyBands_[band].store(masterSpectrum[band], std::memory_order_relaxed);
         float peakMaster = 0.0f;
         for (std::size_t i = 0; i < count * 2; ++i)
             peakMaster = std::max(peakMaster, std::abs(mixed[i]));
