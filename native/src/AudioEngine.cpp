@@ -8,7 +8,7 @@
 #include <fstream>
 #include <limits>
 
-static float estimateTrackBpm(const std::string& path) noexcept
+static float estimateTrackBpm(const std::string& path, const std::atomic<bool>* cancel) noexcept
 {
     ma_decoder decoder{};
     const auto config = ma_decoder_config_init(ma_format_f32, 2, 48000);
@@ -24,7 +24,7 @@ static float estimateTrackBpm(const std::string& path) noexcept
     std::size_t blockFrames = 0;
     double blockEnergy = 0.0;
     ma_uint64 totalFrames = 0;
-    while (totalFrames < 48000ull * 90ull) {
+    while (totalFrames < 48000ull * 90ull && !(cancel && cancel->load(std::memory_order_acquire))) {
         ma_uint64 got = 0;
         const ma_uint64 request = std::min<ma_uint64>(4096, 48000ull * 90ull - totalFrames);
         const auto result = ma_decoder_read_pcm_frames(&decoder, pcm.data(), request, &got);
@@ -44,7 +44,8 @@ static float estimateTrackBpm(const std::string& path) noexcept
         }
     }
     ma_decoder_uninit(&decoder);
-    if (envelope.size() < 500) return 0.0f;
+    if ((cancel && cancel->load(std::memory_order_acquire)) || envelope.size() < 500)
+        return 0.0f;
 
     float maximum = 0.0f;
     for (float v : envelope) maximum = std::max(maximum, v);
@@ -99,10 +100,12 @@ AudioEngine::~AudioEngine()
         deviceReady_ = false;
     }
     for (auto& stream : streams_) stream.wake.notify_all();
+    for (auto& cancel : bpmCancel_) cancel.store(true, std::memory_order_release);
     recordingAccepting_.store(false, std::memory_order_seq_cst);
     recordingStopRequested_.store(true, std::memory_order_release);
     recordingWake_.notify_all();
     for (auto& stream : streams_) if (stream.worker.joinable()) stream.worker.join();
+    for (auto& worker : bpmWorkers_) if (worker.joinable()) worker.join();
     if (recordingWorker_.joinable()) recordingWorker_.join();
     if (contextReady_) {
         ma_context_uninit(&context_);
@@ -746,7 +749,11 @@ void AudioEngine::workerLoop(int index)
             }
         }
         if (doLoad) {
-            detectedBpm_[static_cast<std::size_t>(index)].store(0.0f, std::memory_order_release);
+            const auto deckIndex = static_cast<std::size_t>(index);
+            bpmCancel_[deckIndex].store(true, std::memory_order_release);
+            if (bpmWorkers_[deckIndex].joinable()) bpmWorkers_[deckIndex].join();
+            bpmCancel_[deckIndex].store(false, std::memory_order_release);
+            detectedBpm_[deckIndex].store(0.0f, std::memory_order_release);
             closeDecoder(s);
             s.readFrame.store(0, std::memory_order_relaxed);
             s.writeFrame.store(0, std::memory_order_relaxed);
@@ -764,8 +771,13 @@ void AudioEngine::workerLoop(int index)
                 s.duration.store(ms, std::memory_order_relaxed);
                 s.positionBaseMs.store(0.0, std::memory_order_relaxed);
                 s.position.store(0.0, std::memory_order_relaxed);
-                detectedBpm_[static_cast<std::size_t>(index)].store(
-                    estimateTrackBpm(path), std::memory_order_release);
+                // Analyze tempo independently so the decoder worker can keep
+                // filling the playback ring while the user starts the track.
+                bpmWorkers_[deckIndex] = std::thread([this, deckIndex, path] {
+                    const float tempo = estimateTrackBpm(path, &bpmCancel_[deckIndex]);
+                    if (!bpmCancel_[deckIndex].load(std::memory_order_acquire))
+                        detectedBpm_[deckIndex].store(tempo, std::memory_order_release);
+                });
             } else {
                 s.isLoaded.store(false, std::memory_order_release);
                 s.duration.store(0.0, std::memory_order_relaxed);
