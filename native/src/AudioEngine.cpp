@@ -414,6 +414,7 @@ bool AudioEngine::microphoneAvailable() const noexcept { return microphoneReady_
 void AudioEngine::setMicrophoneEnabled(bool enabled) noexcept { microphoneEnabled_.store(enabled && microphoneReady_, std::memory_order_release); }
 void AudioEngine::setMicrophoneGain(float gain) noexcept { microphoneGain_.store(std::clamp(gain, 0.0f, 2.0f), std::memory_order_relaxed); }
 void AudioEngine::setMicrophoneEcho(float amount) noexcept { microphoneEcho_.store(std::clamp(amount, 0.0f, 0.85f), std::memory_order_relaxed); }
+void AudioEngine::setMicrophoneEffect(int effect) noexcept { microphoneEffect_.store(std::clamp(effect, 0, 3), std::memory_order_relaxed); }
 
 void AudioEngine::microphoneCallback(ma_device* device, void*, const void* input, ma_uint32 frames)
 {
@@ -878,6 +879,7 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
         const bool voiceOn = microphoneEnabled_.load(std::memory_order_acquire);
         const float voiceGain = microphoneGain_.load(std::memory_order_relaxed);
         const float echoAmount = microphoneEcho_.load(std::memory_order_relaxed);
+        const int voiceEffect = microphoneEffect_.load(std::memory_order_relaxed);
         auto micRead = microphoneRead_.load(std::memory_order_relaxed);
         const auto micWrite = microphoneWrite_.load(std::memory_order_acquire);
         for (std::size_t frame = 0; frame < count; ++frame) {
@@ -887,10 +889,29 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
                 ++micRead;
                 if (voiceOn) voice = captured;
             }
+            float shaped = voice * voiceGain;
+            // Real-time voice modes run in the existing master callback:
+            // RADIO narrows the band, DISTORTION adds controlled saturation,
+            // and ROBOT applies a low-frequency ring modulator.
+            if (voiceEffect == 1) {
+                const float highPassed = 0.96f * (microphoneHighpassOutput_ +
+                    shaped - microphoneHighpassInput_);
+                microphoneHighpassInput_ = shaped;
+                microphoneHighpassOutput_ = highPassed;
+                microphoneLowpassState_ += 0.19f * (highPassed - microphoneLowpassState_);
+                shaped = std::clamp(microphoneLowpassState_ * 2.2f, -0.72f, 0.72f);
+            } else if (voiceEffect == 2) {
+                shaped = std::tanh(shaped * 3.2f) * 0.78f;
+            } else if (voiceEffect == 3) {
+                microphoneLfoPhase_ += 2.0f * 3.14159265358979323846f * 72.0f / 48000.0f;
+                if (microphoneLfoPhase_ >= 2.0f * 3.14159265358979323846f)
+                    microphoneLfoPhase_ -= 2.0f * 3.14159265358979323846f;
+                shaped *= 0.15f + 0.85f * (0.5f + 0.5f * std::sin(microphoneLfoPhase_));
+            }
             const float delayed = microphoneDelay_[microphoneDelayPosition_];
-            microphoneDelay_[microphoneDelayPosition_] = voice + delayed * 0.35f;
+            microphoneDelay_[microphoneDelayPosition_] = shaped + delayed * 0.35f;
             microphoneDelayPosition_ = (microphoneDelayPosition_ + 1) % microphoneDelay_.size();
-            const float processed = voice * voiceGain + delayed * echoAmount;
+            const float processed = shaped + delayed * echoAmount;
             mixed[frame * 2] = std::clamp(mixed[frame * 2] + processed, -1.0f, 1.0f);
             mixed[frame * 2 + 1] = std::clamp(mixed[frame * 2 + 1] + processed, -1.0f, 1.0f);
         }
