@@ -134,12 +134,12 @@ protected:
         QPainterPath textureClip;
         textureClip.addRoundedRect(inner.adjusted(1,1,-1,-1), 11, 11);
         p.setClipPath(textureClip);
-        p.setPen(QPen(QColor(220, 230, 240, 7), .55));
-        for (qreal y = inner.top() + 2; y < inner.bottom(); y += 3.2)
-            p.drawLine(QPointF(inner.left(), y), QPointF(inner.right(), y));
         p.setPen(Qt::NoPen);
         p.setBrush(brushed);
         p.drawRoundedRect(inner, 12, 12);
+        p.setPen(QPen(QColor(220, 230, 240, 8), .55));
+        for (qreal y = inner.top() + 2; y < inner.bottom(); y += 3.2)
+            p.drawLine(QPointF(inner.left(), y), QPointF(inner.right(), y));
         p.restore();
 
         // Fine anodised-metal edge and restrained technical engraving.
