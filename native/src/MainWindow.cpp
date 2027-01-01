@@ -149,8 +149,8 @@ protected:
         const qreal consoleBottom = inner.bottom() - 12;
         const qreal consoleH = consoleBottom - consoleTop;
         const qreal gap = 7;
-        const qreal deckW = (inner.width() - 24 - 2 * gap) * 8.0 / 22.0;
-        const qreal mixW = (inner.width() - 24 - 2 * gap) * 6.0 / 22.0;
+        const qreal deckW = (inner.width() - 24 - 2 * gap) * 9.0 / 21.0;
+        const qreal mixW = (inner.width() - 24 - 2 * gap) * 3.0 / 21.0;
         QRectF deckA(inner.left() + 12, consoleTop, deckW, consoleH);
         QRectF mixer(deckA.right() + gap, consoleTop, mixW, consoleH);
         QRectF deckB(mixer.right() + gap, consoleTop, deckW, consoleH);
@@ -1598,7 +1598,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     deckA->setStyleSheet("QGroupBox#deckA{background:transparent;border:0;margin:0;padding:0;}");
     deckB->setStyleSheet("QGroupBox#deckB{background:transparent;border:0;margin:0;padding:0;}");
     // Symmetric broad decks flank a compact centre strip.
-    console->addWidget(deckA, 8);
+    console->addWidget(deckA, 9);
     auto *mixer = new QGroupBox("MEZCLADOR CENTRAL");
     auto *mixLayout = new QVBoxLayout(mixer);
     mixLayout->setContentsMargins(10, 18, 10, 12);
@@ -1928,8 +1928,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     mixer->setTitle(QString());
     mixer->setObjectName("centralMixerSurface");
     mixer->setStyleSheet("QGroupBox#centralMixerSurface{background:transparent;border:0;margin:0;padding:0;}");
-    console->addWidget(mixer, 6);
-    console->addWidget(deckB, 8);
+    console->addWidget(mixer, 3);
+    console->addWidget(deckB, 9);
     // Keep the performance surface uncluttered; MIDI setup lives on its own tab.
     auto *workspace = new QTabWidget;
     workspace->setDocumentMode(true);
@@ -3552,7 +3552,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     jog->setObjectName(deck == &leftDeck ? "jogPlatterA" : "jogPlatterB");
     if (deck == &leftDeck) leftJogWidget = jog; else rightJogWidget = jog;
     // The platter is placed beside its physical performance controls below,
-    // rather than floating alone above them.
+    // rather than floating alone above them. The decks receive the width
+    // reclaimed from the compact centre mixer, allowing larger jog wheels.
 
     // The hardware has no printed TRANSPORTE heading here; keep the
     // physical-style buttons visually grouped without an extra software label.
@@ -4071,10 +4072,11 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     jog->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     // The full faceplate is only 325 mm tall at the on-screen hardware ratio.
     // Reserve room beside each platter for its stereo meter and BPM badge.
-    // A 180 px minimum forced the deck columns beyond their available width,
-    // causing the controls and legends to overlap in the real 1920x1080 capture.
-    jog->setMinimumSize(210, 210);
-    jog->setMaximumSize(236, 236);
+    // The centre mixer is intentionally narrow (3 parts versus 9 per deck),
+    // so the platters can be the dominant visual feature of each deck.
+    // Keep a generous but bounded diameter to preserve room for pads/pitch.
+    jog->setMinimumSize(250, 250);
+    jog->setMaximumSize(292, 292);
 
     // Keep each platter laterally aligned with the outside edge of its own deck:
     // left deck -> left side; right deck -> right side. Do not center the jog
