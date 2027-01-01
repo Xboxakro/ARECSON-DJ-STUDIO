@@ -291,6 +291,17 @@ protected:
                 p.drawLine(QPointF(cx,r.top()+7), QPointF(cx,r.bottom()-7));
                 p.setPen(QPen(QColor("#71839a"), 1.2));
                 p.drawLine(QPointF(cx,r.top()+7), QPointF(cx,r.bottom()-7));
+                if (name == "pitchFader") {
+                    for (int mark = -8; mark <= 8; mark += 2) {
+                        const qreal markY = r.bottom()-7-
+                            qreal(mark-slider->minimum())/(slider->maximum()-slider->minimum())*(r.height()-14);
+                        const bool centreMark = mark == 0;
+                        p.setPen(QPen(centreMark ? QColor("#6ce2d0") : QColor("#8494aa"),
+                                      centreMark ? 2.0 : 1.0));
+                        p.drawLine(QPointF(cx-(centreMark ? 10 : 6), markY),
+                                   QPointF(cx+(centreMark ? 10 : 6), markY));
+                    }
+                }
                 const qreal f = slider->maximum() > slider->minimum()
                     ? qreal(slider->value()-slider->minimum())/(slider->maximum()-slider->minimum()) : .5;
                 const qreal y = r.bottom()-7-f*(r.height()-14);
