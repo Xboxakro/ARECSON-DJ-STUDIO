@@ -177,9 +177,14 @@ void Deck::toggleBeatLoop(double beats)
         return;
     }
     if (!isLoaded() || duration() <= 0) return;
-    loopStartMs_ = position();
-    // Temporary 120 BPM reference until real track-tempo analysis is integrated.
-    const qint64 lengthMs = qMax<qint64>(125, qRound64(beats * 500.0));
+    const double tempo = bpm();
+    const double beatMs = (tempo >= 60.0 && tempo <= 200.0) ? 60000.0 / tempo : 500.0;
+    const qint64 currentPosition = position();
+    // Quantize the loop entrance to the next beat on the analyzed track grid.
+    loopStartMs_ = tempo >= 60.0 && tempo <= 200.0
+        ? qRound64(std::ceil(currentPosition / beatMs) * beatMs)
+        : currentPosition;
+    const qint64 lengthMs = qMax<qint64>(80, qRound64(beats * beatMs));
     loopEndMs_ = qMin(duration(), loopStartMs_ + lengthMs);
     if (loopEndMs_ - loopStartMs_ < 100) return;
     loopActive_ = true;
