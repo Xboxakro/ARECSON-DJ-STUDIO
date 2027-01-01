@@ -643,8 +643,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *diyExpansionRail = new QFrame;
     diyExpansionRail->setObjectName("diyExpansionRail");
     diyExpansionRail->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    diyExpansionRail->setMinimumHeight(112);
-    diyExpansionRail->setMaximumHeight(148);
+    diyExpansionRail->setMinimumHeight(136);
+    diyExpansionRail->setMaximumHeight(144);
     diyExpansionRail->setStyleSheet(
         "#diyExpansionRail{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #202633,stop:0.45 #111722,stop:1 #090d14);"
         "border:1px solid #3b4352;border-radius:7px;}");
@@ -653,7 +653,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     diyRailLayout->setSpacing(10);
     QLabel *railTrackA = nullptr, *railTimeA = nullptr, *railBpmA = nullptr;
     QLabel *railTrackB = nullptr, *railTimeB = nullptr, *railBpmB = nullptr;
-    auto makeDeckMonitor = [diyExpansionRail](const QString &deckName,
+    auto makeDeckMonitor = [this, diyExpansionRail](const QString &deckName,
             QLabel **trackOut, QLabel **timeOut, QLabel **bpmOut) {
         auto *panel = new QFrame(diyExpansionRail);
         panel->setObjectName("deckMonitor" + deckName);
@@ -679,6 +679,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         v->addWidget(track, 1);
         v->addWidget(time);
         v->addWidget(bpm);
+        const int analyzerDeck = deckName == "DECK A" ? 0 : 1;
+        auto *frequencyLines = new FrequencyLinesWidget([this, analyzerDeck](int band) {
+            return engine.frequencyLevel(analyzerDeck, band);
+        }, panel);
+        frequencyLines->setMinimumHeight(40);
+        frequencyLines->setMaximumHeight(46);
+        frequencyLines->setToolTip("Espectro de frecuencias en directo del audio de este deck.");
+        frequencyLines->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        v->addWidget(frequencyLines);
         *trackOut = track;
         *timeOut = time;
         *bpmOut = bpm;
