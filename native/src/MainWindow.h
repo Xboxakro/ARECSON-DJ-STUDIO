@@ -1,5 +1,7 @@
 #pragma once
 #include <QMainWindow>
+#include <QFrame>
+#include <QResizeEvent>
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QLabel>
@@ -70,9 +72,11 @@ private:
     QString learningAction;
     bool midiJogTouchA = false;
     bool midiJogTouchB = false;
+    QFrame *controllerShell = nullptr;
     void updateMix();
     void loadTrackIntoDeck(Deck *deck, WaveformWidget *waveform);
 protected:
     void dragEnterEvent(QDragEnterEvent *event) override;
     void dropEvent(QDropEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
 };
