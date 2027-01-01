@@ -797,7 +797,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     mixLayout->addLayout(gainRow);
 
     auto *channelRow = new QHBoxLayout;
-    auto buildChannelStrip = [this, channelRow](const QString &title, Deck *deck,
+    auto *pflRow = new QHBoxLayout;
+    pflRow->setSpacing(10);
+    auto buildChannelStrip = [this, channelRow, pflRow](const QString &title, Deck *deck,
                                                 const QString &suffix, QSlider **channelVolume,
                                                 QProgressBar **meterOut) {
         auto *strip = new QGroupBox;
@@ -826,7 +828,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             pflButton->setStyleSheet(
                 "QPushButton{background:#241522;color:#ff8cbd;border:1px solid #8e3b68;border-radius:4px;font-size:9px;font-weight:900;}"
                 "QPushButton:checked{background:#ed4b91;color:#190711;border:2px solid #ffb5d5;}");
-            stripLayout->addWidget(pflButton);
+            // Keep the two PFL keys together in the centre of the mixer,
+            // below the channel strips, rather than at the top of each strip.
+            pflRow->addWidget(pflButton, 1);
             pflButton->show();
         }
 
@@ -934,6 +938,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     buildChannelStrip("DECK A", &leftDeck, "_A", &leftVolume, &leftMeter);
     buildChannelStrip("DECK B", &rightDeck, "_B", &rightVolume, &rightMeter);
     mixLayout->addLayout(channelRow, 1);
+    mixLayout->addLayout(pflRow, 0);
 
     auto *crossTitle = new QLabel("CROSSFADER");
     crossTitle->setAlignment(Qt::AlignHCenter);
