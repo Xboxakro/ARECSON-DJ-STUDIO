@@ -2386,10 +2386,23 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         libraryDock->show();
         libraryDock->raise();
     });
-    trackLibrary->setMinimumHeight(92);
-    trackLibrary->setStyleSheet("QListWidget{background:#0b0e16;border:1px solid #343b52;border-radius:7px;color:#edf0fa;padding:4px;} QListWidget::item{padding:7px;border-bottom:1px solid #202638;} QListWidget::item:selected{background:#493d70;color:white;}");
-    libraryLayout->addWidget(trackLibrary);
-    libraryDock->setWidget(libraryPanel);
+    trackLibrary->setMinimumHeight(0);
+    trackLibrary->setMaximumHeight(410); // Unas diez filas visibles; el resto se recorre con la rueda.
+    trackLibrary->setUniformItemSizes(true);
+    trackLibrary->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    trackLibrary->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    trackLibrary->setStyleSheet("QListWidget{background:#0b0e16;border:1px solid #343b52;border-radius:7px;color:#edf0fa;padding:4px;} QListWidget::item{padding:7px;border-bottom:1px solid #202638; min-height:26px;} QListWidget::item:selected{background:#493d70;color:white;}");
+    libraryLayout->addWidget(trackLibrary, 1);
+    auto *leftTabs = new QTabWidget(libraryDock);
+    leftTabs->setObjectName("arecsonLeftWorkspaceTabs");
+    leftTabs->setDocumentMode(true);
+    leftTabs->setMovable(false);
+    leftTabs->setStyleSheet(
+        "QTabWidget::pane{border:1px solid #344158;background:#111925;}"
+        "QTabBar::tab{background:#1b2636;color:#9eafc6;padding:8px 9px;font-size:9px;font-weight:900;border:1px solid #344158;}"
+        "QTabBar::tab:selected{background:#354866;color:#ffffff;border-bottom:2px solid #59d8cb;}");
+    leftTabs->addTab(libraryPanel, "MÚSICA");
+    libraryDock->setWidget(leftTabs);
     connect(librarySearch, &QLineEdit::textChanged, trackLibrary, [trackLibrary](const QString &query) {
         const QString needle = query.trimmed();
         for (int i = 0; i < trackLibrary->count(); ++i) {
@@ -2644,26 +2657,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     // secondary tools (loops) on the right, leaving the compact controller
     // in the central work area.
     addDockWidget(Qt::LeftDockWidgetArea, libraryDock);
-    resizeDocks({libraryDock}, {245}, Qt::Horizontal);
+    resizeDocks({libraryDock}, {330}, Qt::Horizontal);
     // Unified right-side performance workspace: the Numark controller itself
     // remains untouched. The dock only adds software tools around it.
-    auto *toolsDock = new QDockWidget("ARECSON PERFORMANCE", this);
-    toolsDock->setObjectName("performanceToolsDock");
-    toolsDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
-    toolsDock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
-    toolsDock->setMinimumWidth(220);
-    auto *toolsTabs = new QTabWidget(toolsDock);
-    toolsTabs->setObjectName("performanceToolsTabs");
-    toolsTabs->setDocumentMode(true);
-    toolsTabs->setStyleSheet(
-        "QTabWidget::pane{border:1px solid #344158;background:#111925;}"
-        "QTabBar::tab{background:#1b2636;color:#9eafc6;padding:8px 10px;"
-        "font-size:9px;font-weight:900;border:1px solid #344158;}"
-        "QTabBar::tab:selected{background:#354866;color:#ffffff;border-bottom:2px solid #59d8cb;}");
-    toolsTabs->addTab(loopPage, "LOOPS");
-    toolsTabs->addTab(leftPortsPanel, "PUERTOS");
+    // All performance tools share the library's left-hand tab column.
+    leftTabs->addTab(loopPage, "LOOPS");
+    leftTabs->addTab(leftPortsPanel, "PUERTOS");
 
-    auto *fxToolsPage = new QWidget(toolsTabs);
+    auto *fxToolsPage = new QWidget(leftTabs);
     auto *fxToolsLayout = new QVBoxLayout(fxToolsPage);
     fxToolsLayout->setContentsMargins(12, 12, 12, 12);
     fxToolsLayout->setSpacing(10);
@@ -2688,9 +2689,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         fxToolsLayout->addWidget(launch);
     }
     fxToolsLayout->addStretch(1);
-    toolsTabs->addTab(fxToolsPage, "FX");
+    leftTabs->addTab(fxToolsPage, "FX");
 
-    auto *samplesPage = new QWidget(toolsTabs);
+    auto *samplesPage = new QWidget(leftTabs);
     auto *samplesLayout = new QVBoxLayout(samplesPage);
     samplesLayout->setContentsMargins(12, 12, 12, 12);
     samplesLayout->setSpacing(8);
@@ -2742,9 +2743,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     }
     samplesLayout->addLayout(sampleGrid);
     samplesLayout->addStretch(1);
-    toolsTabs->addTab(samplesPage, "SAMPLES");
+    leftTabs->addTab(samplesPage, "SAMPLES");
 
-    auto *lightsPage = new QWidget(toolsTabs);
+    auto *lightsPage = new QWidget(leftTabs);
     auto *lightsLayout = new QVBoxLayout(lightsPage);
     lightsLayout->setContentsMargins(12, 12, 12, 12);
     auto *lightsTitle = new QLabel("ARECSON LIGHTS");
@@ -2764,12 +2765,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     });
     lightsLayout->addWidget(lightsToggle);
     lightsLayout->addStretch(1);
-    toolsTabs->addTab(lightsPage, "LUCES");
-
-    toolsDock->setWidget(toolsTabs);
-    addDockWidget(Qt::RightDockWidgetArea, toolsDock);
-    resizeDocks({libraryDock, toolsDock}, {245, 255}, Qt::Horizontal);
-
+    leftTabs->addTab(lightsPage, "LUCES");
+    libraryDock->setWindowTitle("ARECSON · BIBLIOTECA Y PERFORMANCE");
+    resizeDocks({libraryDock}, {330}, Qt::Horizontal);
     auto persistLibrary = [trackLibrary] {
         QStringList paths;
         for (int i = 0; i < trackLibrary->count(); ++i)
