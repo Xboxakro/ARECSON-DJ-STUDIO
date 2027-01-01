@@ -43,6 +43,7 @@ public:
     float deckChannelPeak(int deck, int channel) const noexcept;
     float masterPeak() const noexcept;
     float frequencyLevel(int deck, int band) const noexcept;
+    float detectedBpm(int deck) const noexcept;
 
     void setDeckGain(int deck, float gain);
     void setDeckEq(int deck, float low, float mid, float high);
@@ -111,6 +112,7 @@ private:
     std::array<std::array<std::atomic<float>, 2>, 2> deckChannelPeak_{};
     std::atomic<float> masterPeak_{0.0f};
     std::array<std::array<std::atomic<float>, 8>, 2> frequencyBands_{};
+    std::array<std::atomic<float>, 2> detectedBpm_{{0.0f, 0.0f}};
     std::atomic<bool> shuttingDown_{false};
     static constexpr std::size_t RecordingRingFrames = 262144;
     std::vector<float> recordingRing_ = std::vector<float>(RecordingRingFrames * 2, 0.0f);
