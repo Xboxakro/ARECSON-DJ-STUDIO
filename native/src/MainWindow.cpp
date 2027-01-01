@@ -1572,6 +1572,12 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     deckTopBar->addStretch(1);
     deckTopBar->addWidget(bpmDisplay);
     deckTopBar->addWidget(quickLoad);
+    // These are software display widgets, not printed controls on the physical decal.
+    // Keep their objects and signal wiring alive for the information panel, but
+    // do not let them distort the dimensions of the controller surface.
+    deckIdentity->hide();
+    bpmDisplay->hide();
+    quickLoad->hide();
     v->addLayout(deckTopBar);
     *trackLabel = new QLabel("Suelta una canción aquí o pulsa ABRIR");
     (*trackLabel)->setObjectName("track");
@@ -1580,10 +1586,12 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     (*trackLabel)->setMargin(8);
     (*trackLabel)->setToolTip("Nombre de la canción cargada en este deck");
     (*trackLabel)->setWordWrap(true);
+    (*trackLabel)->hide();
     v->addWidget(*trackLabel);
     auto *waveform = new WaveformWidget;
     waveform->setMinimumHeight(66);
     waveform->setMaximumHeight(78);
+    waveform->hide();
     v->addWidget(waveform);
     if (deck == &leftDeck) leftWaveform = waveform; else rightWaveform = waveform;
     const int analyzerDeck = deck == &leftDeck ? 0 : 1;
@@ -1592,6 +1600,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     });
     frequencyLines->setToolTip("Analizador de frecuencias en directo: 55 Hz – 7 kHz");
     frequencyLines->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    frequencyLines->hide();
     v->addWidget(frequencyLines);
 
     // Platter zone: dominant centered jog, kept completely free of labels.
@@ -1672,8 +1681,10 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
 
     *seek = new QSlider(Qt::Horizontal);
     (*seek)->setRange(0,0);
+    (*seek)->hide();
     v->addWidget(*seek);
     *timeLabel = new QLabel("00:00 / 00:00");
+    (*timeLabel)->hide();
     v->addWidget(*timeLabel);
     v->addLayout(transportRow);
     connect(*seek,&QSlider::sliderMoved,deck,&Deck::seek);
