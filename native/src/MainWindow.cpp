@@ -641,6 +641,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     browseControlLayout->setSpacing(2);
     auto *browseCaption = new QLabel("BROWSE");
     browseCaption->setAlignment(Qt::AlignCenter);
+    browseCaption->hide();
     browseCaption->setStyleSheet("color:#d7dce8;font-size:9px;font-weight:1000;letter-spacing:1px;background:transparent;border:0;");
     auto *browseDial = new QDial;
     browseDial->setObjectName("physicalBrowseDial");
@@ -658,6 +659,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     loadDeckAButton->setToolTip("Cargar una pista en el deck izquierdo");
     loadDeckBButton->setToolTip("Cargar una pista en el deck derecho");
     for (auto *button : {loadDeckAButton, loadDeckBButton}) {
+        button->setStyleSheet("QPushButton{background:transparent;color:transparent;border:0;padding:0;} QPushButton:hover,QPushButton:pressed{background:transparent;border:0;color:transparent;}");
         button->setMinimumSize(0, 30);
         button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         button->setStyleSheet("QPushButton{background:#202838;color:#edf0fa;border:1px solid #59647a;border-radius:5px;font-size:10px;font-weight:900;padding:5px 9px;} QPushButton:hover{background:#344158;border-color:#aebbd2;} QPushButton:pressed{background:#151c29;}");
@@ -690,6 +692,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     cueGainColumn->setSpacing(2);
     auto *masterLabel = new QLabel("MAIN GAIN");
     masterLabel->setAlignment(Qt::AlignHCenter);
+    masterLabel->hide();
     masterLabel->setStyleSheet("color:#ffb18f;font-weight:900;letter-spacing:1px");
     mainGainColumn->addWidget(masterLabel);
     masterVolume = new QDial;
@@ -706,6 +709,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 
     auto *cueVolLabel = new QLabel("CUE GAIN");
     cueVolLabel->setAlignment(Qt::AlignHCenter);
+    cueVolLabel->hide();
     cueVolLabel->setStyleSheet("color:#aeb6ca;font-size:9px;font-weight:800");
     cueGainColumn->addWidget(cueVolLabel);
     cueVolume = new QDial;
@@ -750,7 +754,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         // so mouse, MIDI input and monitor state remain synchronized.
         auto *pflButton = midiButtons.value(suffix == "_A" ? "CUE_A" : "CUE_B", nullptr);
         if (pflButton) {
-            pflButton->setText("PFL");
+            pflButton->setText("");
+            pflButton->setStyleSheet("QPushButton{background:transparent;color:transparent;border:0;padding:0;} QPushButton:checked,QPushButton:pressed{background:transparent;color:transparent;border:0;}");
             pflButton->setToolTip("Preescucha (PFL) del canal en auriculares");
             pflButton->setFixedSize(30, 30);
             pflButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
@@ -883,7 +888,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 
     auto *crossTitle = new QLabel("CROSSFADER");
     crossTitle->setAlignment(Qt::AlignHCenter);
-    crossTitle->setStyleSheet("color:#c3b9ff;font-weight:900;letter-spacing:1px");
+    crossTitle->setStyleSheet("color:transparent;background:transparent;border:0;");
+    crossTitle->hide();
     mixLayout->addWidget(crossTitle);
     crossfader = new QSlider(Qt::Horizontal);
     crossfader->setObjectName("physicalCrossfader");
