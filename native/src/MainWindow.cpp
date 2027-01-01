@@ -2861,7 +2861,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
                         pad->setChecked(false);
                         return;
                     }
-                    statusBar()->showMessage(QString("SAMPLE %1 cargado · vuelve a pulsar para dispararlo").arg(i + 1), 4000);
+                    engine.triggerSample(sampleSlot);
+                    statusBar()->showMessage(QString("SAMPLE %1 cargado y disparado").arg(i + 1), 2500);
                 } else {
                     engine.triggerSample(sampleSlot);
                     statusBar()->showMessage(QString("SAMPLE %1 disparado").arg(i + 1), 1800);
@@ -2903,7 +2904,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             } else if (*currentPadMode == "SAMPLE") {
                 static const QStringList sampleLabels = {"S1", "S2", "S3", "S4"};
                 label = sampleLabels.at(i);
-                tip = "Primera pulsación: cargar un archivo de audio. Siguientes pulsaciones: disparar el sample.";
+                tip = "Carga un archivo de audio y dispara el sample; las siguientes pulsaciones lo vuelven a lanzar desde el inicio.";
             } else {
                 static const QStringList effectLabels = {"LPF", "HPF", "SOFT", "1 BEAT"};
                 static const QStringList effectTips = {
