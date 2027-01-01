@@ -82,32 +82,178 @@ public:
     explicit ControllerPhotoFrame(QWidget *parent = nullptr) : QFrame(parent)
     {
         setFrameShape(QFrame::NoFrame);
-        QImageReader reader(":/branding/controller-photo.jpg");
-        reader.setAutoTransform(true); // Respect the camera's EXIF orientation.
-        const QImage source = reader.read();
-        if (!source.isNull()) {
-            // The unlit reference is already upright. Crop to the controller
-            // body, excluding the desk, cables and phone camera-information strip.
-            const QPixmap original = QPixmap::fromImage(source);
-            const QRect bodyRect(qRound(original.width() * 0.035),
-                                 qRound(original.height() * 0.033),
-                                 qRound(original.width() * 0.932),
-                                 qRound(original.height() * 0.824));
-            photo_ = original.copy(bodyRect);
-        }
         setAttribute(Qt::WA_OpaquePaintEvent);
+        setAutoFillBackground(false);
     }
 protected:
     void paintEvent(QPaintEvent *) override
     {
-        QPainter painter(this);
-        painter.fillRect(rect(), QColor(8, 10, 18));
-        if (!photo_.isNull())
-            painter.drawPixmap(rect(), photo_.scaled(size(), Qt::IgnoreAspectRatio,
-                                                      Qt::SmoothTransformation));
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setRenderHint(QPainter::TextAntialiasing);
+        const QRectF face = QRectF(rect()).adjusted(1.5, 1.5, -1.5, -1.5);
+        const qreal w = face.width(), h = face.height();
+
+        // ARECSON's own continuous faceplate: no photograph, printed branding,
+        // speaker grilles or borrowed hardware artwork.
+        QLinearGradient body(face.topLeft(), face.bottomRight());
+        body.setColorAt(0.0, QColor("#303746"));
+        body.setColorAt(0.22, QColor("#171e2b"));
+        body.setColorAt(0.58, QColor("#0b111c"));
+        body.setColorAt(1.0, QColor("#242c39"));
+        p.setPen(QPen(QColor("#687386"), 1.4));
+        p.setBrush(body);
+        p.drawRoundedRect(face, 17, 17);
+
+        QLinearGradient inset(face.topLeft(), face.bottomLeft());
+        inset.setColorAt(0.0, QColor("#222b3a"));
+        inset.setColorAt(0.12, QColor("#101722"));
+        inset.setColorAt(1.0, QColor("#080d15"));
+        QRectF inner = face.adjusted(7, 7, -7, -7);
+        p.setPen(QPen(QColor("#05080e"), 2));
+        p.setBrush(inset);
+        p.drawRoundedRect(inner, 12, 12);
+
+        // Fine anodised-metal edge and restrained technical engraving.
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(QColor(177, 193, 214, 36), 1));
+        p.drawRoundedRect(inner.adjusted(2, 2, -2, -2), 10, 10);
+        for (int i = 0; i < 34; ++i) {
+            const qreal x = inner.left() + 18 + i * (inner.width() - 36) / 33.0;
+            p.setPen(QPen(QColor(205, 218, 235, 13), 1));
+            p.drawLine(QPointF(x, inner.top() + 7), QPointF(x, inner.top() + 13));
+        }
+
+        const qreal railH = h * 0.145;
+        QRectF rail(inner.left() + 12, inner.top() + 10, inner.width() - 24, railH - 12);
+        QLinearGradient glass(rail.topLeft(), rail.bottomLeft());
+        glass.setColorAt(0, QColor("#111c2a"));
+        glass.setColorAt(0.5, QColor("#080f19"));
+        glass.setColorAt(1, QColor("#151d2b"));
+        p.setPen(QPen(QColor("#46556b"), 1));
+        p.setBrush(glass);
+        p.drawRoundedRect(rail, 7, 7);
+
+        const qreal consoleTop = inner.top() + railH + 8;
+        const qreal consoleBottom = inner.bottom() - 12;
+        const qreal consoleH = consoleBottom - consoleTop;
+        const qreal gap = 7;
+        const qreal deckW = (inner.width() - 24 - 2 * gap) * 10.0 / 24.0;
+        const qreal mixW = (inner.width() - 24 - 2 * gap) * 4.0 / 24.0;
+        QRectF deckA(inner.left() + 12, consoleTop, deckW, consoleH);
+        QRectF mixer(deckA.right() + gap, consoleTop, mixW, consoleH);
+        QRectF deckB(mixer.right() + gap, consoleTop, deckW, consoleH);
+        auto panel = [&](const QRectF &r, const QString &name, const QString &accent) {
+            QLinearGradient g(r.topLeft(), r.bottomRight());
+            g.setColorAt(0, QColor("#202a39"));
+            g.setColorAt(0.45, QColor("#111925"));
+            g.setColorAt(1, QColor("#0b111a"));
+            p.setPen(QPen(QColor("#39475b"), 1));
+            p.setBrush(g);
+            p.drawRoundedRect(r, 10, 10);
+            p.setPen(QPen(QColor(accent), 2));
+            p.drawLine(QPointF(r.left() + 12, r.top() + 9),
+                       QPointF(r.left() + 54, r.top() + 9));
+            p.setPen(QColor("#aebbd0"));
+            QFont f("Sans Serif", qMax(7, qRound(h * 0.014)), QFont::DemiBold);
+            f.setLetterSpacing(QFont::AbsoluteSpacing, 1.8);
+            p.setFont(f);
+            p.drawText(QRectF(r.left() + 12, r.top() + 14, r.width() - 24, 18),
+                       Qt::AlignLeft | Qt::AlignVCenter, name);
+        };
+        panel(deckA, "ARECSON  /  DECK A", "#62d9c8");
+        panel(mixer, "MIX", "#b99aff");
+        panel(deckB, "ARECSON  /  DECK B", "#ff9b72");
+
+        // Recessed mixer channel strip and central master spine.
+        QRectF spine(mixer.center().x() - mixer.width() * .19, mixer.top() + 42,
+                     mixer.width() * .38, mixer.height() - 58);
+        p.setPen(QPen(QColor("#46536a"), 1));
+        p.setBrush(QColor("#090f18"));
+        p.drawRoundedRect(spine, 6, 6);
+        p.setPen(QPen(QColor("#29364a"), 1));
+        for (int n = 0; n < 7; ++n) {
+            qreal y = spine.top() + 12 + n * (spine.height() - 24) / 6.0;
+            p.drawLine(QPointF(spine.left() + 7, y), QPointF(spine.right() - 7, y));
+        }
+        p.setPen(QColor("#8292aa"));
+        QFont small("Sans Serif", qMax(6, qRound(h * .010)), QFont::DemiBold);
+        p.setFont(small);
+        p.drawText(QRectF(mixer.left() + 4, mixer.bottom() - 18, mixer.width() - 8, 12),
+                   Qt::AlignCenter, "MASTER  •  CUE");
+
+        // The jog artwork follows the real layout geometry, so the transparent
+        // hit targets and the drawn platters remain exactly registered.
+        const auto jogs = findChildren<QWidget*>();
+        for (QWidget *child : jogs) {
+            if (child->objectName() != "jogPlatterA" &&
+                child->objectName() != "jogPlatterB") continue;
+            const QPoint origin = child->mapTo(this, QPoint(0, 0));
+            QRectF r(origin.x(), origin.y(), child->width(), child->height());
+            const qreal d = qMin(r.width(), r.height()) * .91;
+            QRectF platter(r.center().x() - d/2, r.center().y() - d/2, d, d);
+            QRadialGradient metal(platter.center(), d * .52);
+            metal.setColorAt(0, QColor("#344155"));
+            metal.setColorAt(.42, QColor("#172333"));
+            metal.setColorAt(.78, QColor("#0a111c"));
+            metal.setColorAt(.94, QColor("#34465c"));
+            metal.setColorAt(1, QColor("#080d15"));
+            p.setPen(QPen(QColor("#8191a8"), 1.6));
+            p.setBrush(metal);
+            p.drawEllipse(platter);
+            p.setPen(QPen(QColor("#56667d"), 1));
+            p.setBrush(Qt::NoBrush);
+            p.drawEllipse(platter.adjusted(d*.055, d*.055, -d*.055, -d*.055));
+            p.setPen(QPen(QColor("#74869e"), .8));
+            for (int tick = 0; tick < 60; ++tick) {
+                const qreal a = tick * 6.0 * 3.141592653589793 / 180.0;
+                const qreal r1 = d * .405, r2 = d * (tick % 5 == 0 ? .455 : .435);
+                QPointF c = platter.center();
+                p.drawLine(QPointF(c.x()+std::cos(a)*r1,c.y()+std::sin(a)*r1),
+                           QPointF(c.x()+std::cos(a)*r2,c.y()+std::sin(a)*r2));
+            }
+            QRadialGradient hub(platter.center(), d*.16);
+            hub.setColorAt(0, QColor("#697a91"));
+            hub.setColorAt(.35, QColor("#273548"));
+            hub.setColorAt(1, QColor("#080d15"));
+            p.setPen(QPen(QColor("#9baac0"), 1));
+            p.setBrush(hub);
+            p.drawEllipse(platter.center(), d*.145, d*.145);
+            p.setPen(QColor("#dce6f4"));
+            QFont logo("Sans Serif", qMax(6, qRound(d*.035)), QFont::Black);
+            logo.setLetterSpacing(QFont::AbsoluteSpacing, 1.2);
+            p.setFont(logo);
+            p.drawText(QRectF(platter.center().x()-d*.13, platter.center().y()-d*.025,
+                              d*.26, d*.05), Qt::AlignCenter, "A");
+            p.setPen(QPen(QColor("#6ce2d0"), 2.2));
+            p.drawArc(platter.adjusted(d*.025,d*.025,-d*.025,-d*.025), 30*16, 95*16);
+        }
+
+        // Two independent glass spectrum windows in the former speaker zone.
+        const qreal half = (rail.width() - 18) / 2.0;
+        for (int side = 0; side < 2; ++side) {
+            QRectF window(rail.left() + 8 + side * (half + 2), rail.top() + 7,
+                          half - 4, rail.height() - 14);
+            p.setPen(QPen(QColor("#31465c"), 1));
+            p.setBrush(QColor(3, 10, 18, 220));
+            p.drawRoundedRect(window, 5, 5);
+            p.setPen(QPen(side == 0 ? QColor("#62d9c8") : QColor("#ff9b72"), 1));
+            p.drawLine(window.left() + 8, window.bottom() - 7,
+                       window.right() - 8, window.bottom() - 7);
+            p.setPen(QColor("#788aa3"));
+            p.setFont(small);
+            p.drawText(QRectF(window.left()+8,window.top()+3,window.width()-16,12),
+                       Qt::AlignLeft|Qt::AlignVCenter, side == 0 ? "A  /  SPECTRUM" : "B  /  SPECTRUM");
+        }
+
+        // ARECSON signature engraved into the lower centre lip.
+        p.setPen(QColor("#9cabc0"));
+        QFont signature("Sans Serif", qMax(7, qRound(h * .013)), QFont::Bold);
+        signature.setLetterSpacing(QFont::AbsoluteSpacing, 3.0);
+        p.setFont(signature);
+        p.drawText(QRectF(mixer.left(), inner.bottom()-10, mixer.width(), 9),
+                   Qt::AlignCenter, "ARECSON");
     }
-private:
-    QPixmap photo_;
 };
 
 class PhotoDial final : public QDial
@@ -1715,6 +1861,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // Platter zone: dominant centered jog, kept completely free of labels.
     // Transport controls occupy their own horizontal bank below the platter.
     auto *jog = new JogPlatterWidget;
+    jog->setObjectName(deck == &leftDeck ? "jogPlatterA" : "jogPlatterB");
     if (deck == &leftDeck) leftJogWidget = jog; else rightJogWidget = jog;
     // The platter is placed beside its physical performance controls below,
     // rather than floating alone above them.
