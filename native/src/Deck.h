@@ -21,6 +21,7 @@ public:
     void setPitch(float percent);
     void setEq(float lowDb, float midDb, float highDb);
     void setFilter(float amount);
+    void setEcho(float amount);
     void setHotCue(int slot);
     void triggerHotCue(int slot);
     bool hasHotCue(int slot) const noexcept;
