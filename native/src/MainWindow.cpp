@@ -247,7 +247,6 @@ protected:
             if (!active) continue;
             const QPoint origin = button->mapTo(this, QPoint(0, 0));
             const QRectF r(origin.x(), origin.y(), button->width(), button->height());
-            const QString name = button->objectName();
             const QColor led = name.contains("Cue") ? QColor("#ff5ab8") :
                                name == "play" ? QColor("#00ff91") :
                                name == "physicalSync" ? QColor("#00dfff") :
