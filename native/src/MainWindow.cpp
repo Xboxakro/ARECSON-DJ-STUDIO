@@ -2189,8 +2189,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         const float tempo = deck->bpm();
         if (tempo >= 60.0f && tempo <= 200.0f) {
             bpmDisplay->setText(QString("BPM  %1").arg(tempo, 0, 'f', 1));
-            bpmDisplay->setToolTip("Tempo detectado automáticamente mediante análisis de transitorios.");
-            statusBar()->showMessage(QString("%1 · BPM detectado: %2")
+            bpmDisplay->setToolTip("Estimación automática de tempo mediante análisis de transitorios; puede requerir ajuste manual.");
+            statusBar()->showMessage(QString("%1 · BPM estimado: %2")
                 .arg(name).arg(tempo, 0, 'f', 1), 4500);
             bpmPoll->stop();
         } else if (++(*bpmPollCount) >= 160) {
