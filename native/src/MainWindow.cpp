@@ -611,8 +611,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     diyExpansionRail->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     diyExpansionRail->setMinimumHeight(108);
     diyExpansionRail->setMaximumHeight(120);
-    diyExpansionRail->setStyleSheet(
-        "#diyExpansionRail{background:transparent;border:0;border-radius:0;}");
+    diyExpansionRail->setAttribute(Qt::WA_TranslucentBackground);
+    diyExpansionRail->setAttribute(Qt::WA_NoSystemBackground);
+    diyExpansionRail->setAutoFillBackground(false);
+    diyExpansionRail->setStyleSheet("background:transparent;border:0;border-radius:0;");
     auto *diyRailLayout = new QHBoxLayout(diyExpansionRail);
     diyRailLayout->setContentsMargins(8, 5, 8, 5);
     diyRailLayout->setSpacing(4);
@@ -621,11 +623,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto makeDeckMonitor = [this, diyExpansionRail](const QString &deckName,
             QLabel **trackOut, QLabel **timeOut, QLabel **bpmOut) {
         auto *panel = new QFrame(diyExpansionRail);
-        panel->setObjectName("deckMonitor" + deckName);
+        panel->setObjectName(deckName == "DECK A" ? "deckMonitorA" : "deckMonitorB");
+        panel->setAttribute(Qt::WA_TranslucentBackground);
+        panel->setAttribute(Qt::WA_NoSystemBackground);
+        panel->setAutoFillBackground(false);
         panel->setMinimumWidth(180);
         panel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-        panel->setStyleSheet("QFrame#deckMonitor" + deckName +
-            "{background:transparent;border:0;border-radius:0;}");
+        panel->setStyleSheet("background:transparent;border:0;border-radius:0;");
         auto *v = new QVBoxLayout(panel);
         v->setContentsMargins(10, 5, 10, 5);
         v->setSpacing(3);
@@ -698,6 +702,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     browseRow->setSpacing(8);
     auto *loadDeckAButton = new QPushButton("LOAD 1");
     auto *browseControl = new QWidget(mixer);
+    browseControl->setAttribute(Qt::WA_TranslucentBackground);
+    browseControl->setAttribute(Qt::WA_NoSystemBackground);
+    browseControl->setAutoFillBackground(false);
+    browseControl->setStyleSheet("background:transparent;border:0;");
     auto *browseControlLayout = new QVBoxLayout(browseControl);
     browseControlLayout->setContentsMargins(0, 0, 0, 0);
     browseControlLayout->setSpacing(2);
@@ -724,7 +732,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         button->setStyleSheet("QPushButton{background:transparent;color:transparent;border:0;padding:0;} QPushButton:hover,QPushButton:pressed{background:transparent;border:0;color:transparent;}");
         button->setMinimumSize(0, 30);
         button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        button->setStyleSheet("QPushButton{background:#202838;color:#edf0fa;border:1px solid #59647a;border-radius:5px;font-size:10px;font-weight:900;padding:5px 9px;} QPushButton:hover{background:#344158;border-color:#aebbd2;} QPushButton:pressed{background:#151c29;}");
     }
     browseRow->addStretch(1);
     browseRow->addWidget(browseControl, 0, Qt::AlignHCenter);
