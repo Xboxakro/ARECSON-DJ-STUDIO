@@ -94,171 +94,18 @@ public:
     explicit ControllerFaceplate(QWidget *parent = nullptr) : QFrame(parent)
     {
         setFrameShape(QFrame::NoFrame);
-        setAttribute(Qt::WA_OpaquePaintEvent);
-        setAutoFillBackground(false);
+        setObjectName("controllerWorkspace");
+        setAttribute(Qt::WA_StyledBackground, true);
     }
 protected:
-    bool eventFilter(QObject *watched, QEvent *event) override
-    {
-        // Keep real Qt controls fully interactive while suppressing their
-        // synthetic skins. The photograph is the only physical surface.
-        if (event->type() == QEvent::Paint &&
-            watched->property("photoOverlayTransparent").toBool())
-            return true;
-        return QFrame::eventFilter(watched, event);
-    }
-
     void paintEvent(QPaintEvent *) override
     {
         QPainter p(this);
-        p.setRenderHint(QPainter::Antialiasing);
-        p.setRenderHint(QPainter::SmoothPixmapTransform);
-        p.fillRect(rect(), QColor("#050607"));
-
-        // The real Party Mix Live photograph is the controller surface.
-        // Keep its complete aspect ratio, like object-fit:contain in the mockup.
-        static const QPixmap sourcePhoto(":/branding/controller-photo.jpg");
-        QPixmap photo = sourcePhoto;
-        if (!photo.isNull()) {
-            if (photo.height() > photo.width())
-                photo = photo.transformed(QTransform().rotate(90), Qt::SmoothTransformation);
-            const QRectF imageArea = QRectF(rect()).adjusted(8, 8, -8, -8);
-            QSize fitted = photo.size();
-            fitted.scale(imageArea.size().toSize(), Qt::KeepAspectRatio);
-            const QRectF photoRect(imageArea.center().x() - fitted.width() / 2.0,
-                                   imageArea.center().y() - fitted.height() / 2.0,
-                                   fitted.width(), fitted.height());
-            p.drawPixmap(photoRect, photo, photo.rect());
-            p.setBrush(Qt::NoBrush);
-            p.setPen(QPen(QColor(210, 225, 235, 65), 1.0));
-            p.drawRoundedRect(photoRect, 8, 8);
-        } else {
-            p.setPen(QColor("#ff6262"));
-            p.drawText(rect(), Qt::AlignCenter,
-                       "No se pudo cargar la fotografía de Numark");
-        }
-
-        // Real controls remain as transparent hit targets. Their MIDI, mouse
-        // and keyboard signals are untouched; only their painted skins vanish.
-        auto makeTransparent = [this](QWidget *control) {
-            if (!control || control->property("photoOverlayTransparent").toBool())
-                return;
-            control->setAttribute(Qt::WA_TranslucentBackground);
-            control->setAttribute(Qt::WA_NoSystemBackground);
-            control->setAutoFillBackground(false);
-            control->setProperty("photoOverlayTransparent", true);
-            control->installEventFilter(this);
-        };
-        // Suppress every child skin/text inside the photographed deck area.
-        // This leaves a clean photograph while preserving all child input events.
-        for (QWidget *child : findChildren<QWidget*>()) makeTransparent(child);
-
-        p.save();
-        p.setCompositionMode(QPainter::CompositionMode_Screen);
-
-        // Jog wheels: only a transparent neon ring and a rotating light arc.
-        // The photograph supplies the actual vinyl, label and physical details.
-        for (QWidget *jog : findChildren<QWidget*>()) {
-            const QString object = jog->objectName();
-            if (object != "jogPlatterA" && object != "jogPlatterB") continue;
-            const QPoint origin = jog->mapTo(this, QPoint(0, 0));
-            const qreal side = qMin(jog->width(), jog->height());
-            const qreal diameter = side * .91;
-            const QRectF ring(origin.x() + (jog->width() - diameter) / 2.0,
-                              origin.y() + (jog->height() - diameter) / 2.0,
-                              diameter, diameter);
-            const bool left = object == "jogPlatterA";
-            const QColor led = left ? QColor("#00dfff") : QColor("#ff8a32");
-            const QString suffix = left ? "A" : "B";
-            const qreal rotation = property(("jogRotation" + suffix).toLatin1().constData()).toDouble();
-            const bool touched = property(("jogTouched" + suffix).toLatin1().constData()).toBool();
-            for (const auto &stroke : {QPair<qreal,int>(11.0, 22),
-                                       QPair<qreal,int>(6.0, 72),
-                                       QPair<qreal,int>(2.0, 220)}) {
-                QColor glow = touched ? QColor("#ffffff") : led;
-                glow.setAlpha(stroke.second);
-                p.setPen(QPen(glow, stroke.first, Qt::SolidLine, Qt::RoundCap));
-                p.setBrush(Qt::NoBrush);
-                p.drawEllipse(ring.adjusted(stroke.first, stroke.first,
-                                            -stroke.first, -stroke.first));
-            }
-            const int startAngle = qRound((90.0 - rotation) * 16.0);
-            p.setPen(QPen(touched ? QColor("#ffffff") : led, 3.2,
-                          Qt::SolidLine, Qt::RoundCap));
-            p.drawArc(ring.adjusted(5, 5, -5, -5), startAngle, 78 * 16);
-        }
-
-        // Potentiometers are not redrawn: a short neon arc marks the real
-        // photographed control only while a MIDI/mouse value is changing.
-        for (QDial *dial : findChildren<QDial*>()) {
-            const QString name = dial->objectName();
-            if (!dial->isVisible() || !dial->property("neonActive").toBool()) continue;
-            const QPoint origin = dial->mapTo(this, QPoint(0, 0));
-            const qreal side = qMin(dial->width(), dial->height()) * .78;
-            const QRectF r(origin.x() + (dial->width()-side)/2,
-                           origin.y() + (dial->height()-side)/2, side, side);
-            const qreal fraction = dial->maximum() > dial->minimum()
-                ? qreal(dial->value()-dial->minimum()) / (dial->maximum()-dial->minimum()) : .5;
-            p.setPen(QPen(QColor(0, 225, 255, 65), 8, Qt::SolidLine, Qt::RoundCap));
-            p.drawArc(r, 135 * 16, qRound(fraction * 270 * 16));
-            p.setPen(QPen(QColor("#70f4ff"), 2.0, Qt::SolidLine, Qt::RoundCap));
-            p.drawArc(r, 135 * 16, qRound(fraction * 270 * 16));
-        }
-
-        // Faders: the photograph remains visible; only the moving cap location
-        // receives a brief neon halo when changed by MIDI or by hand.
-        for (QSlider *slider : findChildren<QSlider*>()) {
-            const QString name = slider->objectName();
-            if (!slider->isVisible() ||
-                (name != "pitchFader" && name != "physicalChannelFaderA" &&
-                 name != "physicalChannelFaderB" && name != "physicalCrossfader") ||
-                !slider->property("neonActive").toBool()) continue;
-            const QPoint origin = slider->mapTo(this, QPoint(0, 0));
-            const QRectF r(origin.x(), origin.y(), slider->width(), slider->height());
-            const qreal fraction = slider->maximum() > slider->minimum()
-                ? qreal(slider->value()-slider->minimum()) /
-                  (slider->maximum()-slider->minimum()) : .5;
-            QRectF cap;
-            if (slider->orientation() == Qt::Vertical) {
-                const qreal y = r.bottom() - 7 - fraction * (r.height() - 14);
-                cap = QRectF(r.center().x()-11, y-8, 22, 16);
-            } else {
-                const qreal x = r.left() + 7 + fraction * (r.width()-14);
-                cap = QRectF(x-8, r.center().y()-11, 16, 22);
-            }
-            p.setPen(QPen(QColor(0, 225, 255, 75), 8, Qt::SolidLine, Qt::RoundCap));
-            p.setBrush(Qt::NoBrush);
-            p.drawRoundedRect(cap.adjusted(-2,-2,2,2), 5, 5);
-            p.setPen(QPen(QColor("#8cfaff"), 2.0));
-            p.drawRoundedRect(cap, 4, 4);
-        }
-
-        // Pads and transport keys: no synthetic buttons, labels or fills.
-        // Only a screen-blended LED halo appears while a key is active.
-        for (QPushButton *button : findChildren<QPushButton*>()) {
-            const QString name = button->objectName();
-            if (!button->isVisible() ||
-                !(name.startsWith("physicalPad_") || name == "physicalPadMode" ||
-                  name == "play" || name == "physicalSync" ||
-                  name == "physicalCueReturn" || name == "physicalCueMonitorA" ||
-                  name == "physicalCueMonitorB")) continue;
-            const bool active = button->isDown() || button->isChecked() ||
-                                button->property("neonActive").toBool();
-            if (!active) continue;
-            const QPoint origin = button->mapTo(this, QPoint(0, 0));
-            const QRectF r(origin.x(), origin.y(), button->width(), button->height());
-            const QColor led = name.contains("Cue") ? QColor("#ff5ab8") :
-                               name == "play" ? QColor("#00ff91") :
-                               name == "physicalSync" ? QColor("#00dfff") :
-                               QColor("#a66cff");
-            p.setPen(QPen(QColor(led.red(), led.green(), led.blue(), 55),
-                          12, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-            p.setBrush(Qt::NoBrush);
-            p.drawRoundedRect(r.adjusted(1,1,-1,-1), 5, 5);
-            p.setPen(QPen(led, 2.2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-            p.drawRoundedRect(r.adjusted(2,2,-2,-2), 4, 4);
-        }
-        p.restore();
+        p.setRenderHint(QPainter::Antialiasing, true);
+        p.fillRect(rect(), QColor("#0E1015"));
+        p.setPen(QPen(QColor("#262B38"), 1.0));
+        p.setBrush(QColor("#161922"));
+        p.drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), 9, 9);
     }
 };
 
@@ -361,8 +208,8 @@ public:
         setStyleSheet("background: transparent;");
         // Large premium platter: let each deck give the jog most of its vertical
         // space, while keeping a responsive ceiling for smaller laptop windows.
-        setMinimumSize(300, 300);
-        setMaximumSize(370, 370);
+        setMinimumSize(190, 190);
+        setMaximumSize(350, 350);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         setCursor(Qt::OpenHandCursor);
         setToolTip("Arrastra el plato para hacer scratch; suelta para volver a la reproducción.");
@@ -403,8 +250,55 @@ public:
 protected:
     void paintEvent(QPaintEvent *) override
     {
-        // The real platter is visible in the photograph. This widget is only
-        // a transparent circular hit target; the parent paints its LED ring.
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing, true);
+        const qreal side = qMin(width(), height());
+        const QPointF center(width() * .5, height() * .5);
+        const qreal radius = side * .465;
+        const QRectF disc(center.x()-radius, center.y()-radius, radius*2, radius*2);
+        const QColor accent = objectName().contains("B") ? QColor("#FF6B00") : QColor("#00D2FF");
+
+        // Flat, high-contrast platter: no faux plastic, bevels or textures.
+        p.setPen(QPen(QColor("#303849"), 1.0));
+        p.setBrush(QColor("#0B0E14"));
+        p.drawEllipse(disc);
+        p.setPen(QPen(QColor("#202838"), 1.0));
+        p.setBrush(QColor("#111722"));
+        p.drawEllipse(disc.adjusted(8,8,-8,-8));
+
+        // Progress ring and active playhead.
+        const QRectF ring = disc.adjusted(5,5,-5,-5);
+        p.setPen(QPen(QColor("#252D3B"), 5.0, Qt::SolidLine, Qt::RoundCap));
+        p.drawArc(ring, 90*16, -360*16);
+        const qreal progress = property("trackProgress").toDouble();
+        if (progress > 0.0) {
+            p.setPen(QPen(accent, 5.0, Qt::SolidLine, Qt::RoundCap));
+            p.drawArc(ring, 90*16, -qRound(qBound(0.0, progress, 1.0)*360*16));
+        }
+        p.save();
+        p.translate(center);
+        p.rotate(markerAngle_);
+        p.setPen(QPen(touched_ ? QColor("#FFFFFF") : accent, 2.4, Qt::SolidLine, Qt::RoundCap));
+        p.drawLine(QPointF(0, -radius*.78), QPointF(0, -radius*.98));
+        p.setBrush(touched_ ? QColor("#FFFFFF") : accent);
+        p.setPen(Qt::NoPen);
+        p.drawEllipse(QPointF(0, -radius*.98), 3.2, 3.2);
+        p.restore();
+
+        // Minimal central readout; values are updated by the owning deck.
+        const QString bpm = property("bpmText").toString().isEmpty()
+            ? QString("--.-") : property("bpmText").toString();
+        const QString time = property("timeText").toString().isEmpty()
+            ? QString("00:00") : property("timeText").toString();
+        p.setPen(QColor("#F3F6FB"));
+        QFont bpmFont("DejaVu Sans", qMax(13, int(side*.075)), QFont::DemiBold);
+        p.setFont(bpmFont);
+        p.drawText(QRectF(center.x()-radius*.62, center.y()-radius*.18,
+                          radius*1.24, radius*.38), Qt::AlignCenter, bpm);
+        p.setPen(QColor("#929BAD"));
+        p.setFont(QFont("DejaVu Sans Mono", qMax(8, int(side*.035)), QFont::Medium));
+        p.drawText(QRectF(center.x()-radius*.62, center.y()+radius*.18,
+                          radius*1.24, radius*.2), Qt::AlignCenter, time);
     }
     void mousePressEvent(QMouseEvent *e) override
     {
@@ -3882,8 +3776,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // Premium-sized jog wheels are the visual focal point of both decks.
     // The centre mixer stays compact; deck layouts give the platters priority.
     // Responsive limits preserve the lower performance controls on small screens.
-    jog->setMinimumSize(300, 300);
-    jog->setMaximumSize(370, 370);
+    jog->setMinimumSize(190, 190);
+    jog->setMaximumSize(350, 350);
 
     // Keep each platter laterally aligned with the outside edge of its own deck:
     // left deck -> left side; right deck -> right side. Do not center the jog
