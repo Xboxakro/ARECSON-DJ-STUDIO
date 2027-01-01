@@ -2386,7 +2386,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             o.insert("size",static_cast<double>(info.size()));o.insert("modified",static_cast<double>(info.lastModified().toMSecsSinceEpoch()));
             rows.append(o);
         }
-        const QByteArray json=QJsonDocument(QJsonObject{{"version",1},{"tracks",rows}}).toJson(QJsonDocument::Indented);
+        QJsonObject cacheRoot;cacheRoot.insert("version",1);cacheRoot.insert("tracks",rows);
+        const QByteArray json=QJsonDocument(cacheRoot).toJson(QJsonDocument::Indented);
         libraryCacheWriter->start([libraryCachePath,json]{
             QSaveFile file(libraryCachePath);
             if(file.open(QIODevice::WriteOnly)){file.write(json);file.commit();}
@@ -2415,8 +2416,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         name->setText(QFontMetrics(name->font()).elidedText(title,Qt::ElideRight,125));
         name->setToolTip(path+"\nSección: "+item->data(Qt::UserRole+2).toString());
         name->setStyleSheet("color:#e4eaf5;font-size:9px;font-weight:700;border:0;");
-        auto *tempo=new QLabel(bpmText,row);tempo->setAlignment(Qt::AlignCenter);tempo->setMinimumWidth(66);
-        tempo->setStyleSheet("color:"+bpmColor.name()+";font-size:10px;font-weight:1000;border:0;");
+        auto *tempo=new QLabel(bpmText,row);tempo->setAlignment(Qt::AlignCenter);tempo->setMinimumWidth(74);
+        tempo->setStyleSheet("color:"+bpmColor.name()+";font-size:12px;font-weight:1000;border:0;");
         auto *a=new QPushButton("A",row);auto *b=new QPushButton("B",row);
         for(auto *button:{a,b}){button->setFixedSize(23,24);button->setCursor(Qt::PointingHandCursor);button->setStyleSheet("QPushButton{background:#202d42;color:#eaf1ff;border:1px solid #536987;border-radius:4px;font-size:9px;font-weight:900;} QPushButton:hover{background:#365b83;}");}
         QObject::connect(a,&QPushButton::clicked,row,[loadLibraryPathIntoDeck,path]{loadLibraryPathIntoDeck(path,true);});
