@@ -3445,6 +3445,18 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // separate mixer PFL key controls headphone monitoring.
     midiButtons.insert(deck == &leftDeck ? "CUE_A" : "CUE_B", returnCue);
     midiButtons.insert(deck == &leftDeck ? "CUE_MONITOR_A" : "CUE_MONITOR_B", cue);
+    connect(returnCue, &QPushButton::pressed, this, [deck, play] {
+        if (!play->isChecked()) {
+            deck->setCue();
+            deck->setCueMonitor(true);
+        }
+    });
+    connect(returnCue, &QPushButton::released, deck, [deck] {
+        deck->setCueMonitor(false);
+    });
+    connect(returnCue, &QPushButton::clicked, this, [deck, play] {
+        if (play->isChecked()) deck->returnToCue();
+    });
     connect(stop,&QPushButton::clicked,deck,&Deck::stop);
     // Keep the software transport indicator synchronized with playback,
     // regardless of whether PLAY/PAUSE came from mouse or physical MIDI.
@@ -4047,8 +4059,17 @@ void MainWindow::activateMidiAction(const QString &action, int value)
         if (QPushButton *button = midiButtons.value(action)) button->click();
         else leftDeck.play();
     }
-    else if (action == "CUE_A" && pressed) {
-        if (QPushButton *button = midiButtons.value(action)) button->click();
+    else if (action == "CUE_A") {
+        if (pressed) {
+            if (QPushButton *play = midiButtons.value("PLAY_A"); play && play->isChecked()) {
+                leftDeck.returnToCue();
+            } else {
+                leftDeck.setCue();
+                leftDeck.setCueMonitor(true);
+            }
+        } else {
+            leftDeck.setCueMonitor(false);
+        }
     }
     else if (action == "PLAY_B" && pressed) {
         if (QPushButton *button = midiButtons.value(action)) button->click();
@@ -4057,8 +4078,17 @@ void MainWindow::activateMidiAction(const QString &action, int value)
     else if ((action == "SYNC_A" || action == "SYNC_B") && pressed) {
         if (QPushButton *button = midiButtons.value(action)) button->click();
     }
-    else if (action == "CUE_B" && pressed) {
-        if (QPushButton *button = midiButtons.value(action)) button->click();
+    else if (action == "CUE_B") {
+        if (pressed) {
+            if (QPushButton *play = midiButtons.value("PLAY_B"); play && play->isChecked()) {
+                rightDeck.returnToCue();
+            } else {
+                rightDeck.setCue();
+                rightDeck.setCueMonitor(true);
+            }
+        } else {
+            rightDeck.setCueMonitor(false);
+        }
     }
     else if ((action == "CUE_MONITOR_A" || action == "CUE_MONITOR_B") && pressed) {
         if (QPushButton *button = midiButtons.value(action)) button->setChecked(!button->isChecked());
