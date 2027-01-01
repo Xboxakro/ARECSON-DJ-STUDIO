@@ -1,8 +1,8 @@
 {
-  "profile": "Numark Party Mix Live / Party Mix II community mapping",
+  "profile": "UNVERIFIED COMMUNITY REFERENCE — NOT AUTO-APPLIED",
   "version": 1,
   "source": "https://github.com/cokeramirez/Party-Mix-MK2-MIXXX-advanced-mapping",
-  "source_note": "Community Mixxx mapping for Party Mix MK2; its linked Mixxx discussion covers Party Mix II / Party Mix Live. Verify on the physical revision before enabling LED output.",
+  "source_note": "This is a community Mixxx mapping for Party Mix MK2. It is not verified for the user's Party Mix Live hardware revision and must not be auto-applied. Use ARECSON MIDI Learn to capture the actual MIDI messages from the connected controller.",
   "events": {
     "PLAY_A": "144:0",
     "PLAY_B": "145:0",
@@ -38,5 +38,6 @@
     "HOTCUE_B2": "149:21",
     "HOTCUE_B3": "149:22",
     "HOTCUE_B4": "149:23"
-  }
+  },
+  "status": "reference-only-not-installed"
 }
