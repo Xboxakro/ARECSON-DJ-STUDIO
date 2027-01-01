@@ -1192,7 +1192,17 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         echo->setValue(0);
         echo->setEnabled(engine.microphoneAvailable());
         layout->addWidget(echo);
-        auto *hint = new QLabel("El micrófono se mezcla con la salida principal. El eco tiene realimentación suave; evita acercar el micrófono a los altavoces para prevenir acoples.", &dialog);
+        auto *effectLabel = new QLabel("VOICE FX · PROCESAMIENTO EN TIEMPO REAL", &dialog);
+        layout->addWidget(effectLabel);
+        auto *effect = new QComboBox(&dialog);
+        effect->addItems({"CLEAN", "RADIO", "DISTORTION", "ROBOT"});
+        effect->setCurrentIndex(0);
+        effect->setEnabled(engine.microphoneAvailable());
+        layout->addWidget(effect);
+        auto *monitorLabel = new QLabel("MONITORIZACIÓN: MICRÓFONO → SALIDA MASTER", &dialog);
+        monitorLabel->setStyleSheet("color:#66d9c8;font-weight:800;");
+        layout->addWidget(monitorLabel);
+        auto *hint = new QLabel("MIC ON activa la escucha del micrófono por la salida principal. El eco se mezcla después del efecto; evita orientar el micrófono hacia los altavoces para prevenir acoples.", &dialog);
         hint->setWordWrap(true);
         layout->addWidget(hint);
         auto *close = new QPushButton("CERRAR", &dialog);
@@ -1207,11 +1217,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             enabled->setEnabled(opened);
             gain->setEnabled(opened);
             echo->setEnabled(opened);
+            effect->setEnabled(opened);
             if (!opened) enabled->setChecked(false);
         });
         connect(enabled, &QCheckBox::toggled, this, [this](bool on) { engine.setMicrophoneEnabled(on); });
         connect(gain, &QSlider::valueChanged, this, [this](int value) { engine.setMicrophoneGain(value / 100.0f); });
         connect(echo, &QSlider::valueChanged, this, [this](int value) { engine.setMicrophoneEcho(value / 100.0f); });
+        connect(effect, qOverload<int>(&QComboBox::currentIndexChanged), this,
+                [this](int index) { engine.setMicrophoneEffect(index); });
         connect(close, &QPushButton::clicked, &dialog, &QDialog::accept);
         dialog.exec();
         engine.setMicrophoneEnabled(false);
