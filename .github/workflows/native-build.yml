@@ -2,11 +2,7 @@ name: Native C++ build and packages
 
 on:
   push:
-    branches: [native-cpp]
-    paths:
-      - "native/**"
-      - ".github/workflows/native-build.yml"
-  pull_request:
+    branches: [native-cpp, audio-engine]
     paths:
       - "native/**"
       - ".github/workflows/native-build.yml"
@@ -17,20 +13,58 @@ permissions:
 
 jobs:
   linux:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
       - name: Install Qt and MIDI dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake qt6-base-dev qt6-multimedia-dev librtmidi-dev
+          sudo apt-get install -y build-essential cmake qt6-base-dev qt6-multimedia-dev librtmidi-dev xvfb imagemagick x11-utils xdotool
       - name: Configure
         run: cmake -S native -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build
         run: cmake --build build --parallel 2
+      - name: Test DSP core
+        run: ctest --test-dir build --output-on-failure
+      - name: Capture real application window at 1920x1080
+        run: |
+          mkdir -p build/screenshots
+          xvfb-run -a -s "-screen 0 1920x1080x24" bash -lc '
+            export QT_QPA_PLATFORM=xcb
+            ./build/arecson-dj > build/screenshots/app.stdout.log 2> build/screenshots/app.stderr.log &
+            app_pid=$!
+            for i in $(seq 1 15); do
+              sleep 1
+              if ! kill -0 "$app_pid" 2>/dev/null; then
+                cat build/screenshots/app.stdout.log
+                cat build/screenshots/app.stderr.log
+                exit 1
+              fi
+              if xwininfo -root -tree 2>/dev/null | grep -q "ARECSON DJ STUDIO"; then
+                break
+              fi
+            done
+            window_id=$(xdotool search --name "ARECSON DJ STUDIO" | head -n 1)
+            if [ -z "$window_id" ]; then
+              echo "ARECSON DJ STUDIO window not found for resize"
+              exit 1
+            fi
+            xdotool windowmove --sync "$window_id" 0 0
+            xdotool windowsize --sync "$window_id" 1920 1080
+            sleep 2
+            import -window root build/screenshots/arecson-ui-1920x1080.png
+            kill "$app_pid" || true
+            wait "$app_pid" 2>/dev/null || true
+          '
+      - name: Upload real UI screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: arecson-dj-studio-ui-screenshot
+          path: build/screenshots/
+          if-no-files-found: error
+          retention-days: 30
       - name: Create install package
         run: |
-          cmake --install build --prefix /usr --config Release --strip
           cd build
           cpack -G DEB
           mkdir -p package
@@ -64,12 +98,37 @@ jobs:
         run: cmake -S native -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build
         run: cmake --build build --config Release --parallel 2
+      - name: Test DSP core
+        run: ctest --test-dir build -C Release --output-on-failure
       - name: Deploy Qt runtime
         shell: pwsh
         run: |
           $exe = Join-Path $PWD "build/Release/arecson-dj.exe"
           if (!(Test-Path $exe)) { throw "Application executable not found: $exe" }
           windeployqt --release --no-translations $exe
+      - name: Smoke test Windows application startup
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD "build/Release/arecson-dj.exe"
+          $stdout = Join-Path $PWD "startup.stdout.log"
+          $stderr = Join-Path $PWD "startup.stderr.log"
+          $process = Start-Process -FilePath $exe -ArgumentList @("-platform", "offscreen") -WorkingDirectory (Join-Path $PWD "build/Release") -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          Start-Sleep -Seconds 5
+          $process.Refresh()
+          if ($process.HasExited) {
+            $out = if (Test-Path $stdout) { Get-Content $stdout -Raw } else { "" }
+            $err = if (Test-Path $stderr) { Get-Content $stderr -Raw } else { "" }
+            throw "ARECSON DJ STUDIO exited during offscreen startup (code $($process.ExitCode)). STDOUT: $out STDERR: $err"
+          }
+          Stop-Process -Id $process.Id -Force
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          choco install innosetup --yes --no-progress
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
+          & $iscc "installer\arecson-dj-studio.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
       - name: Package Windows application
         shell: pwsh
         run: |
@@ -78,6 +137,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: arecson-dj-studio-windows-x64
-          path: arecson-dj-studio-windows-x64.zip
+          path: |
+            arecson-dj-studio-windows-x64.zip
+            build/installer/*.exe
           if-no-files-found: error
           retention-days: 30
