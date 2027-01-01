@@ -16,6 +16,7 @@
 #include <QStatusBar>
 #include <QFileInfo>
 #include <QMimeData>
+#include <QClipboard>
 #include <QUrl>
 #include <QStyle>
 #include <climits>
@@ -2050,16 +2051,30 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     midiMonitor = new QPlainTextEdit;
     midiMonitor->setObjectName("midiMonitor");
     midiMonitor->setReadOnly(true);
-    midiMonitor->setMaximumBlockCount(500);
+    // Keep the complete capture for this session; the export button copies every received event.
+    midiMonitor->setMaximumBlockCount(0);
     midiMonitor->setPlaceholderText("Los mensajes MIDI de la controladora aparecerán aquí: canal, tipo, nota/CC y valor…");
     midiMonitor->setMinimumHeight(150);
     midiMonitor->setStyleSheet("QPlainTextEdit#midiMonitor{background:#090d14;color:#8ee7ff;border:1px solid #344158;border-radius:6px;padding:7px;font-family:monospace;font-size:10px;}");
     midiLayout->addWidget(midiMonitor, 1);
     auto *monitorActions = new QHBoxLayout;
+    auto *copyMidiMonitor = new QPushButton("COPIAR LOG MIDI");
+    copyMidiMonitor->setToolTip("Copia todos los mensajes MIDI recibidos desde la última limpieza del monitor.");
     auto *clearMidiMonitor = new QPushButton("LIMPIAR MONITOR");
+    monitorActions->addWidget(copyMidiMonitor);
     monitorActions->addWidget(clearMidiMonitor);
     monitorActions->addStretch(1);
     midiLayout->addLayout(monitorActions);
+    connect(copyMidiMonitor, &QPushButton::clicked, this, [this] {
+        if (!midiMonitor) return;
+        const QString log = midiMonitor->toPlainText();
+        if (log.isEmpty()) {
+            statusBar()->showMessage("El monitor MIDI está vacío; conecta la Numark y mueve sus controles.", 3500);
+            return;
+        }
+        QApplication::clipboard()->setText(log);
+        statusBar()->showMessage(QString("Log MIDI copiado: %1 líneas.").arg(log.count('\n') + 1), 4000);
+    });
     connect(clearMidiMonitor, &QPushButton::clicked, midiMonitor, &QPlainTextEdit::clear);
 
     auto *learnRow = new QGridLayout;
@@ -2161,6 +2176,19 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     loopLayout->addWidget(loopHeading);
     loopLayout->addWidget(loopStatus);
     loopLayout->addLayout(loopControls);
+    auto *rollSubdivisionRow = new QHBoxLayout;
+    auto *rollSubdivisionLabel = new QLabel("ROLL / STUTTER:");
+    rollSubdivisionLabel->setStyleSheet("color:#cbd5e4;font-size:9px;font-weight:800;");
+    auto *rollSubdivision = new QComboBox(loopPage);
+    rollSubdivision->addItems({"1/8", "1/4", "1/2", "1 BEAT"});
+    rollSubdivision->setCurrentIndex(1);
+    rollSubdivision->setToolTip("Subdivisión del Roll sincronizada con el BPM efectivo de cada deck.");
+    rollSubdivisionRow->addWidget(rollSubdivisionLabel);
+    rollSubdivisionRow->addWidget(rollSubdivision, 1);
+    loopLayout->addLayout(rollSubdivisionRow);
+    connect(rollSubdivision, qOverload<int>(&QComboBox::currentIndexChanged),
+            this, [this](int index) { engine.setRollSubdivision(index); });
+    engine.setRollSubdivision(1);
     loopLayout->addLayout(manualLoopControls);
     loopLayout->addStretch(1);
     // The loop controls live in a side dock; the upper display stays clear for the FX workspace.
