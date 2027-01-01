@@ -8,6 +8,67 @@
 #include <fstream>
 #include <limits>
 
+static float estimateTrackBpm(const std::string& path) noexcept
+{
+    ma_decoder decoder{};
+    const auto config = ma_decoder_config_init(ma_format_f32, 2, 48000);
+    if (ma_decoder_init_file(path.c_str(), &config, &decoder) != MA_SUCCESS)
+        return 0.0f;
+
+    // Analyze up to 90 seconds off the audio callback. A 10 ms RMS envelope
+    // keeps the transient detector inexpensive even for long tracks.
+    std::array<float, 4096 * 2> pcm{};
+    std::vector<float> envelope;
+    envelope.reserve(9000);
+    float previousRms = 0.0f;
+    std::size_t blockFrames = 0;
+    double blockEnergy = 0.0;
+    ma_uint64 totalFrames = 0;
+    while (totalFrames < 48000ull * 90ull) {
+        ma_uint64 got = 0;
+        const ma_uint64 request = std::min<ma_uint64>(4096, 48000ull * 90ull - totalFrames);
+        const auto result = ma_decoder_read_pcm_frames(&decoder, pcm.data(), request, &got);
+        if (got == 0 || result != MA_SUCCESS) break;
+        totalFrames += got;
+        for (ma_uint64 i = 0; i < got; ++i) {
+            const float mono = 0.5f * (pcm[static_cast<std::size_t>(i) * 2] +
+                                       pcm[static_cast<std::size_t>(i) * 2 + 1]);
+            blockEnergy += static_cast<double>(mono) * mono;
+            if (++blockFrames == 480) {
+                const float rms = static_cast<float>(std::sqrt(blockEnergy / 480.0));
+                envelope.push_back(std::max(0.0f, rms - previousRms * 0.92f));
+                previousRms = rms;
+                blockFrames = 0;
+                blockEnergy = 0.0;
+            }
+        }
+    }
+    ma_decoder_uninit(&decoder);
+    if (envelope.size() < 500) return 0.0f;
+
+    float maximum = 0.0f;
+    for (float v : envelope) maximum = std::max(maximum, v);
+    if (maximum < 0.0005f) return 0.0f;
+    for (float& v : envelope) v /= maximum;
+
+    double bestScore = 0.0;
+    int bestLag = 0;
+    // 10 ms envelope: 33..86 frames covers roughly 180..70 BPM.
+    for (int lag = 33; lag <= 86; ++lag) {
+        double score = 0.0, leftEnergy = 0.0, rightEnergy = 0.0;
+        for (std::size_t i = static_cast<std::size_t>(lag); i < envelope.size(); ++i) {
+            const double a = envelope[i], b = envelope[i - static_cast<std::size_t>(lag)];
+            score += a * b;
+            leftEnergy += a * a;
+            rightEnergy += b * b;
+        }
+        const double normalized = score / std::sqrt(std::max(1.0e-12, leftEnergy * rightEnergy));
+        if (normalized > bestScore) { bestScore = normalized; bestLag = lag; }
+    }
+    if (bestLag == 0 || bestScore < 0.12) return 0.0f;
+    return 6000.0f / static_cast<float>(bestLag);
+}
+
 AudioEngine::AudioEngine()
 {
     if (ma_context_init(nullptr, 0, nullptr, &context_) == MA_SUCCESS) {
@@ -377,6 +438,12 @@ float AudioEngine::frequencyLevel(int deck, int band) const noexcept
     return frequencyBands_[static_cast<std::size_t>(deck)][static_cast<std::size_t>(band)].load(std::memory_order_relaxed);
 }
 
+float AudioEngine::detectedBpm(int deck) const noexcept
+{
+    if (deck < 0 || deck > 1) return 0.0f;
+    return detectedBpm_[static_cast<std::size_t>(deck)].load(std::memory_order_relaxed);
+}
+
 void AudioEngine::setDeckGain(int deck, float gain)
 {
     if (deck < 0 || deck > 1) return;
@@ -679,6 +746,7 @@ void AudioEngine::workerLoop(int index)
             }
         }
         if (doLoad) {
+            detectedBpm_[static_cast<std::size_t>(index)].store(0.0f, std::memory_order_release);
             closeDecoder(s);
             s.readFrame.store(0, std::memory_order_relaxed);
             s.writeFrame.store(0, std::memory_order_relaxed);
@@ -699,6 +767,7 @@ void AudioEngine::workerLoop(int index)
             } else {
                 s.isLoaded.store(false, std::memory_order_release);
                 s.duration.store(0.0, std::memory_order_relaxed);
+                detectedBpm_[static_cast<std::size_t>(index)].store(0.0f, std::memory_order_release);
             }
         }
         if (doSeek && s.decoderReady) {
