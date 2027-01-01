@@ -22,9 +22,13 @@ FetchContent_Declare(miniaudio
   GIT_SHALLOW FALSE
 )
 FetchContent_MakeAvailable(miniaudio)
-find_package(PkgConfig QUIET)
-if(PkgConfig_FOUND)
-  pkg_check_modules(RTMIDI QUIET IMPORTED_TARGET rtmidi)
+# RtMidi is used on Linux. Windows uses the native WinMM backend below,
+# avoiding a prebuilt RtMidi package silently taking precedence over WinMM.
+if(NOT WIN32)
+  find_package(PkgConfig QUIET)
+  if(PkgConfig_FOUND)
+    pkg_check_modules(RTMIDI QUIET IMPORTED_TARGET rtmidi)
+  endif()
 endif()
 
 qt_add_executable(arecson-dj
@@ -55,9 +59,7 @@ if(TARGET PkgConfig::RTMIDI)
 endif()
 
 if(WIN32)
-  # Enable the Windows Multimedia MIDI backend where RtMidi is built with
-  # its WinMM backend, and link the native WinMM API used by MidiManager.
-  target_compile_definitions(arecson-dj PRIVATE __WINDOWS_MM__)
+  # MidiManager uses the native Windows Multimedia MIDI API on Windows.
   target_link_libraries(arecson-dj PRIVATE winmm)
 endif()
 
