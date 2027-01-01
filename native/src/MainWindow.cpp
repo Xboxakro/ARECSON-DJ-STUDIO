@@ -2629,8 +2629,20 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             label->setText(leftDeck.isLoaded() && leftTrack ? leftTrack->text() : "SIN CANCIÓN CARGADA");
         if (auto *label = waveformRail->findChild<QLabel*>("waveformTrackB"))
             label->setText(rightDeck.isLoaded() && rightTrack ? rightTrack->text() : "SIN CANCIÓN CARGADA");
-        if (leftWaveform) leftWaveform->setBpm(leftDeck.bpm());
-        if (rightWaveform) rightWaveform->setBpm(rightDeck.bpm());
+        if (leftWaveform) {
+            leftWaveform->setBpm(leftDeck.bpm());
+            std::array<qint64, 4> cuesA{};
+            for (int i = 0; i < 4; ++i) cuesA[static_cast<std::size_t>(i)] = leftDeck.hotCuePosition(i);
+            leftWaveform->setHotCues(cuesA);
+            leftWaveform->setLoop(leftDeck.loopStart(), leftDeck.loopEnd(), leftDeck.loopActive());
+        }
+        if (rightWaveform) {
+            rightWaveform->setBpm(rightDeck.bpm());
+            std::array<qint64, 4> cuesB{};
+            for (int i = 0; i < 4; ++i) cuesB[static_cast<std::size_t>(i)] = rightDeck.hotCuePosition(i);
+            rightWaveform->setHotCues(cuesB);
+            rightWaveform->setLoop(rightDeck.loopStart(), rightDeck.loopEnd(), rightDeck.loopActive());
+        }
     });
     waveformMetaTimer->start();
 
