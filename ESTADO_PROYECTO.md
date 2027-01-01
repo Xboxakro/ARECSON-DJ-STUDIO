@@ -38,7 +38,7 @@ Workflow independiente: `.github/workflows/android.yml`
 
 ## Estado de verificación Android
 
-**Base de proyecto creada; compilación y pruebas de hardware pendientes.**
+**APK debug compilado correctamente por GitHub Actions.** La ejecución #8 terminó con resultado `success` y publicó el artefacto `arecson-dj-studio-android-debug`. La instalación y las pruebas de hardware reales siguen pendientes.
 
 No considerar todavía verificados:
 - compilación real del APK hasta que GitHub Actions termine correctamente;
