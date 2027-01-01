@@ -23,6 +23,7 @@ public:
     void setFilter(float amount);
     void setHotCue(int slot);
     void triggerHotCue(int slot);
+    bool hasHotCue(int slot) const noexcept;
     void setJogTouch(bool touched);
     void setJogRate(float rate);
     void jogStep(int encoderDelta);
