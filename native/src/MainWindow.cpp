@@ -3633,7 +3633,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     midiButtons.insert(deck == &leftDeck ? "PAD_MODE_A" : "PAD_MODE_B", padModeButton);
 
     auto *pads = new QGridLayout;
-    // Four individual landscape-rectangle pads in a 2 × 2 bank, matching the physical face.
+    // Four illuminated performance pads in one horizontal row, as requested.
     pads->setSpacing(6);
     pads->setContentsMargins(2, 2, 2, 2);
     QList<QPushButton*> padButtons;
@@ -3646,7 +3646,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         pad->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         const QString padAccent = deck == &leftDeck ? "#00D2FF" : "#FF8A3D";
         pad->setStyleSheet(QString("QPushButton{background:#182333;color:#eaf6ff;border:1px solid %1;border-radius:7px;padding:4px;font-size:13px;font-weight:900;} QPushButton:hover{background:#26364b;border:2px solid %1;} QPushButton:checked{background:%1;color:#07121b;border:2px solid #f4fbff;} QPushButton:pressed{background:#40516a;color:white;} QPushButton:disabled{background:#171c26;color:#667085;border-color:#303849;}").arg(padAccent));
-        pads->addWidget(pad, i / 2, i % 2);
+        pads->addWidget(pad, 0, i);
         padButtons.append(pad);
         const QString padAction = QString("HOTCUE_%1%2").arg(deck == &leftDeck ? "A" : "B").arg(i + 1);
         midiButtons.insert(padAction, pad);
