@@ -85,7 +85,18 @@ public:
         QImageReader reader(":/branding/controller-photo.jpg");
         reader.setAutoTransform(true); // Respect the camera's EXIF orientation.
         const QImage source = reader.read();
-        if (!source.isNull()) photo_ = QPixmap::fromImage(source);
+        if (!source.isNull()) {
+            // The supplied unlit reference was photographed upside down.
+            // Turn it upright, then keep only the controller body (not the desk
+            // or the phone's camera-information strip).
+            const QPixmap upright = QPixmap::fromImage(source)
+                .transformed(QTransform().rotate(180), Qt::SmoothTransformation);
+            const QRect bodyRect(qRound(upright.width() * 0.02),
+                                 qRound(upright.height() * 0.143),
+                                 qRound(upright.width() * 0.95),
+                                 qRound(upright.height() * 0.808));
+            photo_ = upright.copy(bodyRect);
+        }
         setAttribute(Qt::WA_OpaquePaintEvent);
     }
 protected:
@@ -93,13 +104,9 @@ protected:
     {
         QPainter painter(this);
         painter.fillRect(rect(), QColor(8, 10, 18));
-        if (!photo_.isNull()) {
-            const QPixmap fitted = photo_.scaled(size(), Qt::KeepAspectRatio,
-                                                  Qt::SmoothTransformation);
-            const QPoint origin((width() - fitted.width()) / 2,
-                                (height() - fitted.height()) / 2);
-            painter.drawPixmap(origin, fitted);
-        }
+        if (!photo_.isNull())
+            painter.drawPixmap(rect(), photo_.scaled(size(), Qt::IgnoreAspectRatio,
+                                                      Qt::SmoothTransformation));
     }
 private:
     QPixmap photo_;
