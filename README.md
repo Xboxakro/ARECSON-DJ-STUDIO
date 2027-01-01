@@ -14,6 +14,10 @@ Aplicación DJ nativa de dos decks para Windows 10/11 y Linux x86_64, desarrolla
 - Selección de dispositivo MIDI, monitor de eventos y MIDI Learn con asignaciones persistentes.
 - Base de motor de audio para jog con velocidad positiva/negativa y detección de toque.
 - Guía de aprendizaje en español integrada.
+- PARTY MODE a pantalla completa con tres haces de luz y modos CLUB, AMBIENT y STROBE; el visualizador usa el espectro calculado después del crossfader sobre la mezcla maestra.
+- Paneles laterales de conexiones con sondeo de dispositivos MIDI y audio; la detección de auriculares depende de que el sistema operativo publique un nombre de dispositivo reconocible.
+- Interruptor de vista previa RGB en pantalla. No controla tiras LED físicas: para ello hace falta un controlador RGB compatible.
+- Logotipo propio ARECSON en el centro de ambos platos, con giro visual mientras reproduce cada deck.
 
 ## Referencia funcional
 
@@ -31,8 +35,9 @@ El éxito de compilación no certifica que el programa esté terminado. El proye
 - Ajustar scratching audible hacia delante y atrás, latencia y recuperación al soltar el jog.
 - Verificar el MIDI OUT y LEDs si el hardware ofrece un protocolo compatible; MIDI OUT aún no está implementado.
 - Verificar preescucha CUE independiente con una salida multicanal adecuada.
-- Comparar la interfaz con la controladora física para certificar la correspondencia visual 1:1.
-- Implementar análisis automático de BPM y beatgrid; todavía no están implementados.
+- Comparar la interfaz con la controladora física para certificar la correspondencia visual 1:1; la calcomanía fotográfica fiel sigue pendiente y la interfaz actual aún usa una cara vectorial.
+- Implementar análisis automático de BPM y beatgrid; todavía no están implementados. SYNC permanece deshabilitado hasta que se validen BPM y alineación de beats.
+- Completar la integración de samples en el mezclador principal; el modo SAMPLE todavía está pendiente.
 
 Las pruebas DSP actuales cubren el núcleo de mezcla de audio, no sustituyen las pruebas de hardware ni las escuchas reales.
 
