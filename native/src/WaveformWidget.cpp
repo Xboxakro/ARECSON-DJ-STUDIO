@@ -103,6 +103,20 @@ void WaveformWidget::setBpm(float bpm)
     const float next = bpm >= 60.0f && bpm <= 200.0f ? bpm : 0.0f;
     if (std::abs(next - bpm_) > 0.05f) { bpm_ = next; update(); }
 }
+void WaveformWidget::setHotCues(const std::array<qint64, 4> &positions)
+{
+    if (hotCuePositions_ == positions) return;
+    hotCuePositions_ = positions;
+    update();
+}
+void WaveformWidget::setLoop(qint64 startMs, qint64 endMs, bool active)
+{
+    if (loopStartMs_ == startMs && loopEndMs_ == endMs && loopActive_ == active) return;
+    loopStartMs_ = startMs;
+    loopEndMs_ = endMs;
+    loopActive_ = active;
+    update();
+}
 void WaveformWidget::setZoom(float zoom)
 {
     const float next = std::clamp(zoom, 1.0f, 16.0f);
@@ -184,6 +198,40 @@ void WaveformWidget::paintEvent(QPaintEvent *)
                                      bar ? 2 : 1, bar ? Qt::SolidLine : Qt::DotLine));
                 painter.drawLine(x, 0, x, height());
             }
+        }
+    }
+    // Persistent hot-cue pins and the active loop range follow deck state.
+    if (durationMs_ > 0) {
+        auto timelineX = [&](qint64 ms) {
+            const double fraction = std::clamp(double(ms) / double(durationMs_), 0.0, 1.0);
+            return int((fraction - viewStart_) / visible * width());
+        };
+        if (loopActive_ && loopEndMs_ > loopStartMs_) {
+            const int x1 = timelineX(loopStartMs_);
+            const int x2 = timelineX(loopEndMs_);
+            const int left = std::max(0, std::min(x1, x2));
+            const int right = std::min(width(), std::max(x1, x2));
+            if (right > left) {
+                painter.fillRect(QRect(left, 0, right - left, height()), QColor(82, 220, 174, 28));
+                painter.setPen(QPen(QColor("#52dcae"), 2));
+                painter.drawLine(x1, 0, x1, height());
+                painter.drawLine(x2, 0, x2, height());
+                painter.setPen(QColor("#8af0ca"));
+                painter.drawText(QRect(left + 3, height() - 16, std::max(20, right-left-6), 13),
+                                 Qt::AlignLeft | Qt::AlignVCenter, "LOOP");
+            }
+        }
+        const std::array<QColor, 4> cueColors{{QColor("#ff5c75"), QColor("#ffc45c"),
+                                               QColor("#5cbcff"), QColor("#c08cff")}};
+        for (std::size_t cue = 0; cue < hotCuePositions_.size(); ++cue) {
+            if (hotCuePositions_[cue] < 0) continue;
+            const int x = timelineX(hotCuePositions_[cue]);
+            if (x < 0 || x >= width()) continue;
+            painter.setPen(QPen(cueColors[cue], 2));
+            painter.drawLine(x, 0, x, height());
+            painter.setPen(cueColors[cue]);
+            painter.drawText(QRect(x + 3, 17, 34, 13), Qt::AlignLeft | Qt::AlignVCenter,
+                             QString("CUE %1").arg(cue + 1));
         }
     }
     painter.setPen(QPen(QColor("#ffffff"), 2));
