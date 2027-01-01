@@ -1033,7 +1033,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     header->addWidget(brandLogo);
     auto *multiButtons = new QButtonGroup(this);
     multiButtons->setExclusive(true);
-    const QStringList multiNames = {"DECK A", "DECK B", "LOOP", "MÚSICA"};
+    const QStringList multiNames = {"DECK A", "DECK B", "MÚSICA"};
     for (int i = 0; i < multiNames.size(); ++i) {
         auto *button = new QPushButton(multiNames.at(i));
         button->setCheckable(true);
@@ -1668,7 +1668,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     loopLayout->addLayout(loopControls);
     loopLayout->addLayout(manualLoopControls);
     loopLayout->addStretch(1);
-    multiView->addWidget(loopPage);
+    // The loop controls live in a side dock; the upper display stays clear for the FX workspace.
 
     // Music library is embedded in the multifunction display, not a floating dock.
     auto *libraryPanel = new QWidget;
@@ -1704,7 +1704,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     connect(browseDial, &QDial::valueChanged, this, [multiView, trackLibrary](int row) {
         if (row < 0 || row >= trackLibrary->count()) return;
         trackLibrary->setCurrentRow(row);
-        multiView->setCurrentIndex(3);
+        multiView->setCurrentIndex(2);
     });
     trackLibrary->setMinimumHeight(92);
     trackLibrary->setStyleSheet("QListWidget{background:#0b0e16;border:1px solid #343b52;border-radius:7px;color:#edf0fa;padding:4px;} QListWidget::item{padding:7px;border-bottom:1px solid #202638;} QListWidget::item:selected{background:#493d70;color:white;}");
@@ -1716,6 +1716,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 
 
     setCentralWidget(root);
+    auto *loopDock = new QDockWidget("CONTROL DE BUCLES", this);
+    loopDock->setObjectName("loopControlDock");
+    loopDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+    loopDock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
+    loopDock->setMinimumWidth(235);
+    loopDock->setWidget(loopPage);
+    addDockWidget(Qt::RightDockWidgetArea, loopDock);
 
     auto persistLibrary = [trackLibrary] {
         QStringList paths;
