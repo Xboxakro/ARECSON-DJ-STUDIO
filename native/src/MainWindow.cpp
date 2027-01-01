@@ -233,7 +233,7 @@ protected:
                 // Keep the complete ARECSON wordmark visible. The hub itself
                 // is circular, but the logo is a landscape wordmark: clipping
                 // it to the hub ellipse cuts the first and last letters.
-                const qreal logoWidth = d * .27;
+                const qreal logoWidth = d * .34;
                 const qreal logoHeight = logoWidth * arecsonHubLogo.height() /
                                          qMax(1, arecsonHubLogo.width());
                 p.drawPixmap(QRectF(-logoWidth/2, -logoHeight/2, logoWidth, logoHeight),
@@ -563,7 +563,7 @@ public:
             update();
         });
     }
-    QSize sizeHint() const override { return QSize(196, 196); }
+    QSize sizeHint() const override { return QSize(176, 176); }
     bool hasHeightForWidth() const override { return true; }
     int heightForWidth(int width) const override { return width; }
     void setTouchCallback(std::function<void(bool)> callback) { touchCallback_ = std::move(callback); }
@@ -2367,7 +2367,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     libraryToolbar->addWidget(loadSelected, 2, 2, 1, 2);
     libraryLayout->addLayout(libraryToolbar);
     auto *libraryEmptyState = new QLabel(
-        "TU BIBLIOTECA ESTÁ VACÍA\\n\\nPulsa AÑADIR para importar tus canciones.\\nLos BPM se analizarán automáticamente y aparecerán\\ncon su color para ordenar y preparar cada mezcla.",
+        "TU BIBLIOTECA ESTÁ VACÍA\n\nPulsa AÑADIR para importar tus canciones.\nLos BPM se analizarán automáticamente y aparecerán\ncon su color para ordenar y preparar cada mezcla.",
         libraryPanel);
     libraryEmptyState->setObjectName("libraryEmptyState");
     libraryEmptyState->setAlignment(Qt::AlignCenter);
@@ -3947,8 +3947,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // Reserve room beside each platter for its stereo meter and BPM badge.
     // A 180 px minimum forced the deck columns beyond their available width,
     // causing the controls and legends to overlap in the real 1920x1080 capture.
-    jog->setMinimumSize(176, 176);
-    jog->setMaximumSize(208, 208);
+    jog->setMinimumSize(164, 164);
+    jog->setMaximumSize(188, 188);
 
     // Keep each platter laterally aligned with the outside edge of its own deck:
     // left deck -> left side; right deck -> right side. Do not center the jog
