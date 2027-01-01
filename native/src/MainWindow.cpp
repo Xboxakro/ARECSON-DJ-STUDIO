@@ -645,7 +645,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *browseDial = new QDial;
     browseDial->setObjectName("physicalBrowseDial");
     browseDial->setRange(0, 0);
-    browseDial->setNotchesVisible(true);
+    browseDial->setNotchesVisible(false);
+    browseDial->setStyleSheet("QDial{background:transparent;border:0;}");
     browseDial->setWrapping(false);
     browseDial->setFixedSize(42, 42);
     browseDial->setToolTip("Girar para seleccionar una canción de la biblioteca");
@@ -694,7 +695,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     masterVolume = new QDial;
     masterVolume->setRange(0,100);
     masterVolume->setValue(85);
-    masterVolume->setNotchesVisible(true);
+    masterVolume->setNotchesVisible(false);
+    masterVolume->setStyleSheet("QDial{background:transparent;border:0;}");
     masterVolume->setWrapping(false);
     masterVolume->setMinimumSize(38,38);
     masterVolume->setMaximumSize(48,48);
@@ -709,7 +711,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     cueVolume = new QDial;
     cueVolume->setRange(0,100);
     cueVolume->setValue(85);
-    cueVolume->setNotchesVisible(true);
+    cueVolume->setNotchesVisible(false);
+    cueVolume->setStyleSheet("QDial{background:transparent;border:0;}");
     cueVolume->setWrapping(false);
     cueVolume->setMinimumSize(38,38);
     cueVolume->setMaximumSize(48,48);
@@ -769,12 +772,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             cell->setSpacing(1);
             auto *caption = new QLabel(label);
             caption->setAlignment(Qt::AlignHCenter);
+            caption->hide();
             caption->setStyleSheet("font-size:10px;font-weight:900;color:#c3b9ff");
             auto *dial = new QDial;
             // Zero is a real endpoint for LEVEL and both EQ bands; 5 is unity/flat.
+            dial->setObjectName(QString("physical_%1%2").arg(key, suffix));
+            dial->setStyleSheet("QDial{background:transparent;border:0;}");
             dial->setRange(0,10);
             dial->setValue(5);
-            dial->setNotchesVisible(true);
+            dial->setNotchesVisible(false);
             dial->setWrapping(false);
             // Keep each rotary control legible while allowing the physical
             // mixer strip to scale down with the complete controller shell.
@@ -838,10 +844,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         auto *faderColumn = new QVBoxLayout;
         faderColumn->setSpacing(3);
         auto *faderLabel = new QLabel("CHANNEL");
+        faderLabel->hide();
         faderLabel->setAlignment(Qt::AlignHCenter);
         faderLabel->setStyleSheet("font-size:9px;font-weight:800;color:#ffb18f");
         faderColumn->addWidget(faderLabel);
         auto *fader = new QSlider(Qt::Vertical);
+        fader->setObjectName(deck == &leftDeck ? "physicalChannelFaderA" : "physicalChannelFaderB");
+        fader->setStyleSheet("QSlider{background:transparent;} QSlider::groove:vertical{background:transparent;border:0;width:12px;} QSlider::handle:vertical{background:transparent;border:0;width:20px;height:24px;margin:0 -4px;}");
         fader->setRange(0,100);
         fader->setValue(85);
         fader->setMinimumHeight(120);
@@ -877,6 +886,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     crossTitle->setStyleSheet("color:#c3b9ff;font-weight:900;letter-spacing:1px");
     mixLayout->addWidget(crossTitle);
     crossfader = new QSlider(Qt::Horizontal);
+    crossfader->setObjectName("physicalCrossfader");
+    crossfader->setStyleSheet("QSlider{background:transparent;} QSlider::groove:horizontal{background:transparent;border:0;height:12px;} QSlider::handle:horizontal{background:transparent;border:0;width:24px;height:20px;margin:-4px 0;}");
     crossfader->setRange(0,100);
     crossfader->setValue(50);
     crossfader->setMinimumHeight(18);
@@ -1719,11 +1730,13 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto *pitchRow = new QVBoxLayout;
     pitchRow->setSpacing(5);
     auto *pitchCaption = new QLabel("PITCH");
+    pitchCaption->hide();
     pitchCaption->setAlignment(Qt::AlignHCenter);
     pitchCaption->setStyleSheet("color:#c3b9ff;font-size:10px;font-weight:900;letter-spacing:1px");
     pitchRow->addWidget(pitchCaption);
     QSlider *pitch = new QSlider(Qt::Vertical);
     pitch->setObjectName("pitchFader");
+    pitch->setStyleSheet("QSlider{background:transparent;} QSlider::groove:vertical{background:transparent;border:0;width:12px;} QSlider::handle:vertical{background:transparent;border:0;width:20px;height:24px;margin:0 -4px;}");
     pitch->setRange(-8, 8);
     pitch->setValue(0);
     pitch->setTickPosition(QSlider::TicksBelow);
