@@ -14,7 +14,9 @@ Aplicación DJ nativa de dos decks para Windows 10/11 y Linux x86_64, desarrolla
 - Análisis automático de BPM por deck en segundo plano; el resultado se calcula sobre el audio cargado y puede tardar unos segundos.
 - Ocho slots de samples one-shot (cuatro por deck): WAV/MP3/FLAC/AIFF, hasta 30 segundos por slot, disparo one-shot en la primera pulsación y ruteo por el canal de deck correspondiente (ganancia y crossfader).
 - Entrada MIDI mediante RtMidi en Linux y WinMM en Windows.
-- Selección de dispositivo MIDI, monitor de eventos y MIDI Learn con asignaciones persistentes.
+- Perfil MIDI inicial Party Mix Live / Party Mix MKII para transporte, SYNC, jog, pitch, EQ, faders, PFL y pads; conserva las asignaciones MIDI aprendidas por el usuario.
+- Selección de dispositivo MIDI, monitor de eventos y MIDI Learn con asignaciones persistentes; los cuatro mensajes de estado PAD MODE se interpretan por deck.
+- Selección automática de la salida de audio Party Mix cuando el sistema la expone y no hay otra salida guardada.
 - Base de motor de audio para jog con velocidad positiva/negativa y detección de toque.
 - Guía de aprendizaje en español integrada.
 - PARTY MODE a pantalla completa con tres haces de luz y modos CLUB, AMBIENT y STROBE; el visualizador usa el espectro calculado después del crossfader sobre la mezcla maestra.
@@ -39,7 +41,7 @@ El éxito de compilación no certifica que el programa esté terminado. El proye
 - Verificar el MIDI OUT y LEDs si el hardware ofrece un protocolo compatible; MIDI OUT aún no está implementado.
 - Verificar preescucha CUE independiente con una salida multicanal adecuada.
 - Comparar la interfaz con la controladora física para certificar la correspondencia visual 1:1; la calcomanía fotográfica fiel sigue pendiente y la interfaz actual aún usa una cara vectorial.
-- Implementar beatgrid/fase de beat y alineación entre decks; aunque ya existe análisis automático de BPM, SYNC permanece deshabilitado hasta disponer de una alineación fiable y validada.
+- SYNC básico ya aplica ajuste de BPM y una fase aproximada basada en el inicio de cada archivo. No equivale todavía a un beatgrid/downbeat detectado: validar con música real y mejorar la alineación antes de considerarlo definitivo.
 
 Las pruebas DSP actuales cubren el núcleo de mezcla de audio, no sustituyen las pruebas de hardware ni las escuchas reales.
 
