@@ -64,6 +64,7 @@ private:
         std::array<std::array<float, EchoDelayFrames>, 2> echoDelay{};
         std::array<std::size_t, 2> echoIndex{{0, 0}};
         std::array<float, 2> phaserState{{0.0f, 0.0f}};
+        std::array<double, 2> fxPhase{{0.0, 0.0}};
     };
 
     static float clamp(float value, float low, float high) noexcept;
