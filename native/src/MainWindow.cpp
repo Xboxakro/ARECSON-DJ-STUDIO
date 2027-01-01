@@ -1856,8 +1856,10 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     connect(deck, &Deck::trackLoaded, box, [loopButtons](const QString &) {
         for (auto *button : *loopButtons) button->setChecked(false);
     });
-    // ARECSON's mirrored deck layout: jog in the middle, pitch on the
-    // outer edge, and pads/transport toward the central mixer.
+    // Mirrored physical deck order: pad bank outside the platter, pitch
+    // fader on the inner edge beside the mixer, transport closest to mixer.
+    // Left-to-right: left pads -> left jog -> left pitch -> left transport.
+    // Right-to-left: right transport -> right pitch -> right jog -> right pads.
     auto *performanceRow = new QHBoxLayout;
     performanceRow->setContentsMargins(0, 2, 0, 2);
     performanceRow->setSpacing(4);
@@ -1869,19 +1871,15 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     jog->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     jog->setMinimumSize(104, 104);
     if (deck == &leftDeck) {
-        performanceRow->addLayout(pitchRow, 0);
-        // Share the remaining deck width between the square platter and pad bank.
-        // This lets the platter scale with the whole shell instead of clinging
-        // to its 258 px size hint when the window is resized.
-        performanceRow->addWidget(jog, 2, Qt::AlignVCenter);
         performanceRow->addLayout(padBank, 3);
+        performanceRow->addWidget(jog, 2, Qt::AlignVCenter);
+        performanceRow->addLayout(pitchRow, 0);
         performanceRow->addLayout(physicalTransport, 0);
     } else {
         performanceRow->addLayout(physicalTransport, 0);
-        // Mirror the same platter/pad-bank width ratio on the right deck.
-        performanceRow->addLayout(padBank, 3);
-        performanceRow->addWidget(jog, 2, Qt::AlignVCenter);
         performanceRow->addLayout(pitchRow, 0);
+        performanceRow->addWidget(jog, 2, Qt::AlignVCenter);
+        performanceRow->addLayout(padBank, 3);
     }
     v->addLayout(performanceRow, 1);
     return box;
