@@ -32,6 +32,7 @@ void AudioMixerCore::setDeckControls(int deck, const DeckControls &c)
     a.echo.store(clamp(c.echo, 0.0f, 1.0f), std::memory_order_relaxed);
     a.fxType.store(std::clamp(c.fxType, 0, 4), std::memory_order_relaxed);
     a.fxWet.store(clamp(c.fxWet, 0.0f, 1.0f), std::memory_order_relaxed);
+    a.fxParameter.store(clamp(c.fxParameter, 0.0f, 1.0f), std::memory_order_relaxed);
     a.enabled.store(c.enabled, std::memory_order_relaxed);
 }
 
@@ -111,6 +112,7 @@ AudioMixerCore::DeckControls AudioMixerCore::readControls(const AtomicControls &
     c.echo=a.echo.load(std::memory_order_relaxed);
     c.fxType=a.fxType.load(std::memory_order_relaxed);
     c.fxWet=a.fxWet.load(std::memory_order_relaxed);
+    c.fxParameter=a.fxParameter.load(std::memory_order_relaxed);
     c.enabled=a.enabled.load(std::memory_order_relaxed);
     return c;
 }
@@ -146,26 +148,28 @@ float AudioMixerCore::processDeckSample(float x, DeckDsp &d, std::size_t channel
     auto &line = d.echoDelay[channel];
     const int fx = c.fxType;
     const float wet = c.fxWet;
+    const float parameter = c.fxParameter;
     if (fx == 1 || c.echo > 0.001f) { // Echo
         const float delayed = line[write];
-        line[write] = x + delayed * 0.38f;
+        line[write] = x + delayed * (0.15f + parameter * 0.65f);
         x += delayed * std::max(wet, c.echo);
     } else if (fx == 2) { // Reverb: two incommensurate taps with a damped tail
         const std::size_t tapA = (write + DeckDsp::EchoDelayFrames - 3840) % DeckDsp::EchoDelayFrames;
         const std::size_t tapB = (write + DeckDsp::EchoDelayFrames - 5472) % DeckDsp::EchoDelayFrames;
         const float tail = (line[tapA] + line[tapB]) * 0.5f;
-        line[write] = x + tail * 0.62f;
+        line[write] = x + tail * (0.35f + parameter * 0.45f);
         x = x * (1.0f - wet * 0.55f) + tail * wet;
     } else if (fx == 3) { // Flanger: modulated short delay
-        const double phase = static_cast<double>(write % 48000) * (2.0 * 3.14159265358979323846 / 48000.0) * 0.22;
+        const double phase = static_cast<double>(write % 48000) * (2.0 * 3.14159265358979323846 / 48000.0) * (0.08 + parameter * 0.65);
         const std::size_t delay = static_cast<std::size_t>(360.0 + 240.0 * (0.5 + 0.5 * std::sin(phase)));
         const float delayed = line[(write + DeckDsp::EchoDelayFrames - delay) % DeckDsp::EchoDelayFrames];
-        line[write] = x + delayed * 0.18f;
+        line[write] = x + delayed * (0.08f + parameter * 0.25f);
         x += delayed * wet * 0.7f;
     } else if (fx == 4) { // Phaser: cascaded first-order all-pass colour
         const float state = d.phaserState[channel];
-        const float allPass = -0.55f * x + state;
-        d.phaserState[channel] = x + 0.55f * allPass;
+        const float coefficient = 0.25f + parameter * 0.65f;
+        const float allPass = -coefficient * x + state;
+        d.phaserState[channel] = x + coefficient * allPass;
         line[write] = x;
         x = x * (1.0f - wet) + allPass * wet;
     } else {
