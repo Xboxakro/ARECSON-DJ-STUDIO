@@ -120,3 +120,28 @@ La interfaz debe mostrar visualmente la misma acción que ocurre en la controlad
 - Al conectar/desconectar la controladora, enumerar puertos de entrada y salida por separado y permitir seleccionar el puerto de salida si existe.
 - Probar físicamente cada botón y pad: pulsación, liberación, estado enclavado y cambio de modo. Verificar por separado si la controladora responde a órdenes de LED.
 - No simular feedback físico que el hardware no soporte. Los estados de pantalla sí deben reflejar siempre la entrada MIDI recibida.
+
+## Corrección prioritaria: calcomanía física completa (2027-01-01)
+
+Este apartado prevalece sobre cualquier retícula anterior de tres columnas y sobre el wireframe antiguo. La vista principal debe representar una sola carcasa continua, vista desde arriba, basada en las fotografías reales de la Party Mix Live aportadas al repositorio (en particular IMG_20261231_195015.jpg, fotografía encendida).
+
+### Regla de geometría
+- No construir la calcomanía como tres tarjetas/paneles independientes ni como dos decks genéricos separados del mixer.
+- Dibujar una única superficie exterior continua con la proporción global del controlador físico.
+- Usar un sistema de coordenadas normalizado para toda la carcasa (0–100 % de ancho y alto). Todos los controles se posicionan y dimensionan respecto a esa misma superficie; al cambiar el tamaño de ventana se escala el conjunto, sin recolocar controles ni alterar sus proporciones.
+- Los dos jogs permanecen en sus centros físicos izquierdo y derecho. No moverlos al centro del software ni a los extremos: cada uno conserva su centro, diámetro y separación relativos a la carcasa real.
+- El mezclador permanece en la franja central entre ambos jogs. Sus dos tiras de canal son simétricas y mantienen la disposición real de LEVEL, HIGH, LOW y FILTER; no inventar un mando MID físico.
+- Pitch se mantiene en el borde exterior de cada deck. Pads 1–4 conservan su cuadrícula 2×2 y su posición real. SYNC, CUE y PLAY/PAUSE mantienen orden, tamaño relativo y posición de la foto.
+- Browse/LOAD, master, cue/headphone, faders de canal y crossfader permanecen en el bloque central donde aparecen en la fotografía/manual. No desplazar elementos para llenar huecos.
+- Ningún texto, botón o decoración puede invadir el círculo de los jogs.
+- La antigua zona de altavoces se reserva como dos huecos blancos vacíos, sin rejilla, conos ni perforaciones. La pantalla de información superior puede ocupar esa franja, pero no cambia la geometría del panel inferior.
+- La calcomanía no incluye logotipos Numark ni emblemas copiados. Usar únicamente identidad gráfica ARECSON original.
+
+### Referencia de color encendida
+La fotografía IMG_20261231_195015.jpg sirve como referencia de iluminación: SYNC azul, CUE rosa, PLAY verde, pads rosa/rojo y selector PAD MODE rojo. Estos colores representan el aspecto/estado de cada control, no una iluminación permanente decorativa. El estado visual debe cambiar cuando cambie la función real.
+
+### Implementación y aceptación
+- Separar la superficie gráfica de los paneles de biblioteca, waveform y herramientas. La calcomanía es una única vista escalable; los paneles de información no deben forzar cambios en la posición física de los controles.
+- Sustituir tamaños fijos arbitrarios (por ejemplo, jogs y pads) por dimensiones derivadas de la geometría normalizada y del tamaño disponible, conservando límites mínimos de usabilidad.
+- Antes de compilar o enseñar una captura, verificar visualmente la distribución completa contra las fotografías y el diagrama superior del manual. No presentar el wireframe antiguo como resultado.
+- No marcar esta fase como terminada hasta que la carcasa, los dos jogs, todos los controles, sus proporciones y la iluminación estén revisados en conjunto.
