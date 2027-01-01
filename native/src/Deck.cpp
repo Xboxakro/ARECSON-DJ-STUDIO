@@ -1,5 +1,7 @@
 #include "Deck.h"
 #include <QFileInfo>
+#include <QCryptographicHash>
+#include <QSettings>
 #include <algorithm>
 #include <QTimer>
 
@@ -18,6 +20,18 @@ void Deck::load(const QUrl &url)
     source_ = url;
     cuePositionMs_ = 0;
     hotCues_ = {{-1, -1, -1, -1}};
+    if (url.isLocalFile()) {
+        const QByteArray trackKey = QCryptographicHash::hash(
+            QFileInfo(url.toLocalFile()).canonicalFilePath().toUtf8(),
+            QCryptographicHash::Sha256).toHex();
+        QSettings settings("ARECSON", "DJ STUDIO");
+        settings.beginGroup("tracks/" + QString::fromLatin1(trackKey));
+        cuePositionMs_ = settings.value("cue", 0).toLongLong();
+        for (int slot = 0; slot < 4; ++slot)
+            hotCues_[static_cast<std::size_t>(slot)] =
+                settings.value(QString("hotCue%1").arg(slot), -1).toLongLong();
+        settings.endGroup();
+    }
     loopActive_ = false;
     manualLoopInSet_ = false;
     activeBeatLoopBeats_ = 0.0;
@@ -95,7 +109,16 @@ void Deck::setGain(float gain)
     gain_ = gain;
     if (engine_) engine_->setDeckGain(index_, gain_);
 }
-void Deck::setCue() { cuePositionMs_ = position(); }
+void Deck::setCue()
+{
+    cuePositionMs_ = position();
+    if (!source_.isLocalFile()) return;
+    const QByteArray trackKey = QCryptographicHash::hash(
+        QFileInfo(source_.toLocalFile()).canonicalFilePath().toUtf8(),
+        QCryptographicHash::Sha256).toHex();
+    QSettings settings("ARECSON", "DJ STUDIO");
+    settings.setValue("tracks/" + QString::fromLatin1(trackKey) + "/cue", cuePositionMs_);
+}
 void Deck::returnToCue() { pause(); seek(cuePositionMs_); }
 void Deck::setPitch(float percent)
 {
@@ -112,7 +135,16 @@ void Deck::setFilter(float amount)
 }
 void Deck::setHotCue(int slot)
 {
-    if (slot >= 0 && slot < 4) hotCues_[static_cast<std::size_t>(slot)] = position();
+    if (slot < 0 || slot >= 4) return;
+    const qint64 cue = position();
+    hotCues_[static_cast<std::size_t>(slot)] = cue;
+    if (!source_.isLocalFile()) return;
+    const QByteArray trackKey = QCryptographicHash::hash(
+        QFileInfo(source_.toLocalFile()).canonicalFilePath().toUtf8(),
+        QCryptographicHash::Sha256).toHex();
+    QSettings settings("ARECSON", "DJ STUDIO");
+    settings.setValue("tracks/" + QString::fromLatin1(trackKey) +
+                      QString("/hotCue%1").arg(slot), cue);
 }
 void Deck::triggerHotCue(int slot)
 {
