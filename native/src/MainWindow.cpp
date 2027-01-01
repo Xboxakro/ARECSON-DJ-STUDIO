@@ -2587,6 +2587,48 @@ void MainWindow::refreshMidiDevices()
         return;
     }
 
+    // Community-derived Party Mix II / Party Mix Live map. The referenced
+    // Mixxx mapping explicitly targets the Live family; install only when the
+    // port name identifies that controller, and never overwrite user-learned
+    // assignments. Note On/Off pairs are normalized by handleMidiMessage().
+    const QString selectedPort = devices.at(preferredIndex);
+    const bool partyMixLive = selectedPort.contains("Party Mix Live", Qt::CaseInsensitive) ||
+                              selectedPort.contains("Party Mix II", Qt::CaseInsensitive);
+    if (partyMixLive && midiSettings.value("midi/partyMixLiveCommunityMapVersion", 0).toInt() < 1) {
+        const QPair<QString, QString> profile[] = {
+            {"PLAY_A","144:0"},{"PLAY_B","145:0"},
+            {"CUE_A","144:1"},{"CUE_B","145:1"},
+            {"SYNC_A","144:2"},{"SYNC_B","145:2"},
+            {"JOG_TOUCH_A","144:6"},{"JOG_TOUCH_B","145:6"},
+            {"JOG_A","176:6"},{"JOG_B","177:6"},
+            {"PITCH_A","176:9"},{"PITCH_B","177:9"},
+            {"CROSSFADER","191:8"},{"MASTER","191:10"},
+            {"CUE_VOLUME","191:12"},{"CUE_MIX","191:13"},
+            {"LEVEL_A","176:23"},{"LEVEL_B","177:23"},
+            {"HIGH_A","176:24"},{"HIGH_B","177:24"},
+            {"LOW_A","176:25"},{"LOW_B","177:25"},
+            {"VOLUME_A","176:28"},{"VOLUME_B","177:28"},
+            {"CUE_MONITOR_A","144:27"},{"CUE_MONITOR_B","145:27"},
+            {"HOTCUE_A1","148:20"},{"HOTCUE_A2","148:21"},
+            {"HOTCUE_A3","148:22"},{"HOTCUE_A4","148:23"},
+            {"HOTCUE_B1","149:20"},{"HOTCUE_B2","149:21"},
+            {"HOTCUE_B3","149:22"},{"HOTCUE_B4","149:23"}
+        };
+        int installed = 0;
+        for (const auto &entry : profile) {
+            const QString key = "midi/" + entry.first;
+            if (midiSettings.value(key).toString().isEmpty()) {
+                midiSettings.setValue(key, entry.second);
+                midiMap.insert(entry.first, entry.second);
+                ++installed;
+            }
+        }
+        midiSettings.setValue("midi/partyMixLiveCommunityMapVersion", 1);
+        midiSettings.sync();
+        midiActivity->setText(QString("PERFIL PARTY MIX LIVE · %1 asignaciones de fábrica cargadas; los controles aprendidos se conservan.")
+                                  .arg(installed));
+    }
+
     if (!midi.openInput(preferredIndex)) {
         midiActivity->setText("No se pudo abrir " + devices.at(preferredIndex) +
                               ": " + midi.lastError());
