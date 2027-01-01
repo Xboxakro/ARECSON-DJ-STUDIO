@@ -38,6 +38,8 @@
 #include <QSignalBlocker>
 #include <QDockWidget>
 #include <QStackedWidget>
+#include <QMediaDevices>
+#include <QAudioDevice>
 #include <QDrag>
 #include "WaveformWidget.h"
 #include <utility>
@@ -1796,7 +1798,126 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         connect(exitParty, &QPushButton::clicked, partyWindow, &QDialog::accept);
         partyWindow->showFullScreen();
     });
-    pageLayout->addWidget(shellHost, 1);
+    // Physical connection side panels. Device presence is read from the
+    // operating system/MIDI backend; the RGB switch below is a visual preview
+    // only and never claims to drive an external LED strip.
+    auto makePortPanel = [](const QString &heading) {
+        auto *panel = new QFrame;
+        panel->setObjectName("portPanel");
+        panel->setFixedWidth(142);
+        panel->setStyleSheet(
+            "QFrame#portPanel{background:#0b111c;border:1px solid #334258;border-radius:12px;}"
+            "QLabel{border:0;background:transparent;}");
+        auto *layout = new QVBoxLayout(panel);
+        layout->setContentsMargins(10, 14, 10, 12);
+        layout->setSpacing(10);
+        auto *title = new QLabel(heading);
+        title->setStyleSheet("color:#b8c8dc;font-size:10px;font-weight:900;letter-spacing:1px;");
+        title->setAlignment(Qt::AlignCenter);
+        layout->addWidget(title);
+        return std::pair<QFrame*, QVBoxLayout*>(panel, layout);
+    };
+    auto [leftPortsPanel, leftPortsLayout] = makePortPanel("CONEXIONES");
+    auto makePortStatus = [](QVBoxLayout *layout, const QString &name, const QString &detail) {
+        auto *entry = new QWidget;
+        auto *v = new QVBoxLayout(entry);
+        v->setContentsMargins(0, 0, 0, 0);
+        v->setSpacing(2);
+        auto *label = new QLabel(name);
+        label->setStyleSheet("color:#e0e8f4;font-size:9px;font-weight:800;");
+        auto *state = new QLabel(detail);
+        state->setObjectName("portState");
+        state->setStyleSheet("color:#8290a4;font-size:8px;");
+        state->setWordWrap(true);
+        v->addWidget(label);
+        v->addWidget(state);
+        layout->addWidget(entry);
+        return state;
+    };
+    auto *phonesState = makePortStatus(leftPortsLayout, "PHONES", "Comprobando…");
+    auto *usbState = makePortStatus(leftPortsLayout, "USB / MIDI", "Comprobando…");
+    auto *audioInState = makePortStatus(leftPortsLayout, "AUDIO IN", "Comprobando…");
+    auto *audioOutState = makePortStatus(leftPortsLayout, "AUDIO OUT", "Comprobando…");
+    leftPortsLayout->addStretch(1);
+
+    auto [rightPortsPanel, rightPortsLayout] = makePortPanel("ARECSON RGB");
+    auto *rgbPreview = new QLabel("●  RGB PREVIEW");
+    rgbPreview->setAlignment(Qt::AlignCenter);
+    rgbPreview->setStyleSheet("color:#8e9bb0;font-size:9px;font-weight:900;border:0;");
+    rightPortsLayout->addWidget(rgbPreview);
+    auto *rgbToggle = new QPushButton("RGB  OFF");
+    rgbToggle->setCheckable(true);
+    rgbToggle->setCursor(Qt::PointingHandCursor);
+    rgbToggle->setMinimumHeight(36);
+    rgbToggle->setStyleSheet("QPushButton{background:#151c29;color:#aab7ca;border:1px solid #46546b;border-radius:7px;font-size:9px;font-weight:900;} QPushButton:checked{background:#3a1c50;color:#fff;border:1px solid #e16cff;}");
+    rightPortsLayout->addWidget(rgbToggle);
+    auto *rgbColorBar = new QFrame;
+    rgbColorBar->setFixedHeight(7);
+    rgbColorBar->setStyleSheet("background:#222a38;border:0;border-radius:3px;");
+    rightPortsLayout->addWidget(rgbColorBar);
+    auto *rgbNote = new QLabel("Vista previa en pantalla. El RGB físico requiere controlador compatible.");
+    rgbNote->setWordWrap(true);
+    rgbNote->setStyleSheet("color:#77859a;font-size:8px;border:0;");
+    rightPortsLayout->addWidget(rgbNote);
+    rightPortsLayout->addStretch(1);
+    auto *rgbTimer = new QTimer(this);
+    auto *rgbHue = new int(0);
+    connect(rgbToggle, &QPushButton::toggled, this, [rgbToggle, rgbPreview, rgbColorBar, rgbTimer, rgbHue](bool on) {
+        rgbToggle->setText(on ? "RGB  ON" : "RGB  OFF");
+        rgbPreview->setText(on ? "●  RGB ACTIVO" : "●  RGB APAGADO");
+        if (on) rgbTimer->start(45);
+        else {
+            rgbTimer->stop();
+            rgbColorBar->setStyleSheet("background:#222a38;border:0;border-radius:3px;");
+            rgbPreview->setStyleSheet("color:#8e9bb0;font-size:9px;font-weight:900;border:0;");
+        }
+    });
+    connect(rgbTimer, &QTimer::timeout, this, [rgbColorBar, rgbPreview, rgbHue] {
+        *rgbHue = (*rgbHue + 2) % 360;
+        const QColor c = QColor::fromHsv(*rgbHue, 230, 255);
+        rgbColorBar->setStyleSheet(QString("background:%1;border:0;border-radius:3px;").arg(c.name()));
+        rgbPreview->setStyleSheet(QString("color:%1;font-size:9px;font-weight:900;border:0;").arg(c.name()));
+    });
+
+    auto *controllerStage = new QHBoxLayout;
+    controllerStage->setContentsMargins(8, 2, 8, 2);
+    controllerStage->setSpacing(10);
+    controllerStage->addWidget(leftPortsPanel, 0);
+    controllerStage->addWidget(shellHost, 1);
+    controllerStage->addWidget(rightPortsPanel, 0);
+    pageLayout->addLayout(controllerStage, 1);
+
+    auto *portDetectionTimer = new QTimer(this);
+    connect(portDetectionTimer, &QTimer::timeout, this,
+            [this, phonesState, usbState, audioInState, audioOutState] {
+        const QStringList midiInputs = midi.availableInputs();
+        const QStringList midiOutputs = midi.availableOutputs();
+        const auto audioInputs = QMediaDevices::audioInputs();
+        const auto audioOutputsNow = QMediaDevices::audioOutputs();
+        auto setState = [](QLabel *label, bool connected, const QString &text) {
+            label->setText(QString("%1  %2").arg(connected ? "●" : "○", text));
+            label->setStyleSheet(QString("color:%1;font-size:8px;")
+                .arg(connected ? "#61e0b0" : "#8995a8"));
+        };
+        const bool midiConnected = !midiInputs.isEmpty() || !midiOutputs.isEmpty();
+        setState(usbState, midiConnected, midiConnected ? "Controlador MIDI detectado" : "Sin dispositivo MIDI");
+        const bool phonesConnected = std::any_of(audioOutputsNow.begin(), audioOutputsNow.end(),
+            [](const QAudioDevice &device) {
+                const QString n = device.description().toLower();
+                return n.contains("headphone") || n.contains("headset") ||
+                       n.contains("auricular") || n.contains("phones");
+            });
+        setState(phonesState, phonesConnected,
+                 phonesConnected ? "Salida de auriculares detectada" : "Jack no identificable por el sistema");
+        setState(audioInState, !audioInputs.isEmpty(),
+                 audioInputs.isEmpty() ? "Sin entrada de audio" : QString("%1 entrada(s)").arg(audioInputs.size()));
+        setState(audioOutState, !audioOutputsNow.isEmpty(),
+                 audioOutputsNow.isEmpty() ? "Sin salida de audio" : QString("%1 salida(s)").arg(audioOutputsNow.size()));
+    });
+    portDetectionTimer->start(1800);
+    emit portDetectionTimer->timeout();
+
+    auto *partyModeRow = new QHBoxLayout;
     workspace->addTab(performancePage, "  MEZCLA  ");
     auto *midiBox = new QGroupBox("PARTY MIX LIVE — ASIGNACIÓN MIDI / MONITOR DE EVENTOS");
     auto *midiLayout = new QVBoxLayout(midiBox);
