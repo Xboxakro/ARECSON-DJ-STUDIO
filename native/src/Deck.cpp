@@ -146,6 +146,11 @@ void Deck::setHotCue(int slot)
     settings.setValue("tracks/" + QString::fromLatin1(trackKey) +
                       QString("/hotCue%1").arg(slot), cue);
 }
+bool Deck::hasHotCue(int slot) const noexcept
+{
+    return slot >= 0 && slot < 4 &&
+           hotCues_[static_cast<std::size_t>(slot)] >= 0;
+}
 void Deck::triggerHotCue(int slot)
 {
     if (slot < 0 || slot >= 4) return;
