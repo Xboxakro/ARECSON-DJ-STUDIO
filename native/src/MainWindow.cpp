@@ -2922,7 +2922,12 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             padButtons.at(i)->setText(label);
             padButtons.at(i)->setToolTip(tip);
             padButtons.at(i)->setEnabled(enabled);
-            if (*currentPadMode != "HOT CUE") padButtons.at(i)->setChecked(false);
+            // Restore the saved HOT CUE LED state whenever the user returns
+            // from another pad bank; do not leave the pads visually blank.
+            if (*currentPadMode == "HOT CUE")
+                padButtons.at(i)->setChecked(deck->hasHotCue(i));
+            else
+                padButtons.at(i)->setChecked(false);
         }
     };
     (*refreshPadLabels)();
