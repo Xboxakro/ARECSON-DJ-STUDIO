@@ -778,10 +778,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         };
 
         auto *level = makeKnob("LEVEL", "LEVEL");
-        // The physical Party Mix Live has a two-band EQ followed by a FILTER
-        // control on each channel. Keep the MID band neutral in the audio core.
-        auto *high = makeKnob("TREBLE", "HIGH");
-        auto *low = makeKnob("BASS", "LOW");
+        // Match the physical panel legends: HIGH EQ and LOW EQ.
+        // There is no MID knob on the Party Mix Live surface.
+        auto *high = makeKnob("HIGH EQ", "HIGH");
+        auto *low = makeKnob("LOW EQ", "LOW");
         auto *filterLabel = new QLabel("FILTER");
         filterLabel->setAlignment(Qt::AlignHCenter);
         filterLabel->setStyleSheet("font-size:9px;font-weight:900;color:#c3b9ff");
