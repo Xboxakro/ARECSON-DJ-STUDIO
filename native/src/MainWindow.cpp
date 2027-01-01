@@ -2350,11 +2350,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             midiActivity->setText("MAPEO MIDI ANTIGUO ELIMINADO · APRENDE LOS CONTROLES REALES");
     }
 
-    // First-run profile for Party Mix Live / Party Mix MKII. These MIDI
-    // addresses are taken from a community mapping documented for this
-    // controller family; preserve every existing user-learned assignment.
-    if (settings.value("midi/partyMixLiveProfileVersion", 0).toInt() < 1) {
-        const QPair<QString, QString> defaults[] = {
+    // Do not install guessed MIDI addresses for Party Mix Live. Community
+    // maps for Party Mix MKII and Live revisions are not interchangeable, and
+    // incorrect defaults make the controller appear connected while controls
+    // trigger the wrong actions. Preserve learned mappings; remove only the
+    // exact guessed values shipped by earlier builds.
+    if (settings.value("midi/partyMixLiveProfileVersion", 0).toInt() < 2) {
+        const QPair<QString, QString> oldDefaults[] = {
             {"PLAY_A","144:0"},{"PLAY_B","145:0"},
             {"CUE_A","144:1"},{"CUE_B","145:1"},
             {"SYNC_A","144:2"},{"SYNC_B","145:2"},
@@ -2374,15 +2376,17 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             {"HOTCUE_B1","149:20"},{"HOTCUE_B2","149:21"},
             {"HOTCUE_B3","149:22"},{"HOTCUE_B4","149:23"}
         };
-        for (const auto &entry : defaults) {
+        for (const auto &entry : oldDefaults) {
             const QString settingKey = "midi/" + entry.first;
-            if (settings.value(settingKey).toString().isEmpty()) {
-                settings.setValue(settingKey, entry.second);
-                midiMap.insert(entry.first, entry.second);
+            if (settings.value(settingKey).toString() == entry.second) {
+                settings.remove(settingKey);
+                midiMap.remove(entry.first);
             }
         }
-        settings.setValue("midi/partyMixLiveProfileVersion", 1);
+        settings.setValue("midi/partyMixLiveProfileVersion", 2);
         settings.sync();
+        if (midiActivity)
+            midiActivity->setText("PERFIL MIDI CORREGIDO · aprende cada control de tu Party Mix Live");
     }
 
     refreshAudioDevices();
