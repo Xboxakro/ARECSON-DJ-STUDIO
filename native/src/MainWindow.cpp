@@ -1309,6 +1309,35 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     recordLayout->addWidget(recordIndicator);
     recordLayout->addWidget(recordingTime);
     recordLayout->addWidget(recordingButton);
+
+    // Live recorder feedback: elapsed time and red REC indicator follow the
+    // actual audio engine state, not the menu button's visual state.
+    auto *recordClock = new QElapsedTimer(recordPanel);
+    auto *recordUiTimer = new QTimer(recordPanel);
+    auto *recordUiWasActive = new bool(false);
+    recordUiTimer->setInterval(200);
+    connect(recordUiTimer, &QTimer::timeout, recordPanel,
+            [this, recordClock, recordUiWasActive, recordingTime, recordIndicator] {
+        const bool active = engine.isRecording();
+        if (active && !*recordUiWasActive) {
+            recordClock->start();
+            *recordUiWasActive = true;
+        } else if (!active && *recordUiWasActive) {
+            *recordUiWasActive = false;
+            recordingTime->setText("00:00");
+        }
+        if (active && recordClock->isValid()) {
+            const qint64 seconds = recordClock->elapsed() / 1000;
+            recordingTime->setText(QString("%1:%2")
+                .arg(seconds / 60, 2, 10, QLatin1Char('0'))
+                .arg(seconds % 60, 2, 10, QLatin1Char('0')));
+        }
+        recordIndicator->setStyleSheet(active
+            ? "color:#ff4055;font-size:12px;border:0;background:transparent;"
+            : "color:#788399;font-size:12px;border:0;background:transparent;");
+    });
+    recordUiTimer->start();
+
     header->addWidget(recordPanel);
     layout->addLayout(header);
     // Separate software status rail. It is deliberately OUTSIDE the physical
