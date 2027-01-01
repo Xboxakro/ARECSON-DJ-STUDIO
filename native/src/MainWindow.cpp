@@ -2686,8 +2686,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     fxToolsHint->setWordWrap(true);
     fxToolsHint->setStyleSheet("color:#91a0b6;font-size:9px;");
     fxToolsLayout->addWidget(fxToolsHint);
-    for (const auto &entry : {qMakePair(QString("ABRIR FX · DECK A"), QString("fxStudioA")),
-                              qMakePair(QString("ABRIR FX · DECK B"), QString("fxStudioB"))}) {
+    for (const auto &entry : {qMakePair(QString("ABRIR FX · DECK A"), QString("rightFxDeckA")),
+                              qMakePair(QString("ABRIR FX · DECK B"), QString("rightFxDeckB"))}) {
         auto *launch = new QPushButton(entry.first, fxToolsPage);
         launch->setMinimumHeight(42);
         launch->setCursor(Qt::PointingHandCursor);
@@ -2709,12 +2709,20 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *samplesTitle = new QLabel("SAMPLE BANK · 8 SLOTS");
     samplesTitle->setStyleSheet("color:#9fe9df;font-size:11px;font-weight:900;");
     samplesLayout->addWidget(samplesTitle);
-    auto *samplesHint = new QLabel("Pulsa un slot para dispararlo. Si está vacío, podrás cargar un archivo de audio.");
+    auto *samplesHint = new QLabel("8 slots · hasta 30 s por muestra. Pulsa para disparar; si está vacío, carga un archivo. Las rutas se guardan para la próxima sesión.");
     samplesHint->setWordWrap(true);
     samplesHint->setStyleSheet("color:#91a0b6;font-size:9px;");
     samplesLayout->addWidget(samplesHint);
     auto *sampleGrid = new QGridLayout;
     sampleGrid->setSpacing(7);
+    // Restore the eight sample slots across application restarts.
+    QSettings sampleSettings("ARECSON", "DJ STUDIO");
+    const QStringList savedSamplePaths = sampleSettings.value("samples/paths").toStringList();
+    for (int slot = 0; slot < 8 && slot < savedSamplePaths.size(); ++slot) {
+        const QString path = savedSamplePaths.at(slot);
+        if (!path.isEmpty() && QFileInfo::exists(path))
+            engine.loadSample(slot, path.toStdString());
+    }
     for (int slot = 0; slot < 8; ++slot) {
         auto *sampleButton = new QPushButton(
             QString("SAMPLE %1%2").arg(slot + 1).arg(engine.sampleLoaded(slot) ? "  ✓" : "  +"),
@@ -2732,6 +2740,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
                     QMessageBox::warning(this, "ARECSON SAMPLE", "No se pudo cargar el archivo de audio.");
                     return;
                 }
+                QSettings settings("ARECSON", "DJ STUDIO");
+                QStringList paths = settings.value("samples/paths").toStringList();
+                while (paths.size() < 8) paths.push_back(QString());
+                paths[slot] = path;
+                settings.setValue("samples/paths", paths);
                 sampleButton->setText(QString("SAMPLE %1  ✓").arg(slot + 1));
             }
             engine.triggerSample(slot);
