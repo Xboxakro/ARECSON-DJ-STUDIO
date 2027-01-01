@@ -2180,6 +2180,26 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto *bpmDisplay = new QLabel("BPM  —  |  ANÁLISIS PENDIENTE");
     bpmDisplay->setStyleSheet("font-size:10px;font-weight:800;color:#ffb18f;background:#0b0e16;border:1px solid #343b52;border-radius:5px;padding:5px 8px;");
     bpmDisplay->setToolTip("BPM estimado automáticamente a partir de transitorios de audio.");
+    auto *bpmPoll = new QTimer(this);
+    bpmPoll->setInterval(250);
+    auto bpmPollCount = std::make_shared<int>(0);
+    connect(deck, &Deck::trackLoaded, this, [bpmPoll, bpmPollCount] {
+        *bpmPollCount = 0;
+        bpmPoll->start();
+    });
+    connect(bpmPoll, &QTimer::timeout, this, [this, deck, bpmDisplay, bpmPoll, bpmPollCount, name] {
+        const float tempo = deck->bpm();
+        if (tempo >= 60.0f && tempo <= 200.0f) {
+            bpmDisplay->setText(QString("BPM  %1").arg(tempo, 0, 'f', 1));
+            bpmDisplay->setToolTip("Tempo detectado automáticamente mediante análisis de transitorios.");
+            statusBar()->showMessage(QString("%1 · BPM detectado: %2")
+                .arg(name).arg(tempo, 0, 'f', 1), 4500);
+            bpmPoll->stop();
+        } else if (++(*bpmPollCount) >= 160) {
+            bpmDisplay->setText("BPM  —");
+            bpmPoll->stop();
+        }
+    });
     auto *quickLoad = new QPushButton("CARGAR PISTA");
     quickLoad->setIcon(style()->standardIcon(QStyle::SP_DialogOpenButton));
     quickLoad->setIconSize(QSize(17,17));
