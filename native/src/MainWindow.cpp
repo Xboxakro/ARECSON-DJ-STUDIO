@@ -1651,8 +1651,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     controllerShell = new ControllerFaceplate(performancePage);
     controllerShell->setObjectName("arecsonControllerShell");
     controllerShell->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    controllerShell->setMinimumSize(900, 520);
-    controllerShell->setMaximumHeight(720);
+    controllerShell->setMinimumSize(900, 0);
+    controllerShell->setMaximumHeight(610);
     controllerShell->setStyleSheet("background:transparent;border:0;border-radius:12px;");
     auto *shellLayout = new QVBoxLayout(controllerShell);
     shellLayout->setContentsMargins(8, 8, 8, 8);
@@ -2463,8 +2463,16 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *waveformRail = new QWidget(root);
     waveformRail->setObjectName("professionalWaveformRail");
     auto *waveformRailLayout = new QVBoxLayout(waveformRail);
-    waveformRailLayout->setContentsMargins(0, 2, 0, 2);
-    waveformRailLayout->setSpacing(8);
+    waveformRailLayout->setContentsMargins(0, 1, 0, 1);
+    waveformRailLayout->setSpacing(4);
+    auto *waveformBrand = new QLabel("ARECSON");
+    waveformBrand->setObjectName("waveformBrand");
+    waveformBrand->setAlignment(Qt::AlignCenter);
+    waveformBrand->setFixedHeight(24);
+    waveformBrand->setStyleSheet(
+        "QLabel#waveformBrand{color:#e8edf7;background:#111925;border:1px solid #344158;"
+        "border-radius:5px;font-size:13px;font-weight:1000;letter-spacing:4px;padding:1px 8px;}");
+    waveformRailLayout->addWidget(waveformBrand, 0);
     auto makeWaveformLane = [waveformRail](const QString &deckName, WaveformWidget *waveform,
                                             QLabel *trackLabel, const QString &accent) {
         auto *lane = new QFrame(waveformRail);
@@ -2472,8 +2480,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         lane->setStyleSheet(QString("QFrame#waveformLane%1{background:#0d1421;border:1px solid %2;border-radius:8px;}")
                             .arg(deckName == "DECK A" ? "A" : "B", accent));
         auto *laneLayout = new QVBoxLayout(lane);
-        laneLayout->setContentsMargins(9, 6, 9, 7);
-        laneLayout->setSpacing(4);
+        laneLayout->setContentsMargins(8, 3, 8, 3);
+        laneLayout->setSpacing(2);
         auto *meta = new QHBoxLayout;
         auto *name = new QLabel(deckName);
         name->setStyleSheet(QString("color:%1;font-size:10px;font-weight:900;letter-spacing:1px;border:0;").arg(accent));
@@ -2492,8 +2500,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
                     oldLayout->removeWidget(waveform);
             }
             waveform->setParent(lane);
-            waveform->setMinimumHeight(82);
-            waveform->setMaximumHeight(112);
+            waveform->setMinimumHeight(68);
+            waveform->setMaximumHeight(82);
             waveform->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
             waveform->setToolTip("Forma de onda completa · posición de reproducción en tiempo real");
             waveform->show();
@@ -3320,7 +3328,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // them across the full deck width. Their spacing mirrors real hardware keys.
     const QList<QPushButton*> transportOrder{sync, returnCue, play};
     for (auto *control : transportOrder) {
-        control->setFixedSize(76, 42);
+        control->setFixedSize(72, 34);
         control->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
         physicalTransport->addWidget(control, 0, Qt::AlignHCenter);
     }
@@ -3633,7 +3641,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     midiButtons.insert(deck == &leftDeck ? "PAD_MODE_A" : "PAD_MODE_B", padModeButton);
 
     auto *pads = new QGridLayout;
-    // Four illuminated performance pads in one horizontal row, as requested.
+    // Four illuminated performance pads in the Party Mix Live 2x2 arrangement.
     pads->setSpacing(6);
     pads->setContentsMargins(2, 2, 2, 2);
     QList<QPushButton*> padButtons;
@@ -3641,12 +3649,12 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         auto *pad = new QPushButton(QString::number(i+1));
         pad->setObjectName(QString("physicalPad_%1_%2").arg(deck == &leftDeck ? "A" : "B").arg(i + 1));
         pad->setCheckable(true);
-        pad->setMinimumSize(58, 46);
-        pad->setMaximumSize(92, 70);
+        pad->setMinimumSize(44, 34);
+        pad->setMaximumSize(78, 54);
         pad->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         const QString padAccent = deck == &leftDeck ? "#00D2FF" : "#FF8A3D";
         pad->setStyleSheet(QString("QPushButton{background:#182333;color:#eaf6ff;border:1px solid %1;border-radius:7px;padding:4px;font-size:13px;font-weight:900;} QPushButton:hover{background:#26364b;border:2px solid %1;} QPushButton:checked{background:%1;color:#07121b;border:2px solid #f4fbff;} QPushButton:pressed{background:#40516a;color:white;} QPushButton:disabled{background:#171c26;color:#667085;border-color:#303849;}").arg(padAccent));
-        pads->addWidget(pad, 0, i);
+        pads->addWidget(pad, i / 2, i % 2);
         padButtons.append(pad);
         const QString padAction = QString("HOTCUE_%1%2").arg(deck == &leftDeck ? "A" : "B").arg(i + 1);
         midiButtons.insert(padAction, pad);
@@ -3808,8 +3816,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // Premium-sized jog wheels are the visual focal point of both decks.
     // The centre mixer stays compact; deck layouts give the platters priority.
     // Responsive limits preserve the lower performance controls on small screens.
-    jog->setMinimumSize(190, 190);
-    jog->setMaximumSize(350, 350);
+    jog->setMinimumSize(160, 160);
+    jog->setMaximumSize(280, 280);
 
     // Keep each platter laterally aligned with the outside edge of its own deck:
     // left deck -> left side; right deck -> right side. Do not center the jog
@@ -3870,7 +3878,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         platterRow->addLayout(meterBpmColumn, 0);
         platterRow->addWidget(jog, 1, Qt::AlignRight | Qt::AlignVCenter);
     }
-    deckSurfaceLayout->addLayout(platterRow, 3);
+    deckSurfaceLayout->addLayout(platterRow, 2);
 
     auto *padPitchRow = new QHBoxLayout;
     padPitchRow->setContentsMargins(0, 0, 0, 0);
