@@ -1820,6 +1820,10 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     padModeButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     auto *padModeLegend = new QLabel("PAD\nMODE");
     padModeLegend->setAlignment(Qt::AlignCenter);
+    // Keep the printed legend compact beside the physical mode key; an
+    // expanding QLabel was stretching into a long white strip across the deck.
+    padModeLegend->setFixedSize(48, 32);
+    padModeLegend->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     padModeLegend->setStyleSheet("QLabel{background:#e8e8e8;color:#292929;font-size:8px;font-weight:700;padding:2px 3px;}");
     padModeRow->addWidget(padModeButton, 0, Qt::AlignVCenter);
     padModeRow->addWidget(padModeLegend, 0, Qt::AlignVCenter);
