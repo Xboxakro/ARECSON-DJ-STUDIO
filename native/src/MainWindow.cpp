@@ -732,7 +732,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     loadDeckAButton->setToolTip("Cargar una pista en el deck izquierdo");
     loadDeckBButton->setToolTip("Cargar una pista en el deck derecho");
     for (auto *button : {loadDeckAButton, loadDeckBButton}) {
-        button->setMinimumSize(0, 30);\n        button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        button->setMinimumSize(0, 30);
+        button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         button->setStyleSheet("QPushButton{background:#202838;color:#edf0fa;border:1px solid #59647a;border-radius:5px;font-size:10px;font-weight:900;padding:5px 9px;} QPushButton:hover{background:#344158;border-color:#aebbd2;} QPushButton:pressed{background:#151c29;}");
     }
     browseRow->addWidget(loadDeckAButton, 1);
@@ -1269,6 +1270,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         loadLibraryItem(trackLibrary->currentItem());
     });
     syncBrowseRange();
+    connect(trackLibrary->model(), &QAbstractItemModel::rowsInserted, this,
+            [syncBrowseRange](const QModelIndex &, int, int) { syncBrowseRange(); });
+    connect(trackLibrary->model(), &QAbstractItemModel::rowsRemoved, this,
+            [syncBrowseRange](const QModelIndex &, int, int) { syncBrowseRange(); });
     connect(trackLibrary, &QListWidget::currentRowChanged, this, [browseDial](int row) {
         if (row < 0) return;
         const QSignalBlocker blocker(browseDial);
@@ -1478,7 +1483,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         welcomeLogo->setAlignment(Qt::AlignCenter);
         layout->addWidget(welcomeLogo);
         auto *intro = new QLabel(
-            "Bienvenido a tu estudio de mezcla.\n"
+            "Bienvenido a tu estudio de mezcla.
+"
             "Una experiencia DJ diseñada para mezclar, crear y controlar tu música "
             "desde un único entorno.");
         intro->setObjectName("intro");
