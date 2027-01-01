@@ -769,7 +769,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             cell->addWidget(caption);
             cell->addWidget(dial, 0, Qt::AlignHCenter);
             cell->addWidget(value);
-            eqRow->addLayout(cell, 0, Qt::AlignHCenter);
+            eqRow->addLayout(cell, 0);
+        eqRow->setAlignment(cell, Qt::AlignHCenter);
             midiDials.insert(key + suffix, dial);
             connect(dial, &QDial::valueChanged, value, [value](int v) {
                 value->setText(QString::number(v));
