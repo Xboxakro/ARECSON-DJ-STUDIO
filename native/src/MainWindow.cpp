@@ -1707,6 +1707,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     connect(jogRotationTimer, &QTimer::timeout, this, [this] {
         if (!controllerShell) return;
         bool spinning = false;
+        // The decoder can reach end-of-file without a user pause event. Stop
+        // the artwork there too, so a finished track never leaves a spinning logo.
+        if (leftDeck.duration() > 0 && leftDeck.position() >= leftDeck.duration() - 35)
+            controllerShell->setProperty("jogPlayingA", false);
+        if (rightDeck.duration() > 0 && rightDeck.position() >= rightDeck.duration() - 35)
+            controllerShell->setProperty("jogPlayingB", false);
         for (const auto &deck : {QString("A"), QString("B")}) {
             const QString playingKey = "jogPlaying" + deck;
             const QString rotationKey = "jogRotation" + deck;
