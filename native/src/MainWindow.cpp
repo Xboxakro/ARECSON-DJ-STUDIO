@@ -2499,6 +2499,10 @@ void MainWindow::refreshAudioDevices()
         audioOutputs->addItem(label);
         if (!previousSelection.isEmpty() && name == previousSelection)
             selectedIndex = audioOutputs->count() - 1;
+        else if (previousSelection.isEmpty() &&
+                 (name.contains("Party Mix", Qt::CaseInsensitive) ||
+                  name.contains("Numark", Qt::CaseInsensitive)))
+            selectedIndex = audioOutputs->count() - 1;
     }
     audioOutputs->blockSignals(false);
     audioOutputs->setCurrentIndex(selectedIndex);
@@ -3217,11 +3221,17 @@ void MainWindow::activateMidiAction(const QString &action, int value)
             button->setDown(pressed);
         }
     }
-    if (action == "PLAY_A" && pressed) leftDeck.play();
+    if (action == "PLAY_A" && pressed) {
+        if (QPushButton *button = midiButtons.value(action)) button->click();
+        else leftDeck.play();
+    }
     else if (action == "CUE_A" && pressed) {
         if (QPushButton *button = midiButtons.value(action)) button->click();
     }
-    else if (action == "PLAY_B" && pressed) rightDeck.play();
+    else if (action == "PLAY_B" && pressed) {
+        if (QPushButton *button = midiButtons.value(action)) button->click();
+        else rightDeck.play();
+    }
     else if ((action == "SYNC_A" || action == "SYNC_B") && pressed) {
         if (QPushButton *button = midiButtons.value(action)) button->click();
     }
