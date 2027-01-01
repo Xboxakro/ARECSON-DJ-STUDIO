@@ -75,6 +75,10 @@ private:
     QFrame *controllerShell = nullptr;
     void updateMix();
     void loadTrackIntoDeck(Deck *deck, WaveformWidget *waveform);
+    void stopSessionRecording();
+    void finishRecordingIfReady();
+    QString mp3RecordingTempPath;
+    QString mp3RecordingFinalPath;
 protected:
     void dragEnterEvent(QDragEnterEvent *event) override;
     void dropEvent(QDropEvent *event) override;
