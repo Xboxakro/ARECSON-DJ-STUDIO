@@ -8,9 +8,7 @@
 #include <fstream>
 #include <limits>
 
-struct TrackAnalysis { float bpm = 0.0f; float beatOffsetMs = 0.0f; };
-
-static TrackAnalysis estimateTrackBpm(const std::string& path, const std::atomic<bool>* cancel) noexcept
+static TrackBpmAnalysis estimateTrackBpm(const std::string& path, const std::atomic<bool>* cancel) noexcept
 {
     ma_decoder decoder{};
     const auto config = ma_decoder_config_init(ma_format_f32, 2, 48000);
@@ -75,6 +73,11 @@ static TrackAnalysis estimateTrackBpm(const std::string& path, const std::atomic
     const auto phaseIt = std::max_element(phaseEnergy.begin(), phaseEnergy.end());
     const double phaseMs = static_cast<double>(std::distance(phaseEnergy.begin(), phaseIt)) * 10.0;
     return {6000.0f / static_cast<float>(bestLag), static_cast<float>(phaseMs)};
+}
+
+TrackBpmAnalysis AudioEngine::analyzeTrackBpmFile(const std::string& path, const std::atomic<bool>* cancel) noexcept
+{
+    return estimateTrackBpm(path, cancel);
 }
 
 AudioEngine::AudioEngine()
@@ -893,7 +896,7 @@ void AudioEngine::workerLoop(int index)
                 // Analyze tempo independently so the decoder worker can keep
                 // filling the playback ring while the user starts the track.
                 bpmWorkers_[deckIndex] = std::thread([this, deckIndex, path] {
-                    const TrackAnalysis analysis = estimateTrackBpm(path, &bpmCancel_[deckIndex]);
+                    const TrackBpmAnalysis analysis = analyzeTrackBpmFile(path, &bpmCancel_[deckIndex]);
                     if (!bpmCancel_[deckIndex].load(std::memory_order_acquire)) {
                         detectedBpm_[deckIndex].store(analysis.bpm, std::memory_order_release);
                         detectedBeatOffsetMs_[deckIndex].store(analysis.bpm > 0.0f ? analysis.beatOffsetMs : -1.0f,
