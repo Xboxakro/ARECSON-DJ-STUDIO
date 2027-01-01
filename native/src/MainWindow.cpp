@@ -1393,7 +1393,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         {"HOTCUE_A3", "Aprender PAD A 3"}, {"HOTCUE_A4", "Aprender PAD A 4"},
         {"HOTCUE_B1", "Aprender PAD B 1"}, {"HOTCUE_B2", "Aprender PAD B 2"},
         {"HOTCUE_B3", "Aprender PAD B 3"}, {"HOTCUE_B4", "Aprender PAD B 4"},
-        {"PAD_MODE", "Aprender PAD MODE"},
+        {"PAD_MODE_A", "Aprender PAD MODE A"}, {"PAD_MODE_B", "Aprender PAD MODE B"},
         {"LEVEL_A", "Aprender NIVEL A"}, {"LEVEL_B", "Aprender NIVEL B"},
         {"LOW_A", "Aprender GRAVES A"}, {"HIGH_A", "Aprender AGUDOS A"}, {"FILTER_A", "Aprender FILTRO A"},
         {"LOW_B", "Aprender GRAVES B"}, {"HIGH_B", "Aprender AGUDOS B"}, {"FILTER_B", "Aprender FILTRO B"},
@@ -1724,7 +1724,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     });
     positionTimer->start(40);
     QSettings settings("ARECSON", "DJ STUDIO");
-    const QStringList actionKeys = {"PLAY_A","CUE_A","PLAY_B","CUE_B","PAD_MODE","CROSSFADER","VOLUME_A","VOLUME_B","PITCH_A","PITCH_B","JOG_A","JOG_B","JOG_TOUCH_A","JOG_TOUCH_B","HOTCUE_A1","HOTCUE_A2","HOTCUE_A3","HOTCUE_A4","HOTCUE_B1","HOTCUE_B2","HOTCUE_B3","HOTCUE_B4","LEVEL_A","LEVEL_B","LOW_A","HIGH_A","FILTER_A","LOW_B","HIGH_B","FILTER_B","MASTER","CUE_MIX","CUE_VOLUME"};
+    const QStringList actionKeys = {"PLAY_A","CUE_A","PLAY_B","CUE_B","PAD_MODE_A","PAD_MODE_B","CROSSFADER","VOLUME_A","VOLUME_B","PITCH_A","PITCH_B","JOG_A","JOG_B","JOG_TOUCH_A","JOG_TOUCH_B","HOTCUE_A1","HOTCUE_A2","HOTCUE_A3","HOTCUE_A4","HOTCUE_B1","HOTCUE_B2","HOTCUE_B3","HOTCUE_B4","LEVEL_A","LEVEL_B","LOW_A","HIGH_A","FILTER_A","LOW_B","HIGH_B","FILTER_B","MASTER","CUE_MIX","CUE_VOLUME"};
     for (const QString &key : actionKeys) midiMap.insert(key, settings.value("midi/" + key).toString());
 
     // One-time cleanup of the guessed Party Mix profile shipped by earlier
@@ -2198,7 +2198,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     refreshPadModeIndicator();
     // Learn the single physical PAD MODE key from the actual controller;
     // do not guess a MIDI note/CC number.
-    midiButtons.insert("PAD_MODE", padModeButton);
+    midiButtons.insert(deck == &leftDeck ? "PAD_MODE_A" : "PAD_MODE_B", padModeButton);
 
     auto *pads = new QGridLayout;
     // Four individual landscape-rectangle pads in a 2 × 2 bank, matching the physical face.
@@ -2505,9 +2505,9 @@ void MainWindow::activateMidiAction(const QString &action, int value)
             });
         }
     }
-    else if (action == "PAD_MODE" && pressed) {
-        // The red square advances CUE -> LOOP -> SAMPLER -> EFFECT.
-        if (QPushButton *button = midiButtons.value("PAD_MODE")) button->click();
+    else if ((action == "PAD_MODE_A" || action == "PAD_MODE_B") && pressed) {
+        // Each deck's red square advances its own CUE -> LOOP -> SAMPLER -> EFFECT bank.
+        if (QPushButton *button = midiButtons.value(action)) button->click();
     }
     else if ((action.startsWith("HOTCUE_A") || action.startsWith("HOTCUE_B")) && pressed) {
         // Route physical pads through the same mode-aware button handler as a mouse click.
