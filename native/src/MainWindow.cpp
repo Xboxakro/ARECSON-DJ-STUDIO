@@ -1695,12 +1695,12 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     cueSet->setIconSize(QSize(15,15));
     // Match the three physical transport buttons. SYNC is shown honestly
     // as unavailable until its real beat-matching function is implemented.
-    auto *physicalTransport = new QVBoxLayout;
+    auto *physicalTransport = new QHBoxLayout;
     physicalTransport->setSpacing(7);
     for (auto *control : {sync, returnCue, play}) {
-        control->setMinimumSize(66, 48);
+        control->setMinimumSize(66, 42);
         control->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        physicalTransport->addWidget(control);
+        physicalTransport->addWidget(control, 1);
     }
     cueSet->setText("SET CUE");
     // Software-only transport shortcuts are retained for their signal wiring,
@@ -1923,10 +1923,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     connect(deck, &Deck::trackLoaded, box, [loopButtons](const QString &) {
         for (auto *button : *loopButtons) button->setChecked(false);
     });
-    // Mirrored physical deck order: pad bank outside the platter, pitch
-    // fader on the inner edge beside the mixer, transport closest to mixer.
-    // Left-to-right: left pads -> left jog -> left pitch -> left transport.
-    // Right-to-left: right transport -> right pitch -> right jog -> right pads.
+    // Physical deck geometry: pads stay outside the jog, the pitch fader
+    // stays on the inner edge, and SYNC/CUE/PLAY form a horizontal lower bank.
     auto *performanceRow = new QHBoxLayout;
     performanceRow->setContentsMargins(0, 2, 0, 2);
     performanceRow->setSpacing(4);
@@ -1938,17 +1936,16 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     jog->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     jog->setMinimumSize(104, 104);
     if (deck == &leftDeck) {
-        performanceRow->addLayout(padBank, 3);
-        performanceRow->addWidget(jog, 2, Qt::AlignVCenter);
+        performanceRow->addLayout(padBank, 2);
+        performanceRow->addWidget(jog, 3, Qt::AlignVCenter);
         performanceRow->addLayout(pitchRow, 0);
-        performanceRow->addLayout(physicalTransport, 0);
     } else {
-        performanceRow->addLayout(physicalTransport, 0);
         performanceRow->addLayout(pitchRow, 0);
-        performanceRow->addWidget(jog, 2, Qt::AlignVCenter);
-        performanceRow->addLayout(padBank, 3);
+        performanceRow->addWidget(jog, 3, Qt::AlignVCenter);
+        performanceRow->addLayout(padBank, 2);
     }
     v->addLayout(performanceRow, 1);
+    v->addLayout(physicalTransport, 0);
     return box;
 }
 
