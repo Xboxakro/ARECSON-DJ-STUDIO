@@ -86,16 +86,14 @@ public:
         reader.setAutoTransform(true); // Respect the camera's EXIF orientation.
         const QImage source = reader.read();
         if (!source.isNull()) {
-            // The supplied unlit reference was photographed upside down.
-            // Turn it upright, then keep only the controller body (not the desk
-            // or the phone's camera-information strip).
-            const QPixmap upright = QPixmap::fromImage(source)
-                .transformed(QTransform().rotate(180), Qt::SmoothTransformation);
-            const QRect bodyRect(qRound(upright.width() * 0.02),
-                                 qRound(upright.height() * 0.143),
-                                 qRound(upright.width() * 0.95),
-                                 qRound(upright.height() * 0.808));
-            photo_ = upright.copy(bodyRect);
+            // The unlit reference is already upright. Crop to the controller
+            // body, excluding the desk, cables and phone camera-information strip.
+            const QPixmap original = QPixmap::fromImage(source);
+            const QRect bodyRect(qRound(original.width() * 0.035),
+                                 qRound(original.height() * 0.033),
+                                 qRound(original.width() * 0.932),
+                                 qRound(original.height() * 0.824));
+            photo_ = original.copy(bodyRect);
         }
         setAttribute(Qt::WA_OpaquePaintEvent);
     }
