@@ -744,8 +744,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         stripCaption->setStyleSheet("color:#aeb6ca;font-size:9px;font-weight:900;letter-spacing:1px;background:transparent;border:0;");
         stripLayout->addWidget(stripCaption);
 
-        // Three rotary controls (LEVEL, TREBLE, BASS) and a separate
-        // long FILTER slider, matching the physical Party Mix Live channel strip.
+        // Four rotary controls, stacked in the channel strip:
+        // LEVEL, HIGH EQ, LOW EQ and FILTER. No MID control is present.
         auto *eqRow = new QVBoxLayout;
         eqRow->setSpacing(2);
         auto makeKnob = [eqRow, suffix, this](const QString &label, const QString &key) {
