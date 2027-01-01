@@ -165,22 +165,16 @@ protected:
             p.setPen(QPen(QColor(accent), 2));
             p.drawLine(QPointF(r.left() + 12, r.top() + 9),
                        QPointF(r.left() + 54, r.top() + 9));
-            p.setPen(QColor("#aebbd0"));
-            QFont f("Sans Serif", qMax(7, qRound(h * 0.014)), QFont::DemiBold);
-            f.setLetterSpacing(QFont::AbsoluteSpacing, 1.8);
-            p.setFont(f);
-            p.drawText(QRectF(r.left() + 12, r.top() + 14, r.width() - 24, 18),
-                       Qt::AlignLeft | Qt::AlignVCenter, name);
+            // Keep the engraved panel clean at compact controller sizes.
+            // Deck identity is already shown by the waveform lanes above;
+            // painting long titles here caused them to collide with the
+            // miniature physical controls at 1920x1080.
         };
         panel(deckA, "ARECSON  /  DECK A", "#62d9c8");
         panel(mixer, "MIX", "#b99aff");
         panel(deckB, "ARECSON  /  DECK B", "#ff9b72");
 
-        QFont compactFont("Sans Serif", qMax(6, qRound(h * .010)), QFont::DemiBold);
-        p.setFont(compactFont);
-        p.setPen(QColor("#8292aa"));
-        p.drawText(QRectF(mixer.left() + 4, mixer.bottom() - 76, mixer.width() - 8, 12),
-                   Qt::AlignCenter, "MASTER  •  CUE");
+        // No floating mixer captions: keep the centre strip uncluttered.
 
         // The jog artwork follows the real layout geometry, so the transparent
         // hit targets and the drawn platters remain exactly registered.
@@ -318,17 +312,8 @@ protected:
             else if (dialName == "physicalMasterGain") dialLabel = "MASTER";
             else if (dialName == "physicalCueGain") dialLabel = "CUE GAIN";
             else if (dialName == "physicalBrowseDial") dialLabel = "BROWSE";
-            if (!dialLabel.isEmpty()) {
-                QFont dialCaption("Sans Serif", qMax(7, qRound(h * .011)), QFont::Bold);
-                dialCaption.setLetterSpacing(QFont::AbsoluteSpacing, .8);
-                p.setFont(dialCaption);
-                p.setPen(QColor("#050a12"));
-                p.drawText(QRectF(r.left()-5, r.bottom()+1, r.width()+10, 12).translated(0, 1),
-                           Qt::AlignCenter, dialLabel);
-                p.setPen(QColor("#e2e9f4"));
-                p.drawText(QRectF(r.left()-5, r.bottom()+1, r.width()+10, 12),
-                           Qt::AlignCenter, dialLabel);
-            }
+            // Dial names remain available as tooltips. Painting a caption
+            // beneath every tiny knob made adjacent channel strips collide.
         }
 
         for (QSlider *slider : findChildren<QSlider*>()) {
@@ -365,11 +350,8 @@ protected:
                 p.setPen(QPen(QColor("#aab8ca"),1));
                 p.setBrush(cap);
                 p.drawRoundedRect(QRectF(cx-11,y-8,22,16),4,4);
-                p.setPen(QColor("#9aaac0"));
-                QFont sliderCaption("Sans Serif", qMax(5, qRound(h * .008)), QFont::DemiBold);
-                p.setFont(sliderCaption);
-                p.drawText(QRectF(r.left()-8, r.top()-11, r.width()+16, 9),
-                           Qt::AlignCenter, name == "pitchFader" ? "PITCH" : "LEVEL");
+                // The waveform/deck headers identify this channel; omit
+                // tiny floating labels that overlap neighbouring controls.
             } else {
                 const qreal cy = r.center().y();
                 p.setPen(QPen(QColor("#050a11"), 7, Qt::SolidLine, Qt::RoundCap));
@@ -386,11 +368,7 @@ protected:
                 p.setPen(QPen(QColor("#aab8ca"),1));
                 p.setBrush(cap);
                 p.drawRoundedRect(QRectF(x-8,cy-11,16,22),4,4);
-                p.setPen(QColor("#9aaac0"));
-                QFont faderCaption("Sans Serif", qMax(5, qRound(h * .008)), QFont::DemiBold);
-                p.setFont(faderCaption);
-                p.drawText(QRectF(r.left(), r.bottom()+1, r.width(), 9),
-                           Qt::AlignCenter, "CROSSFADER");
+                // Crossfader identity is available from its tooltip.
             }
         }
 
