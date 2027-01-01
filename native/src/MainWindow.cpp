@@ -617,6 +617,73 @@ static QString timeText(qint64 ms)
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine, 0), rightDeck(&engine, 1)
 {
     setWindowTitle("ARECSON DJ STUDIO PRO");
+
+    // Make the top navigation read as a row of real, clickable controls.
+    // Apply this to the menu bar itself so both dropdown menus and direct
+    // actions (GUIDE, CREDITS, WELCOME) share the same clear button language.
+    menuBar()->setNativeMenuBar(false);
+    menuBar()->setMinimumHeight(46);
+    menuBar()->setContentsMargins(8, 5, 8, 5);
+    menuBar()->setStyleSheet(R"(
+        QMenuBar {
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 #151f2d, stop:1 #0b111b);
+            color: #dce7f5;
+            border-bottom: 1px solid #35465d;
+            spacing: 7px;
+            padding: 5px 8px;
+        }
+        QMenuBar::item {
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 #26364a, stop:1 #182536);
+            color: #dce7f5;
+            border: 1px solid #50647e;
+            border-bottom: 2px solid #62d9c8;
+            border-radius: 7px;
+            padding: 7px 15px;
+            margin: 1px 2px;
+            spacing: 5px;
+            font-size: 10px;
+            font-weight: 800;
+        }
+        QMenuBar::item:hover, QMenuBar::item:selected {
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 #38536e, stop:1 #22364c);
+            color: #ffffff;
+            border: 1px solid #80e8dc;
+            border-bottom: 2px solid #80e8dc;
+        }
+        QMenuBar::item:pressed {
+            background: #102c34;
+            color: #8ffff0;
+            border: 1px solid #62d9c8;
+            border-bottom: 2px solid #62d9c8;
+            padding-top: 8px;
+            padding-bottom: 6px;
+        }
+        QMenu {
+            background: #111a27;
+            color: #e2eaf5;
+            border: 1px solid #50647e;
+            padding: 5px;
+        }
+        QMenu::item {
+            background: transparent;
+            color: #dce7f5;
+            padding: 8px 24px 8px 12px;
+            border-radius: 5px;
+            font-size: 10px;
+        }
+        QMenu::item:selected {
+            background: #29445a;
+            color: #ffffff;
+        }
+        QMenu::separator {
+            height: 1px;
+            background: #35465d;
+            margin: 5px 7px;
+        }
+    )");
     auto *programMenu = menuBar()->addMenu("PROGRAMA");
     auto *recordAction = programMenu->addAction("Grabar sesión en WAV…");
     connect(recordAction, &QAction::triggered, this, [this] {
