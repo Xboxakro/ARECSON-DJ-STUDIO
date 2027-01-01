@@ -187,6 +187,14 @@ protected:
             QRectF r(origin.x(), origin.y(), child->width(), child->height());
             const qreal d = qMin(r.width(), r.height()) * .91;
             QRectF platter(r.center().x() - d/2, r.center().y() - d/2, d, d);
+            // Rotate the complete platter artwork (vinyl, machining marks and
+            // ARECSON medallion) as one physical disc while its deck is playing.
+            const QString deckKey = child->objectName() == "jogPlatterA" ? "A" : "B";
+            const qreal rotation = property(("jogRotation" + deckKey).toLatin1().constData()).toDouble();
+            p.save();
+            p.translate(platter.center());
+            p.rotate(rotation);
+            p.translate(-platter.center());
             QRadialGradient metal(platter.center(), d * .52);
             metal.setColorAt(0, QColor("#344155"));
             metal.setColorAt(.42, QColor("#172333"));
@@ -244,6 +252,7 @@ protected:
                               d*.29, d*.075), Qt::AlignCenter, "ARECSON");
             p.setPen(QPen(QColor("#6ce2d0"), 2.2));
             p.drawArc(platter.adjusted(d*.025,d*.025,-d*.025,-d*.025), 30*16, 95*16);
+            p.restore();
         }
 
         // Two independent glass spectrum windows in the former speaker zone.
@@ -555,7 +564,7 @@ public:
         spinTimer_->setInterval(33);
         connect(spinTimer_, &QTimer::timeout, this, [this] {
             // 33⅓ RPM ≈ 198 degrees per second.
-            markerAngle_ = std::fmod(markerAngle_ + 6.534, 360.0);
+            markerAngle_ = std::fmod(markerAngle_ + 6.6, 360.0);
             update();
         });
     }
