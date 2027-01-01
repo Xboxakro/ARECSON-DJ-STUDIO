@@ -81,7 +81,7 @@ public:
     explicit JogPlatterWidget(QWidget *parent = nullptr) : QWidget(parent)
     {
         // Size the platter from available deck geometry instead of a fixed pixel rectangle.
-        setMinimumSize(150, 150);
+        setMinimumSize(200, 200);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         setCursor(Qt::OpenHandCursor);
         setToolTip("Arrastra el plato para hacer scratch; suelta para volver a la reproducción.");
@@ -99,7 +99,7 @@ public:
             update();
         });
     }
-    QSize sizeHint() const override { return QSize(258, 258); }
+    QSize sizeHint() const override { return QSize(340, 340); }
     bool hasHeightForWidth() const override { return true; }
     int heightForWidth(int width) const override { return width; }
     void setTouchCallback(std::function<void(bool)> callback) { touchCallback_ = std::move(callback); }
@@ -1957,7 +1957,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     padBank->addLayout(padModeRow, 0);
     padBank->addLayout(loopRow);
     jog->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-    jog->setMinimumSize(150, 150);
+    jog->setMinimumSize(200, 200);
 
     // Keep each platter laterally aligned with the outside edge of its own deck:
     // left deck -> left side; right deck -> right side. Do not center the jog
