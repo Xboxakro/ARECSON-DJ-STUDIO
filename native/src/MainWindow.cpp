@@ -1294,16 +1294,22 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     recordIndicator->setStyleSheet("color:#788399;font-size:12px;border:0;background:transparent;");
     auto *recordingTime = new QLabel("00:00");
     recordingTime->setStyleSheet("color:#edf0fa;font-size:11px;font-weight:800;font-family:monospace;border:0;background:transparent;");
-    auto *recordingButton = new QPushButton("GRABAR");
-    recordingButton->setCheckable(true);
+    auto *recordingButton = new QPushButton("REC ▾");
     recordingButton->setCursor(Qt::PointingHandCursor);
-    recordingButton->setFixedSize(82, 25);
-    recordingButton->setStyleSheet("QPushButton{background:#292f43;color:#edf0fa;border:1px solid #59647b;border-radius:4px;font-size:9px;font-weight:900;padding:3px 7px;} QPushButton:hover{background:#39435b;} QPushButton:checked{background:#8d303b;color:#fff;border:2px solid #ff9ca5;}");
+    recordingButton->setFixedSize(64, 25);
+    recordingButton->setToolTip("Elegir formato de grabación: WAV o MP3");
+    recordingButton->setStyleSheet("QPushButton{background:#292f43;color:#edf0fa;border:1px solid #59647b;border-radius:4px;font-size:9px;font-weight:900;padding:3px 5px;} QPushButton:hover{background:#39435b;} QPushButton::menu-indicator{image:none;}");
+    auto *recordMenu = new QMenu(recordingButton);
+    recordMenu->addAction(recordWavAction);
+    recordMenu->addAction(recordMp3Action);
+    recordMenu->addSeparator();
+    auto *stopCompactRecording = recordMenu->addAction("Detener y guardar");
+    connect(stopCompactRecording, &QAction::triggered, this, &MainWindow::stopSessionRecording);
+    recordingButton->setMenu(recordMenu);
     recordLayout->addWidget(recordIndicator);
     recordLayout->addWidget(recordingTime);
     recordLayout->addWidget(recordingButton);
     header->addWidget(recordPanel);
-    connect(recordingButton, &QPushButton::clicked, recordWavAction, &QAction::trigger);
     layout->addLayout(header);
     // Separate software status rail. It is deliberately OUTSIDE the physical
     // controller shell: the speaker-free Party Mix II reference has no speaker
