@@ -3713,23 +3713,25 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
                 }
                 pad->setChecked(false);
             } else if (*currentPadMode == "EFFECT") {
-                // The four physical pads select/toggle the four DSP FX units.
-                if (pad->isChecked()) {
-                    if (*fxSelected == i + 1) {
-                        *fxSelected = 0;
-                        deck->setFx(0, 0.0f, *fxParameter);
-                        pad->setChecked(false);
-                    } else {
-                        *fxSelected = i + 1;
-                        deck->setFx(*fxSelected, *fxWet, *fxParameter);
-                        for (int p = 0; p < 4; ++p)
-                            if (p != i) padButtons.at(p)->setChecked(false);
-                    }
-                } else if (*fxSelected == i + 1) {
-                    *fxSelected = 0;
-                    deck->setFx(0, 0.0f, *fxParameter);
-                }
+                // EFFECT pads are momentary; DSP is enabled by pressed/released handlers below.
+                pad->setChecked(false);
             }
+        });
+        connect(pad, &QPushButton::pressed, this,
+                [deck, i, pad, currentPadMode, fxSelected, fxWet, fxParameter, padButtons] {
+            if (*currentPadMode != "EFFECT" || !deck->isLoaded()) return;
+            const int effectType = (i == 3) ? 5 : (i + 1); // Echo, Reverb, Flanger, 1/4-beat Roll
+            *fxSelected = effectType;
+            for (int p = 0; p < padButtons.size(); ++p)
+                padButtons.at(p)->setChecked(p == i);
+            deck->setFx(effectType, *fxWet, *fxParameter);
+        });
+        connect(pad, &QPushButton::released, this,
+                [deck, i, pad, currentPadMode, fxSelected, fxParameter] {
+            if (*currentPadMode != "EFFECT") return;
+            deck->setFx(0, 0.0f, *fxParameter);
+            if (*fxSelected == (i == 3 ? 5 : i + 1)) *fxSelected = 0;
+            pad->setChecked(false);
         });
     }
     // Keep pad legends honest: no pad should say HOT CUE while it is
@@ -3757,12 +3759,12 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
                 // Keep the physical red effect pads explicitly labelled FX;
                 // the effect name stays in the tooltip so the short key legend
                 // remains readable at the controller's real pad dimensions.
-                static const QStringList effectLabels = {"FX 1", "FX 2", "FX 3", "FX 4"};
+                static const QStringList effectLabels = {"ECHO", "REVERB", "FLANGER", "ROLL"};
                 static const QStringList effectTips = {
                     "FX 1 · ECHO con realimentación ajustable. Pulsa de nuevo para apagar.",
                     "FX 2 · REVERB con cola ajustable. Pulsa de nuevo para apagar.",
-                    "FX 3 · FLANGER con velocidad de modulación ajustable. Pulsa de nuevo para apagar.",
-                    "FX 4 · PHASER con profundidad ajustable. Pulsa de nuevo para apagar."
+                    "FX 3 · FLANGER con modulación DSP momentánea mientras mantienes pulsado.",
+                    "FX 4 · ROLL/STUTTER de 1/4 beat mientras mantienes pulsado."
                 };
                 label = effectLabels.at(i);
                 tip = effectTips.at(i);
@@ -4121,9 +4123,24 @@ void MainWindow::activateMidiAction(const QString &action, int value)
         // Each deck's red square advances its own HOT CUE -> LOOP -> SAMPLE -> EFFECT bank.
         if (QPushButton *button = midiButtons.value(action)) button->click();
     }
-    else if ((action.startsWith("HOTCUE_A") || action.startsWith("HOTCUE_B")) && pressed) {
-        // Route physical pads through the same mode-aware button handler as a mouse click.
-        if (QPushButton *button = midiButtons.value(action)) button->click();
+    else if (action.startsWith("HOTCUE_A") || action.startsWith("HOTCUE_B")) {
+        const bool deckA = action.startsWith("HOTCUE_A");
+        const QString modeAction = deckA ? "PAD_MODE_A" : "PAD_MODE_B";
+        const QString mode = midiButtons.value(modeAction)
+            ? midiButtons.value(modeAction)->property("padMode").toString() : QString();
+        QPushButton *button = midiButtons.value(action, nullptr);
+        if (mode == "EFFECT") {
+            bool ok = false;
+            const int padIndex = action.right(1).toInt(&ok) - 1;
+            if (ok && padIndex >= 0 && padIndex < 4) {
+                const int effectType = padIndex == 3 ? 5 : padIndex + 1;
+                (deckA ? leftDeck : rightDeck).setFx(
+                    pressed ? effectType : 0, pressed ? 0.8f : 0.0f, 0.65f);
+                if (button) button->setChecked(pressed);
+            }
+        } else if (pressed && button) {
+            button->click();
+        }
     }
 }
 void MainWindow::refreshDeck(Deck *deck, QSlider *seek, QLabel *label, qint64 position)
