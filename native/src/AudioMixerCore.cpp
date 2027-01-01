@@ -30,6 +30,8 @@ void AudioMixerCore::setDeckControls(int deck, const DeckControls &c)
     a.highDb.store(clamp(c.highDb, -24.0f, 12.0f), std::memory_order_relaxed);
     a.filter.store(clamp(c.filter, -1.0f, 1.0f), std::memory_order_relaxed);
     a.echo.store(clamp(c.echo, 0.0f, 1.0f), std::memory_order_relaxed);
+    a.fxType.store(std::clamp(c.fxType, 0, 4), std::memory_order_relaxed);
+    a.fxWet.store(clamp(c.fxWet, 0.0f, 1.0f), std::memory_order_relaxed);
     a.enabled.store(c.enabled, std::memory_order_relaxed);
 }
 
@@ -107,6 +109,8 @@ AudioMixerCore::DeckControls AudioMixerCore::readControls(const AtomicControls &
     c.highDb=a.highDb.load(std::memory_order_relaxed);
     c.filter=a.filter.load(std::memory_order_relaxed);
     c.echo=a.echo.load(std::memory_order_relaxed);
+    c.fxType=a.fxType.load(std::memory_order_relaxed);
+    c.fxWet=a.fxWet.load(std::memory_order_relaxed);
     c.enabled=a.enabled.load(std::memory_order_relaxed);
     return c;
 }
@@ -136,18 +140,38 @@ float AudioMixerCore::processDeckSample(float x, DeckDsp &d, std::size_t channel
     if (c.filter < -0.001f) x=lowPass.run(x);
     else if (c.filter > 0.001f) x=highPass.run(x);
 
-    // FX4: fixed 250 ms echo with gentle feedback. The delay storage is
-    // preallocated per deck/channel, so the audio callback never allocates.
-    const std::size_t echoIndex = d.echoIndex[channel];
-    float &delayedSample = d.echoDelay[channel][echoIndex];
-    if (c.echo > 0.001f) {
-        const float delayed = delayedSample;
-        delayedSample = x + delayed * 0.32f;
-        x += delayed * c.echo;
+    // Four real-time FX algorithms. All delay storage is preallocated;
+    // this path performs no allocation or locking in the audio callback.
+    const std::size_t write = d.echoIndex[channel];
+    auto &line = d.echoDelay[channel];
+    const int fx = c.fxType;
+    const float wet = c.fxWet;
+    if (fx == 1 || c.echo > 0.001f) { // Echo
+        const float delayed = line[write];
+        line[write] = x + delayed * 0.38f;
+        x += delayed * std::max(wet, c.echo);
+    } else if (fx == 2) { // Reverb: two incommensurate taps with a damped tail
+        const std::size_t tapA = (write + DeckDsp::EchoDelayFrames - 3840) % DeckDsp::EchoDelayFrames;
+        const std::size_t tapB = (write + DeckDsp::EchoDelayFrames - 5472) % DeckDsp::EchoDelayFrames;
+        const float tail = (line[tapA] + line[tapB]) * 0.5f;
+        line[write] = x + tail * 0.62f;
+        x = x * (1.0f - wet * 0.55f) + tail * wet;
+    } else if (fx == 3) { // Flanger: modulated short delay
+        const double phase = static_cast<double>(write % 48000) * (2.0 * 3.14159265358979323846 / 48000.0) * 0.22;
+        const std::size_t delay = static_cast<std::size_t>(360.0 + 240.0 * (0.5 + 0.5 * std::sin(phase)));
+        const float delayed = line[(write + DeckDsp::EchoDelayFrames - delay) % DeckDsp::EchoDelayFrames];
+        line[write] = x + delayed * 0.18f;
+        x += delayed * wet * 0.7f;
+    } else if (fx == 4) { // Phaser: cascaded first-order all-pass colour
+        const float state = d.phaserState[channel];
+        const float allPass = -0.55f * x + state;
+        d.phaserState[channel] = x + 0.55f * allPass;
+        line[write] = x;
+        x = x * (1.0f - wet) + allPass * wet;
     } else {
-        delayedSample = 0.0f;
+        line[write] = 0.0f;
     }
-    d.echoIndex[channel] = (echoIndex + 1) % DeckDsp::EchoDelayFrames;
+    d.echoIndex[channel] = (write + 1) % DeckDsp::EchoDelayFrames;
     return x*c.gain;
 }
 
