@@ -156,10 +156,12 @@ float AudioMixerCore::processDeckSample(float x, DeckDsp &d, std::size_t channel
     const std::size_t write = d.echoIndex[channel];
     auto &line = d.echoDelay[channel];
     const int fx = c.fxType;
-    const float wet = c.fxWet;
+    const float wet = (c.fxType == 1) ? std::max(c.fxWet, 0.5f) : c.fxWet;
     const float parameter = c.fxParameter;
     if (fx == 1 || c.echo > 0.001f) { // Echo
-        const float delayed = line[write];
+        constexpr std::size_t echoTapFrames = 12000; // 250 ms at 48 kHz
+        const std::size_t tap = (write + DeckDsp::EchoDelayFrames - echoTapFrames) % DeckDsp::EchoDelayFrames;
+        const float delayed = line[tap];
         line[write] = x + delayed * (0.15f + parameter * 0.65f);
         x += delayed * std::max(wet, c.echo);
     } else if (fx == 2) { // Reverb: two incommensurate taps with a damped tail
