@@ -69,3 +69,11 @@ Se han hecho visibles controles que ya existían en la interfaz Qt pero estaban 
 ## Siguientes tareas conocidas
 1. Verificar y corregir la comunicación MIDI real de los botones de la Numark.
 2. Continuar con los requisitos funcionales pendientes de ARECSON DJ STUDIO PRO, sin dar por terminada una función que no haya sido probada.
+
+
+## Ajuste de distribución 1920×1080 — 2027-01-01
+- Limitado el ancho máximo de la biblioteca lateral a 540 px (aprox. 28% de 1920 px) y solicitado un ancho inicial de 500 px para dar más espacio al área de mezcla.
+- Añadido margen superior/inferior y altura mínima de 226 px al carril superior de formas de onda para que la marca y las dos pistas (DECK A y DECK B) dispongan de espacio vertical completo.
+- Reducida ligeramente la altura máxima de cada visor de onda a 78 px, conservando su altura mínima y su procesamiento.
+- No se han cambiado la cuadrícula 2×2 de pads, los controles centrales ni la lógica de audio/MIDI.
+- Pendiente: ejecutar CI Windows/Linux y revisar una nueva captura real a 1920×1080 para confirmar que no hay recortes y que FX 4 queda separado del borde derecho.
