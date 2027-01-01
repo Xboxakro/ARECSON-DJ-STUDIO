@@ -1717,13 +1717,16 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // as unavailable until its real beat-matching function is implemented.
     auto *physicalTransport = new QHBoxLayout;
     physicalTransport->setSpacing(7);
-    // Both decks use the same left-to-right physical order: SYNC, CUE, PLAY.
+    // Keep the three physical transport keys compact instead of stretching
+    // them across the full deck width. Their spacing mirrors real hardware keys.
     const QList<QPushButton*> transportOrder{sync, returnCue, play};
     for (auto *control : transportOrder) {
-        control->setMinimumSize(66, 42);
-        control->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        physicalTransport->addWidget(control, 1);
+        control->setFixedSize(76, 42);
+        control->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+        physicalTransport->addWidget(control, 0, Qt::AlignHCenter);
     }
+    physicalTransport->addStretch(1);
+    physicalTransport->insertStretch(0, 1);
     cueSet->setText("SET CUE");
     // Software-only transport shortcuts are retained for their signal wiring,
     // but hidden from the physical decal: the hardware has no separate PAUSE,
