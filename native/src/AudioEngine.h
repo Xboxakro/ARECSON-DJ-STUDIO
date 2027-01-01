@@ -12,9 +12,13 @@
 #include <thread>
 #include <vector>
 
+struct TrackBpmAnalysis { float bpm = 0.0f; float beatOffsetMs = 0.0f; };
+
 class AudioEngine final
 {
 public:
+    // Shared offline file analyzer for deck loading and whole-library analysis.
+    static TrackBpmAnalysis analyzeTrackBpmFile(const std::string& path, const std::atomic<bool>* cancel = nullptr) noexcept;
     struct OutputDevice { ma_device_id id{}; std::string name; bool isDefault = false; };
     AudioEngine();
     ~AudioEngine();
