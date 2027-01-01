@@ -24,6 +24,7 @@
 #include <QProgressBar>
 #include <QDial>
 #include <QDialog>
+#include <QPointer>
 #include <QSlider>
 #include <QTextBrowser>
 #include <QPainter>
@@ -1889,6 +1890,55 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         const QColor c = QColor::fromHsv(*rgbHue, 230, 255);
         rgbColorBar->setStyleSheet(QString("background:%1;border:0;border-radius:3px;").arg(c.name()));
         rgbPreview->setStyleSheet(QString("color:%1;font-size:9px;font-weight:900;border:0;").arg(c.name()));
+    });
+
+    // RGB ON also becomes a full-screen, three-column audio-reactive light
+    // scene. It reads the real post-mix master spectrum through the same
+    // visualizer as PARTY MODE; it is not a free-running colour animation.
+    auto rgbLightWindow = std::make_shared<QPointer<QDialog>>();
+    connect(rgbToggle, &QPushButton::toggled, this,
+            [this, rgbToggle, rgbLightWindow](bool on) {
+        if (!on) {
+            if (*rgbLightWindow) (*rgbLightWindow)->close();
+            return;
+        }
+        if (*rgbLightWindow) {
+            (*rgbLightWindow)->raise();
+            (*rgbLightWindow)->activateWindow();
+            return;
+        }
+
+        auto *window = new QDialog(this);
+        *rgbLightWindow = window;
+        window->setAttribute(Qt::WA_DeleteOnClose);
+        window->setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
+        window->setStyleSheet("QDialog{background:#02030a;}");
+        auto *layout = new QVBoxLayout(window);
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->setSpacing(0);
+
+        auto *header = new QHBoxLayout;
+        header->setContentsMargins(18, 10, 18, 8);
+        auto *caption = new QLabel("ARECSON RGB  ·  3 LUCES AUDIOREACTIVAS");
+        caption->setStyleSheet("color:#d8dff2;font-size:10px;font-weight:900;letter-spacing:2px;background:transparent;");
+        header->addWidget(caption);
+        header->addStretch(1);
+        auto *off = new QPushButton("APAGAR RGB  ✕");
+        off->setCursor(Qt::PointingHandCursor);
+        off->setStyleSheet("QPushButton{background:#21162e;color:#f3eaff;border:1px solid #77529b;border-radius:7px;padding:8px 16px;font-weight:800;} QPushButton:hover{background:#59366f;}");
+        header->addWidget(off);
+        layout->addLayout(header);
+
+        auto *lights = new PartyModeVisualizer(&engine, window);
+        lights->setMode(0);
+        layout->addWidget(lights, 1);
+        connect(off, &QPushButton::clicked, rgbToggle, [rgbToggle] {
+            rgbToggle->setChecked(false);
+        });
+        connect(window, &QDialog::finished, this, [rgbToggle](int) {
+            if (rgbToggle->isChecked()) rgbToggle->setChecked(false);
+        });
+        window->showFullScreen();
     });
 
     auto *controllerStage = new QHBoxLayout;
