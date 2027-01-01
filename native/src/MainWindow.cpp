@@ -3594,7 +3594,7 @@ void MainWindow::finishRecordingIfReady()
     const QString ffmpeg = QStandardPaths::findExecutable("ffmpeg");
     if (ffmpeg.isEmpty()) {
         QMessageBox::warning(this, "Conversión MP3",
-            "No se encuentra FFmpeg. La mezcla WAV se conserva en:\\n" + wavPath);
+            "No se encuentra FFmpeg. La mezcla WAV se conserva en:\n" + wavPath);
         return;
     }
 
@@ -3608,14 +3608,14 @@ void MainWindow::finishRecordingIfReady()
             statusBar()->showMessage("Sesión MP3 320 kbps guardada correctamente.", 8000);
         } else {
             QMessageBox::warning(this, "Conversión MP3",
-                "No se pudo crear el MP3. El WAV original se conserva en:\\n" + wavPath);
+                "No se pudo crear el MP3. El WAV original se conserva en:\n" + wavPath);
         }
         process->deleteLater();
     });
     connect(process, &QProcess::errorOccurred, this, [this, process, wavPath](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart) {
             QMessageBox::warning(this, "Conversión MP3",
-                "FFmpeg no pudo iniciarse. El WAV original se conserva en:\\n" + wavPath);
+                "FFmpeg no pudo iniciarse. El WAV original se conserva en:\n" + wavPath);
             process->deleteLater();
         }
     });
