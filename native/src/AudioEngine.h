@@ -53,7 +53,7 @@ public:
     void setDeckEq(int deck, float low, float mid, float high);
     void setDeckFilter(int deck, float filter);
     void setDeckEcho(int deck, float amount);
-    void setDeckFx(int deck, int effect, float wet);
+    void setDeckFx(int deck, int effect, float wet, float parameter = 0.5f);
     void setDeckPitch(int deck, float percent);
     void setJogTouch(int deck, bool touched);
     void setJogRate(int deck, float rate);
