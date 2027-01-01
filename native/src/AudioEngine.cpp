@@ -415,6 +415,7 @@ float AudioEngine::microphonePeak() const noexcept { return microphonePeak_.load
 void AudioEngine::setMicrophoneEnabled(bool enabled) noexcept { microphoneEnabled_.store(enabled && microphoneReady_, std::memory_order_release); }
 void AudioEngine::setMicrophoneGain(float gain) noexcept { microphoneGain_.store(std::clamp(gain, 0.0f, 2.0f), std::memory_order_relaxed); }
 void AudioEngine::setMicrophoneEcho(float amount) noexcept { microphoneEcho_.store(std::clamp(amount, 0.0f, 0.85f), std::memory_order_relaxed); }
+void AudioEngine::setMicrophoneReverb(float amount) noexcept { microphoneReverb_.store(std::clamp(amount, 0.0f, 0.9f), std::memory_order_relaxed); }
 void AudioEngine::setMicrophoneEffect(int effect) noexcept { microphoneEffect_.store(std::clamp(effect, 0, 3), std::memory_order_relaxed); }
 
 void AudioEngine::microphoneCallback(ma_device* device, void*, const void* input, ma_uint32 frames)
@@ -884,6 +885,7 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
         const bool voiceOn = microphoneEnabled_.load(std::memory_order_acquire);
         const float voiceGain = microphoneGain_.load(std::memory_order_relaxed);
         const float echoAmount = microphoneEcho_.load(std::memory_order_relaxed);
+        const float reverbAmount = microphoneReverb_.load(std::memory_order_relaxed);
         const int voiceEffect = microphoneEffect_.load(std::memory_order_relaxed);
         auto micRead = microphoneRead_.load(std::memory_order_relaxed);
         const auto micWrite = microphoneWrite_.load(std::memory_order_acquire);
@@ -916,7 +918,12 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
             const float delayed = microphoneDelay_[microphoneDelayPosition_];
             microphoneDelay_[microphoneDelayPosition_] = shaped + delayed * 0.35f;
             microphoneDelayPosition_ = (microphoneDelayPosition_ + 1) % microphoneDelay_.size();
-            const float processed = shaped + delayed * echoAmount;
+            const float echoSignal = shaped + delayed * echoAmount;
+            // Compact feedback room reverb runs before the master recording ring.
+            const float room = microphoneReverbDelay_[microphoneReverbPosition_];
+            microphoneReverbDelay_[microphoneReverbPosition_] = shaped + room * 0.62f;
+            microphoneReverbPosition_ = (microphoneReverbPosition_ + 1) % microphoneReverbDelay_.size();
+            const float processed = echoSignal + room * reverbAmount;
             mixed[frame * 2] = std::clamp(mixed[frame * 2] + processed, -1.0f, 1.0f);
             mixed[frame * 2 + 1] = std::clamp(mixed[frame * 2 + 1] + processed, -1.0f, 1.0f);
         }
