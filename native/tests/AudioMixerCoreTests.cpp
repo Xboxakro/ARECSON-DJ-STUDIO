@@ -27,7 +27,7 @@ float renderSineRms(AudioMixerCore &mixer, double frequency, std::size_t frames)
         input[i * 2] = sample;
         input[i * 2 + 1] = sample;
     }
-    mixer.process(input.data(), other.data(), output.data(), frames);
+    mixer->process(input.data(), other.data(), output.data(), frames);
     // Ignore the initial transient and measure the remaining signal.
     double sum = 0.0;
     std::size_t count = 0;
@@ -41,145 +41,145 @@ float renderSineRms(AudioMixerCore &mixer, double frequency, std::size_t frames)
 
 int main()
 {
-    AudioMixerCore mixer(48000.0);
-    mixer.setMasterGain(1.0f);
-    mixer.setCrossfader(0.0f);
+    auto mixer = std::make_unique<AudioMixerCore>(48000.0);
+    mixer->setMasterGain(1.0f);
+    mixer->setCrossfader(0.0f);
 
     // Left and right channels must retain independent filter state.
     const float deckA[] = {1.0f, 0.0f, 0.0f, 0.0f};
     const float deckB[] = {0.0f, 0.0f, 0.0f, 0.0f};
     float output[4] = {};
-    mixer.process(deckA, deckB, output, 2);
+    mixer->process(deckA, deckB, output, 2);
     requireNear(output[0], 1.0f, "Deck A left sample");
     requireNear(output[1], 0.0f, "Deck A right-channel isolation");
 
     // Hard-right crossfader must select deck B and reject deck A.
-    mixer.setCrossfader(1.0f);
+    mixer->setCrossfader(1.0f);
     const float a2[] = {0.7f, 0.7f};
     const float b2[] = {0.25f, -0.25f};
     float output2[2] = {};
-    mixer.process(a2, b2, output2, 1);
+    mixer->process(a2, b2, output2, 1);
     requireNear(output2[0], 0.25f, "Hard-right crossfader left");
     requireNear(output2[1], -0.25f, "Hard-right crossfader right");
 
     // Hard-left must select A and reject B.
-    mixer.setCrossfader(0.0f);
+    mixer->setCrossfader(0.0f);
     float output3[2] = {};
-    mixer.process(a2, b2, output3, 1);
+    mixer->process(a2, b2, output3, 1);
     requireNear(output3[0], 0.7f, "Hard-left crossfader left");
     requireNear(output3[1], 0.7f, "Hard-left crossfader right");
 
     // Master gain is applied after deck selection.
-    mixer.setMasterGain(0.5f);
+    mixer->setMasterGain(0.5f);
     float output4[2] = {};
-    mixer.process(a2, b2, output4, 1);
+    mixer->process(a2, b2, output4, 1);
     requireNear(output4[0], 0.35f, "Master gain left");
     requireNear(output4[1], 0.35f, "Master gain right");
 
     // A disabled deck contributes silence even when its input contains audio.
     AudioMixerCore::DeckControls controls;
     controls.enabled = false;
-    mixer.setDeckControls(0, controls);
-    mixer.setCrossfader(0.0f);
+    mixer->setDeckControls(0, controls);
+    mixer->setCrossfader(0.0f);
     float output5[2] = {1.0f, 1.0f};
-    mixer.process(a2, b2, output5, 1);
+    mixer->process(a2, b2, output5, 1);
     requireNear(output5[0], 0.0f, "Disabled deck left");
     requireNear(output5[1], 0.0f, "Disabled deck right");
 
     // Low EQ must attenuate bass while leaving a high tone substantially intact.
-    AudioMixerCore lowEq(48000.0);
-    lowEq.setMasterGain(1.0f);
-    lowEq.setCrossfader(0.0f);
+    auto lowEq = std::make_unique<AudioMixerCore>(48000.0);
+    lowEq->setMasterGain(1.0f);
+    lowEq->setCrossfader(0.0f);
     AudioMixerCore::DeckControls lowCut;
     lowCut.lowDb = -18.0f;
-    lowEq.setDeckControls(0, lowCut);
-    const float lowTone = renderSineRms(lowEq, 60.0, 48000);
-    AudioMixerCore lowReference(48000.0);
-    lowReference.setMasterGain(1.0f);
-    lowReference.setCrossfader(0.0f);
-    const float lowDry = renderSineRms(lowReference, 60.0, 48000);
+    lowEq->setDeckControls(0, lowCut);
+    const float lowTone = renderSineRms(*lowEq, 60.0, 48000);
+    auto lowReference = std::make_unique<AudioMixerCore>(48000.0);
+    lowReference->setMasterGain(1.0f);
+    lowReference->setCrossfader(0.0f);
+    const float lowDry = renderSineRms(*lowReference, 60.0, 48000);
     if (!(lowTone < lowDry * 0.45f)) {
         std::cerr << "Low EQ did not sufficiently attenuate bass\n";
         return EXIT_FAILURE;
     }
 
     // High EQ must attenuate treble.
-    AudioMixerCore highEq(48000.0);
-    highEq.setMasterGain(1.0f);
-    highEq.setCrossfader(0.0f);
+    auto highEq = std::make_unique<AudioMixerCore>(48000.0);
+    highEq->setMasterGain(1.0f);
+    highEq->setCrossfader(0.0f);
     AudioMixerCore::DeckControls highCut;
     highCut.highDb = -18.0f;
-    highEq.setDeckControls(0, highCut);
-    const float highTone = renderSineRms(highEq, 12000.0, 48000);
-    AudioMixerCore highReference(48000.0);
-    highReference.setMasterGain(1.0f);
-    highReference.setCrossfader(0.0f);
-    const float highDry = renderSineRms(highReference, 12000.0, 48000);
+    highEq->setDeckControls(0, highCut);
+    const float highTone = renderSineRms(*highEq, 12000.0, 48000);
+    auto highReference = std::make_unique<AudioMixerCore>(48000.0);
+    highReference->setMasterGain(1.0f);
+    highReference->setCrossfader(0.0f);
+    const float highDry = renderSineRms(*highReference, 12000.0, 48000);
     if (!(highTone < highDry * 0.45f)) {
         std::cerr << "High EQ did not sufficiently attenuate treble\n";
         return EXIT_FAILURE;
     }
 
     // Fully negative filter setting must act as a low-pass.
-    AudioMixerCore filtered(48000.0);
-    filtered.setMasterGain(1.0f);
-    filtered.setCrossfader(0.0f);
+    auto filtered = std::make_unique<AudioMixerCore>(48000.0);
+    filtered->setMasterGain(1.0f);
+    filtered->setCrossfader(0.0f);
     AudioMixerCore::DeckControls filterControls;
     filterControls.filter = -1.0f;
-    filtered.setDeckControls(0, filterControls);
-    const float filteredTone = renderSineRms(filtered, 8000.0, 48000);
-    AudioMixerCore filterReference(48000.0);
-    filterReference.setMasterGain(1.0f);
-    filterReference.setCrossfader(0.0f);
-    const float filterDry = renderSineRms(filterReference, 8000.0, 48000);
+    filtered->setDeckControls(0, filterControls);
+    const float filteredTone = renderSineRms(*filtered, 8000.0, 48000);
+    auto filterReference = std::make_unique<AudioMixerCore>(48000.0);
+    filterReference->setMasterGain(1.0f);
+    filterReference->setCrossfader(0.0f);
+    const float filterDry = renderSineRms(*filterReference, 8000.0, 48000);
     if (!(filteredTone < filterDry * 0.15f)) {
         std::cerr << "Low-pass filter did not sufficiently attenuate high frequencies\n";
         return EXIT_FAILURE;
     }
 
     // Mid EQ must attenuate the vocal/presence band around 1 kHz.
-    AudioMixerCore midEq(48000.0);
-    midEq.setMasterGain(1.0f);
-    midEq.setCrossfader(0.0f);
+    auto midEq = std::make_unique<AudioMixerCore>(48000.0);
+    midEq->setMasterGain(1.0f);
+    midEq->setCrossfader(0.0f);
     AudioMixerCore::DeckControls midCut;
     midCut.midDb = -18.0f;
-    midEq.setDeckControls(0, midCut);
-    const float midTone = renderSineRms(midEq, 1000.0, 48000);
-    AudioMixerCore midReference(48000.0);
-    midReference.setMasterGain(1.0f);
-    midReference.setCrossfader(0.0f);
-    const float midDry = renderSineRms(midReference, 1000.0, 48000);
+    midEq->setDeckControls(0, midCut);
+    const float midTone = renderSineRms(*midEq, 1000.0, 48000);
+    auto midReference = std::make_unique<AudioMixerCore>(48000.0);
+    midReference->setMasterGain(1.0f);
+    midReference->setCrossfader(0.0f);
+    const float midDry = renderSineRms(*midReference, 1000.0, 48000);
     if (!(midTone < midDry * 0.45f)) {
         std::cerr << "Mid EQ did not sufficiently attenuate the midrange\n";
         return EXIT_FAILURE;
     }
 
     // Fully positive filter setting must act as a high-pass.
-    AudioMixerCore highPassed(48000.0);
-    highPassed.setMasterGain(1.0f);
-    highPassed.setCrossfader(0.0f);
+    auto highPassed = std::make_unique<AudioMixerCore>(48000.0);
+    highPassed->setMasterGain(1.0f);
+    highPassed->setCrossfader(0.0f);
     AudioMixerCore::DeckControls highPassControls;
     highPassControls.filter = 1.0f;
-    highPassed.setDeckControls(0, highPassControls);
-    const float highPassedTone = renderSineRms(highPassed, 60.0, 48000);
-    AudioMixerCore highPassReference(48000.0);
-    highPassReference.setMasterGain(1.0f);
-    highPassReference.setCrossfader(0.0f);
-    const float highPassDry = renderSineRms(highPassReference, 60.0, 48000);
+    highPassed->setDeckControls(0, highPassControls);
+    const float highPassedTone = renderSineRms(*highPassed, 60.0, 48000);
+    auto highPassReference = std::make_unique<AudioMixerCore>(48000.0);
+    highPassReference->setMasterGain(1.0f);
+    highPassReference->setCrossfader(0.0f);
+    const float highPassDry = renderSineRms(*highPassReference, 60.0, 48000);
     if (!(highPassedTone < highPassDry * 0.15f)) {
         std::cerr << "High-pass filter did not sufficiently attenuate bass\n";
         return EXIT_FAILURE;
     }
 
     // Headphone cue is pre-crossfader and independent from the master bus.
-    AudioMixerCore cueMixer(48000.0);
-    cueMixer.setMasterGain(1.0f);
-    cueMixer.setCrossfader(1.0f); // master selects B only
+    auto cueMixer = std::make_unique<AudioMixerCore>(48000.0);
+    cueMixer->setMasterGain(1.0f);
+    cueMixer->setCrossfader(1.0f); // master selects B only
     const float cueAInput[] = {0.4f, -0.4f};
     const float cueBInput[] = {0.2f, 0.2f};
     float cueMaster[2] = {};
     float cueOutput[2] = {};
-    cueMixer.process(cueAInput, cueBInput, cueMaster, 1, cueOutput, true, false);
+    cueMixer->process(cueAInput, cueBInput, cueMaster, 1, cueOutput, true, false);
     requireNear(cueMaster[0], 0.2f, "Cue test master remains on deck B");
     requireNear(cueMaster[1], 0.2f, "Cue test master right remains on deck B");
     requireNear(cueOutput[0], 0.4f, "Cue bus monitors deck A pre-crossfader");
