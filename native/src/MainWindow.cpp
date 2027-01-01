@@ -1198,7 +1198,18 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             <b>Versión:</b> 1.0 · 2027<br>
             <b>Desarrollo:</b> Proyecto independiente ARECSON<br>
             <b>Identificación:</b> Esta aplicación corresponde a la edición PRO de ARECSON DJ STUDIO.</p>
-            <p style="color:#aeb6ca;font-size:12px;">© 2026 ARECSON PROJECT. Todos los derechos reservados sobre la identidad y los elementos originales del proyecto.</p>
+            <hr style="border:0;border-top:1px solid #414968;margin:22px 0;">
+<h3 style="color:#c3b9ff;">Requisitos del ordenador</h3>
+<p><b>Sistema operativo:</b> Windows de 64 bits o una distribución Linux de 64 bits compatible con Qt 6.</p>
+<p><b>Procesador:</b> CPU x86-64 de doble núcleo como mínimo; se recomienda un procesador de cuatro núcleos o superior para trabajar con varias pistas y análisis de audio.</p>
+<p><b>Memoria RAM:</b> 4 GB como referencia mínima; 8 GB o más recomendados.</p>
+<p><b>Pantalla:</b> resolución mínima recomendada de 1366 × 768. La ventana principal necesita un área útil aproximada de 1100 × 680 píxeles.</p>
+<p><b>Audio:</b> tarjeta o dispositivo de sonido compatible con el sistema operativo. Para preescucha independiente se necesita una interfaz con salidas separadas compatibles.</p>
+<p><b>Almacenamiento:</b> espacio libre para instalar la aplicación y espacio adicional para la música, grabaciones y sesiones.</p>
+<p><b>Gráficos:</b> no se exige una tarjeta gráfica dedicada; el rendimiento visual dependerá del equipo y de sus controladores.</p>
+<p><b>Internet:</b> no es necesario para reproducir música local; sí para consultar y descargar actualizaciones.</p>
+<p style="color:#ffbd91;font-size:11px;"><b>Importante:</b> estos requisitos son orientativos para la versión inicial. La compatibilidad y el rendimiento pueden variar según los controladores de audio, el sistema operativo y los dispositivos conectados. La Numark Party Mix Live es opcional.</p>
+<p style="color:#aeb6ca;font-size:12px;">© 2026 ARECSON PROJECT. Todos los derechos reservados sobre la identidad y los elementos originales del proyecto.</p>
             <p style="color:#8992aa;font-size:11px;">Numark y Party Mix Live son marcas de sus respectivos propietarios. Este proyecto es independiente y no está afiliado ni respaldado por Numark.</p>
             </body></html>
         )");
