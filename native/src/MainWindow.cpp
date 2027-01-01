@@ -2193,7 +2193,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             statusBar()->showMessage(QString("%1 · BPM estimado: %2")
                 .arg(name).arg(tempo, 0, 'f', 1), 4500);
             bpmPoll->stop();
-        } else if (++(*bpmPollCount) >= 160) {
+        } else if (++(*bpmPollCount) >= 400) {
             bpmDisplay->setText("BPM  —");
             bpmPoll->stop();
         }
