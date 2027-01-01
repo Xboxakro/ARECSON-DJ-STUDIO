@@ -35,6 +35,7 @@
 #include <QDialogButtonBox>
 #include <QMessageBox>
 #include <QListWidget>
+#include <QSignalBlocker>
 #include <QDockWidget>
 #include <QStackedWidget>
 #include <QDrag>
@@ -1221,6 +1222,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             item->setToolTip(path);
         }
         persistLibrary();
+        syncBrowseRange();
     }
     auto addLibraryFiles = [this, trackLibrary, persistLibrary, syncBrowseRange] {
         const QStringList files = QFileDialog::getOpenFileNames(this, "Añadir canciones a la biblioteca", QString(),
