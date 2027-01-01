@@ -1306,7 +1306,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     recordLayout->addWidget(recordingTime);
     recordLayout->addWidget(recordingButton);
     header->addWidget(recordPanel);
-    connect(recordingButton, &QPushButton::clicked, recordAction, &QAction::trigger);
+    connect(recordingButton, &QPushButton::clicked, recordWavAction, &QAction::trigger);
     layout->addLayout(header);
     // Separate software status rail. It is deliberately OUTSIDE the physical
     // controller shell: the speaker-free Party Mix II reference has no speaker
