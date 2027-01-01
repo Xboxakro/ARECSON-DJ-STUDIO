@@ -420,6 +420,29 @@ void AudioEngine::setMicrophoneEffect(int effect) noexcept { microphoneEffect_.s
 void AudioEngine::setMicrophoneFilter(int mode) noexcept { microphoneFilterMode_.store(std::clamp(mode, 0, 3), std::memory_order_relaxed); }
 void AudioEngine::setMicrophoneChannel(int channelMode) noexcept { microphoneChannelMode_.store(std::clamp(channelMode, 0, 2), std::memory_order_relaxed); }
 void AudioEngine::setRollSubdivision(int subdivisionIndex) noexcept { rollSubdivisionIndex_.store(std::clamp(subdivisionIndex, 0, 3), std::memory_order_relaxed); }
+void AudioEngine::setAcidStep(int index, bool enabled, int note, int length) noexcept { acidSynth_.setStep(index, enabled, note, length); }
+void AudioEngine::setAcidRunning(bool running) noexcept { acidSynth_.setRunning(running); }
+void AudioEngine::setAcidTempo(float bpm) noexcept { acidSynth_.setTempo(bpm); }
+void AudioEngine::setAcidWaveform(int waveform) noexcept { acidSynth_.setWaveform(waveform); }
+void AudioEngine::setAcidParameters(float cutoff, float resonance, float envMod, float decay, float drive, float volume) noexcept
+{ acidSynth_.setParameters(cutoff, resonance, envMod, decay, drive, volume); }
+int AudioEngine::activeDeckIndex() const noexcept
+{
+    const int preferred = std::clamp(activeDeck_.load(std::memory_order_relaxed), 0, 1);
+    if (streams_[static_cast<std::size_t>(preferred)].playing.load(std::memory_order_relaxed)) return preferred;
+    const int other = 1 - preferred;
+    if (streams_[static_cast<std::size_t>(other)].playing.load(std::memory_order_relaxed)) return other;
+    return preferred;
+}
+float AudioEngine::activeDeckBpm() const noexcept
+{
+    const int deck = activeDeckIndex();
+    const float source = detectedBpm_[static_cast<std::size_t>(deck)].load(std::memory_order_relaxed);
+    const float pitch = streams_[static_cast<std::size_t>(deck)].pitchRatio.load(std::memory_order_relaxed);
+    const float bpm = (std::isfinite(source) && source > 0.0f ? source : 120.0f) *
+                      (std::isfinite(pitch) && pitch > 0.0f ? pitch : 1.0f);
+    return std::clamp(bpm, 30.0f, 300.0f);
+}
 
 void AudioEngine::microphoneCallback(ma_device* device, void*, const void* input, ma_uint32 frames)
 {
@@ -468,6 +491,7 @@ void AudioEngine::load(int deck, const std::string& path)
 void AudioEngine::play(int deck)
 {
     if (deck < 0 || deck > 1) return;
+    activeDeck_.store(deck, std::memory_order_relaxed);
     auto& s = streams_[static_cast<std::size_t>(deck)];
     if (s.isLoaded.load(std::memory_order_acquire)) {
         s.paused.store(false, std::memory_order_release);
@@ -904,6 +928,8 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
             mixer_.setDeckRollQuarterBeatFrames(deck, rollFrames);
         }
         mixer_.process(a.data(), b.data(), mixed.data(), count, fourChannel ? cue.data() : nullptr, cueA, cueB);
+        acidSynth_.setTempo(activeDeckBpm());
+        acidSynth_.render(mixed.data(), count);
         const bool voiceOn = microphoneEnabled_.load(std::memory_order_acquire);
         const float voiceGain = microphoneGain_.load(std::memory_order_relaxed);
         const float echoAmount = microphoneEcho_.load(std::memory_order_relaxed);
