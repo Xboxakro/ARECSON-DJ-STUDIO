@@ -334,15 +334,18 @@ protected:
             const QString object = button->objectName();
             if (!object.startsWith("physicalPad_") &&
                 object != "physicalPadMode" && object != "play" &&
-                object != "physicalSync" && object != "physicalCueReturn") continue;
+                object != "physicalSync" && object != "physicalCueReturn" &&
+                object != "physicalCueMonitorA" && object != "physicalCueMonitorB") continue;
             const QPoint origin = button->mapTo(this, QPoint(0, 0));
             QRectF r(origin.x(), origin.y(), button->width(), button->height());
             const bool active = button->isChecked();
             QLinearGradient key(r.topLeft(), r.bottomRight());
+            const bool cueMonitor = object == "physicalCueMonitorA" || object == "physicalCueMonitorB";
             const bool transport = object == "physicalSync" || object == "physicalCueReturn";
             const bool modeKey = object == "physicalPadMode";
             const bool disabled = !button->isEnabled();
-            QColor accent = object == "physicalCueReturn" ? QColor("#ffb176") : QColor("#62d9c8");
+            QColor accent = cueMonitor ? QColor("#ff62a5") :
+                (object == "physicalCueReturn" ? QColor("#ffb176") : QColor("#62d9c8"));
             if (modeKey) {
                 const QString mode = button->property("padMode").toString();
                 if (mode == "HOT CUE") accent = QColor("#ff526c");
@@ -354,15 +357,15 @@ protected:
             key.setColorAt(1, QColor("#101925"));
             p.setPen(QPen(disabled ? QColor("#566174") : ((transport || modeKey) ? accent : (active ? QColor("#8bfff0") : QColor("#71839a"))), 1.2));
             p.setBrush(key);
-            p.drawRoundedRect(r.adjusted(1,1,-1,-1), object == "play" ? 7 : 5,
-                              object == "play" ? 7 : 5);
-            p.setPen(active ? QColor("#eafffb") : QColor("#c2cede"));
+            const qreal keyRadius = cueMonitor ? r.width() * 0.5 : (object == "play" ? 7 : 5);
+            p.drawRoundedRect(r.adjusted(1,1,-1,-1), keyRadius, keyRadius);
+            p.setPen(active ? (cueMonitor ? QColor("#fff0f7") : QColor("#eafffb")) : QColor("#c2cede"));
             QFont keyFont("Sans Serif", qMax(7,qRound(r.height()*.28)), QFont::Bold);
             p.setFont(keyFont);
             const QString label = object == "play" ? "▶" :
                 object == "physicalPadMode" ? "▦" :
                 object == "physicalSync" ? "SYNC" :
-                object == "physicalCueReturn" ? "CUE" : button->text();
+                (object == "physicalCueReturn" || cueMonitor) ? "CUE" : button->text();
             p.drawText(r, Qt::AlignCenter, label);
         }
 
@@ -2021,7 +2024,11 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     play->setIcon(QIcon());
     play->setStyleSheet("QPushButton{background:transparent;color:transparent;border:0;padding:0;} QPushButton:checked,QPushButton:hover,QPushButton:pressed{background:transparent;color:transparent;border:0;}");
     auto *pause = new QPushButton("PAUSA"); pause->setIcon(style()->standardIcon(QStyle::SP_MediaPause)); pause->setIconSize(QSize(17,17));
-    auto *cue = new QPushButton("CUE AURICULARES"); cue->setCheckable(true); cue->setIcon(style()->standardIcon(QStyle::SP_MediaSeekBackward)); cue->setIconSize(QSize(17,17));
+    auto *cue = new QPushButton("CUE AURICULARES");
+    cue->setObjectName(deck == &leftDeck ? "physicalCueMonitorA" : "physicalCueMonitorB");
+    cue->setCheckable(true);
+    cue->setIcon(style()->standardIcon(QStyle::SP_MediaSeekBackward));
+    cue->setIconSize(QSize(17,17));
     cue->setToolTip("Activa o desactiva la preescucha de este deck en auriculares");
     cue->setStyleSheet("QPushButton{background:#241522;color:#ff8cbd;border:1px solid #8e3b68;border-radius:5px;font-weight:900;} QPushButton:checked{background:#ed4b91;color:#190711;border:2px solid #ffb5d5;} QPushButton:pressed{background:#f0448a;color:#180711;}");
     auto *returnCue = new QPushButton("");
