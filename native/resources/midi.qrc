@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/midi">
+    <file alias="party_mix_live_mapping.json">party_mix_live_mapping.json</file>
+  </qresource>
+</RCC>
