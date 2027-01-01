@@ -298,9 +298,6 @@ protected:
         p.setPen(QPen(QColor("#687080"), 2.0));
         p.setBrush(QColor("#ffffff"));
         p.drawEllipse(opening);
-        p.setPen(QPen(QColor("#d9dde4"), 1.0));
-        p.setBrush(Qt::NoBrush);
-        p.drawEllipse(opening.adjusted(4, 4, -4, -4));
     }
 };
 
