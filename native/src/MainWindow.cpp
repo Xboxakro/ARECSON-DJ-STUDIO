@@ -2222,7 +2222,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
                 pad->setChecked(false);
                 return;
             }
-            if (*currentPadMode == "CUE") {
+            if (*currentPadMode == "HOT CUE") {
                 deck->triggerHotCue(i);
                 pad->setText(QString::number(i+1));
                 pad->setChecked(true);
@@ -2248,9 +2248,9 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
                 const int beats = 1 << i;
                 label = QString::number(beats);
                 tip = QString("Activar o cambiar el bucle de %1 beat%2").arg(beats).arg(beats == 1 ? "" : "s");
-            } else if (*currentPadMode == "SAMPLER") {
-                static const QStringList samplerLabels = {"S1", "S2", "S3", "S4"};
-                label = samplerLabels.at(i);
+            } else if (*currentPadMode == "SAMPLE") {
+                static const QStringList sampleLabels = {"S1", "S2", "S3", "S4"};
+                label = sampleLabels.at(i);
                 tip = "Sample pendiente de implementar; pad desactivado para evitar una acción falsa.";
                 enabled = false;
             } else {
