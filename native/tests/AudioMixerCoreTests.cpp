@@ -185,14 +185,16 @@ int main()
     requireNear(cueOutput[0], 0.4f, "Cue bus monitors deck A pre-crossfader");
     requireNear(cueOutput[1], -0.4f, "Cue bus preserves deck A stereo");
 
-    // FX rack smoke tests: each DSP mode must produce finite audio and
-    // a non-dry response from an impulse without allocating in the callback.
+    // Each FX must remain finite and measurably differ from the dry signal.
+    // Comparing against a dry render prevents the input impulse itself from
+    // making a broken or bypassed effect pass this test.
     for (int effect = 1; effect <= 4; ++effect) {
-        // The mixer owns preallocated delay lines; keep this test instance on
-        // the heap so the Windows 1 MiB default stack is not exhausted.
         auto fxMixer = std::make_unique<AudioMixerCore>(48000.0);
+        auto dryMixer = std::make_unique<AudioMixerCore>(48000.0);
         fxMixer->setMasterGain(1.0f);
+        dryMixer->setMasterGain(1.0f);
         fxMixer->setCrossfader(0.0f);
+        dryMixer->setCrossfader(0.0f);
         AudioMixerCore::DeckControls fxControls;
         fxControls.fxType = effect;
         fxControls.fxWet = 0.85f;
@@ -201,18 +203,21 @@ int main()
         std::vector<float> impulse(fxFrames * 2, 0.0f);
         std::vector<float> silence(fxFrames * 2, 0.0f);
         std::vector<float> fxOutput(fxFrames * 2, 0.0f);
+        std::vector<float> dryOutput(fxFrames * 2, 0.0f);
         impulse[0] = impulse[1] = 0.8f;
         fxMixer->process(impulse.data(), silence.data(), fxOutput.data(), fxFrames);
-        bool changed = false;
-        for (float sample : fxOutput) {
-            if (!std::isfinite(sample)) {
+        dryMixer->process(impulse.data(), silence.data(), dryOutput.data(), fxFrames);
+        double differenceEnergy = 0.0;
+        for (std::size_t i = 0; i < fxOutput.size(); ++i) {
+            if (!std::isfinite(fxOutput[i])) {
                 std::cerr << "FX " << effect << " generated non-finite audio\\n";
                 return EXIT_FAILURE;
             }
-            if (std::abs(sample) > 0.0001f) changed = true;
+            const double difference = static_cast<double>(fxOutput[i]) - dryOutput[i];
+            differenceEnergy += difference * difference;
         }
-        if (!changed) {
-            std::cerr << "FX " << effect << " produced no output\\n";
+        if (!(differenceEnergy > 1.0e-7)) {
+            std::cerr << "FX " << effect << " is indistinguishable from dry output\\n";
             return EXIT_FAILURE;
         }
     }
