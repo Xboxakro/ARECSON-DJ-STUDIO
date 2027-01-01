@@ -881,6 +881,18 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
             frequencyBands_[0][band].store(spectrumA[band], std::memory_order_relaxed);
             frequencyBands_[1][band].store(spectrumB[band], std::memory_order_relaxed);
         }
+        // Follow each deck's audible tempo: analyzed source BPM multiplied by
+        // the current pitch-fader ratio. Invalid BPM safely falls back to 120.
+        for (int deck = 0; deck < 2; ++deck) {
+            const float detected = detectedBpm_[static_cast<std::size_t>(deck)].load(std::memory_order_relaxed);
+            const float pitchRatio = streams_[static_cast<std::size_t>(deck)].pitchRatio.load(std::memory_order_relaxed);
+            const float sourceBpm = std::isfinite(detected) && detected > 0.0f ? detected : 120.0f;
+            const float safeRatio = std::isfinite(pitchRatio) && pitchRatio > 0.0f ? pitchRatio : 1.0f;
+            const float effectiveBpm = std::clamp(sourceBpm * safeRatio, 30.0f, 300.0f);
+            const float beatMs = 60000.0f / effectiveBpm;
+            const float quarterBeatFrames = beatMs * 0.25f * 48.0f;
+            mixer_.setDeckRollQuarterBeatFrames(deck, quarterBeatFrames);
+        }
         mixer_.process(a.data(), b.data(), mixed.data(), count, fourChannel ? cue.data() : nullptr, cueA, cueB);
         const bool voiceOn = microphoneEnabled_.load(std::memory_order_acquire);
         const float voiceGain = microphoneGain_.load(std::memory_order_relaxed);
