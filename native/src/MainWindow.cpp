@@ -199,6 +199,13 @@ protected:
             p.setPen(QPen(QColor("#56667d"), 1));
             p.setBrush(Qt::NoBrush);
             p.drawEllipse(platter.adjusted(d*.055, d*.055, -d*.055, -d*.055));
+            // Fine vinyl-like concentric machining rings make the jog read as
+            // a real platter surface rather than a flat decorative dial.
+            for (int groove = 0; groove < 5; ++groove) {
+                const qreal inset = d * (.105 + groove * .047);
+                p.setPen(QPen(QColor(132, 151, 176, 38 - groove * 4), .65));
+                p.drawEllipse(platter.adjusted(inset, inset, -inset, -inset));
+            }
             p.setPen(QPen(QColor("#74869e"), .8));
             for (int tick = 0; tick < 60; ++tick) {
                 const qreal a = tick * 6.0 * 3.141592653589793 / 180.0;
@@ -207,13 +214,13 @@ protected:
                 p.drawLine(QPointF(c.x()+std::cos(a)*r1,c.y()+std::sin(a)*r1),
                            QPointF(c.x()+std::cos(a)*r2,c.y()+std::sin(a)*r2));
             }
-            QRadialGradient hub(platter.center(), d*.16);
+            QRadialGradient hub(platter.center(), d*.19);
             hub.setColorAt(0, QColor("#697a91"));
             hub.setColorAt(.35, QColor("#273548"));
             hub.setColorAt(1, QColor("#080d15"));
             p.setPen(QPen(QColor("#9baac0"), 1));
             p.setBrush(hub);
-            p.drawEllipse(platter.center(), d*.145, d*.145);
+            p.drawEllipse(platter.center(), d*.17, d*.17);
             // Use ARECSON's own supplied logo in the platter hub. Its rotation
             // follows the matching deck's actual playback state.
             static const QPixmap arecsonHubLogo(":/branding/arecson-logo.jpg");
@@ -226,7 +233,7 @@ protected:
                 // Keep the complete ARECSON wordmark visible. The hub itself
                 // is circular, but the logo is a landscape wordmark: clipping
                 // it to the hub ellipse cuts the first and last letters.
-                const qreal logoWidth = d * .235;
+                const qreal logoWidth = d * .27;
                 const qreal logoHeight = logoWidth * arecsonHubLogo.height() /
                                          qMax(1, arecsonHubLogo.width());
                 p.drawPixmap(QRectF(-logoWidth/2, -logoHeight/2, logoWidth, logoHeight),
