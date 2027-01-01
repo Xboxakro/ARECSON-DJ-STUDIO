@@ -131,7 +131,7 @@ Este apartado prevalece sobre cualquier retícula anterior de tres columnas y so
 - Usar un sistema de coordenadas normalizado para toda la carcasa (0–100 % de ancho y alto). Todos los controles se posicionan y dimensionan respecto a esa misma superficie; al cambiar el tamaño de ventana se escala el conjunto, sin recolocar controles ni alterar sus proporciones.
 - Los dos jogs permanecen en sus centros físicos izquierdo y derecho. No moverlos al centro del software ni a los extremos: cada uno conserva su centro, diámetro y separación relativos a la carcasa real.
 - El mezclador permanece en la franja central entre ambos jogs. Sus dos tiras de canal son simétricas y mantienen la disposición real de LEVEL, HIGH, LOW y FILTER; no inventar un mando MID físico.
-- Pitch se mantiene en el borde exterior de cada deck. Pads 1–4 conservan su cuadrícula 2×2 y su posición real. SYNC, CUE y PLAY/PAUSE mantienen orden, tamaño relativo y posición de la foto.
+- El pitch fader se sitúa en el borde interior de cada deck, entre el jog y el mezclador central, tal como aparece en el diagrama Top Panel oficial. Pads 1–4 conservan su cuadrícula 2×2 y su posición real. SYNC, CUE y PLAY/PAUSE mantienen orden, tamaño relativo y posición de la foto.
 - Browse/LOAD, master, cue/headphone, faders de canal y crossfader permanecen en el bloque central donde aparecen en la fotografía/manual. No desplazar elementos para llenar huecos.
 - Ningún texto, botón o decoración puede invadir el círculo de los jogs.
 - La antigua zona de altavoces se reserva como dos huecos blancos vacíos, sin rejilla, conos ni perforaciones. La pantalla de información superior puede ocupar esa franja, pero no cambia la geometría del panel inferior.
@@ -168,3 +168,8 @@ Para trabajar, orientar primero la foto con la franja de altavoces arriba y la b
 La prioridad geométrica es conservar los centros y distancias relativas: los jogs son los dos círculos dominantes y quedan separados por el bloque central; pads, transporte y pitch se ubican según el lado físico de cada deck, no según conveniencia de un layout de tarjetas. La carcasa debe dibujarse como una única superficie y escalarse proporcionalmente. La zona de altavoces se representa únicamente como dos huecos blancos vacíos, conforme a la corrección expresa del usuario.
 
 La foto de pantalla IMG_20261231_191740.jpg NO es una referencia de geometría física: muestra una versión anterior del software y no debe usarse para copiar su distribución de controles. Las referencias físicas son las fotos IMG_20261231_195015.jpg, IMG_20261231_195030.jpg y IMG_20261231_195045.jpg, junto con el diagrama superior del manual.
+
+
+### Corrección de ubicación del pitch fader (contraste con manual oficial)
+
+Se corrige cualquier mención anterior que situara el pitch en el borde exterior: el diagrama Top Panel del manual oficial muestra cada pitch fader en el borde interior de su deck, entre el jog y el bloque central del mixer. El SVG maestro ya refleja esa ubicación. Referencia: Numark Party Mix Live User Guide v1.3, página 5 (diagrama Top Panel), y descripción del control 13 en la página siguiente.
