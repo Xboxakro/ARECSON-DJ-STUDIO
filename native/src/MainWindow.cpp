@@ -2422,6 +2422,20 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     pads->setSpacing(6);
     pads->setContentsMargins(2, 2, 2, 2);
     QList<QPushButton*> padButtons;
+    QList<QMediaPlayer*> samplePlayers;
+    QList<QString> samplePaths;
+    const QString deckSamplePrefix = deck == &leftDeck ? "samples/deckA/" : "samples/deckB/";
+    QSettings sampleSettings("ARECSON", "DJ STUDIO");
+    for (int slot = 0; slot < 4; ++slot) {
+        auto *sampleOutput = new QAudioOutput(this);
+        auto *samplePlayer = new QMediaPlayer(this);
+        samplePlayer->setAudioOutput(sampleOutput);
+        const QString savedPath = sampleSettings.value(deckSamplePrefix + QString::number(slot)).toString();
+        samplePaths.append(savedPath);
+        if (!savedPath.isEmpty() && QFileInfo::exists(savedPath))
+            samplePlayer->setSource(QUrl::fromLocalFile(savedPath));
+        samplePlayers.append(samplePlayer);
+    }
     for (int i=0; i<4; ++i) {
         auto *pad = new QPushButton(QString::number(i+1));
         pad->setObjectName(QString("physicalPad_%1_%2").arg(deck == &leftDeck ? "A" : "B").arg(i + 1));
@@ -2434,7 +2448,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         padButtons.append(pad);
         const QString padAction = QString("HOTCUE_%1%2").arg(deck == &leftDeck ? "A" : "B").arg(i + 1);
         midiButtons.insert(padAction, pad);
-        connect(pad,&QPushButton::clicked,this,[deck,i,pad,currentPadMode,padButtons]{
+        connect(pad,&QPushButton::clicked,this,[this,deck,i,pad,currentPadMode,padButtons,samplePlayers,samplePaths,deckSamplePrefix]{
             if (!deck->isLoaded()) {
                 pad->setChecked(false);
                 return;
@@ -2448,6 +2462,28 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
                 deck->toggleBeatLoop(sizes[i]);
                 for (auto *otherPad : padButtons) otherPad->setChecked(false);
                 if (deck->loopActive()) pad->setChecked(true);
+            } else if (*currentPadMode == "SAMPLE") {
+                QString samplePath = samplePaths.at(i);
+                if (samplePath.isEmpty() || !QFileInfo::exists(samplePath)) {
+                    samplePath = QFileDialog::getOpenFileName(this, QString("Cargar SAMPLE %1").arg(i + 1),
+                        QDir::homePath(), "Audio (*.wav *.mp3 *.flac *.ogg *.m4a *.aac)");
+                    if (samplePath.isEmpty()) { pad->setChecked(false); return; }
+                    samplePaths[i] = samplePath;
+                    QSettings settings("ARECSON", "DJ STUDIO");
+                    settings.setValue(deckSamplePrefix + QString::number(i), samplePath);
+                    samplePlayers.at(i)->setSource(QUrl::fromLocalFile(samplePath));
+                }
+                auto *player = samplePlayers.at(i);
+                if (player->playbackState() == QMediaPlayer::PlayingState) {
+                    player->stop();
+                    pad->setChecked(false);
+                } else {
+                    player->setPosition(0);
+                    player->play();
+                    for (int p = 0; p < padButtons.size(); ++p)
+                        if (p != i) padButtons.at(p)->setChecked(false);
+                    pad->setChecked(true);
+                }
             } else if (*currentPadMode == "EFFECT") {
                 // Three real-time filter effects plus a one-beat repeat.
                 if (i == 3) {
@@ -2484,8 +2520,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             } else if (*currentPadMode == "SAMPLE") {
                 static const QStringList sampleLabels = {"S1", "S2", "S3", "S4"};
                 label = sampleLabels.at(i);
-                tip = "Sample pendiente de implementar; pad desactivado para evitar una acción falsa.";
-                enabled = false;
+                tip = QString("Cargar o reproducir sample %1. El archivo queda guardado para la próxima sesión.").arg(i + 1);
             } else {
                 static const QStringList effectLabels = {"LPF", "HPF", "SWP", "1 BEAT"};
                 static const QStringList effectTips = {
