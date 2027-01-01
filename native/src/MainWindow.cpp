@@ -642,15 +642,17 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     // the audio engine provides a real analysis result.
     auto *diyExpansionRail = new QFrame;
     diyExpansionRail->setObjectName("diyExpansionRail");
+    // This is the upper speaker-bar zone from the reference photos. It now
+    // lives INSIDE the single controller shell and acts as the two-deck
+    // frequency display; no speaker grilles or speaker graphics are drawn.
     diyExpansionRail->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    diyExpansionRail->setMinimumHeight(136);
-    diyExpansionRail->setMaximumHeight(144);
+    diyExpansionRail->setMinimumHeight(108);
+    diyExpansionRail->setMaximumHeight(120);
     diyExpansionRail->setStyleSheet(
-        "#diyExpansionRail{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #202633,stop:0.45 #111722,stop:1 #090d14);"
-        "border:1px solid #3b4352;border-radius:7px;}");
+        "#diyExpansionRail{background:transparent;border:0;border-radius:0;}");
     auto *diyRailLayout = new QHBoxLayout(diyExpansionRail);
-    diyRailLayout->setContentsMargins(10, 7, 10, 7);
-    diyRailLayout->setSpacing(10);
+    diyRailLayout->setContentsMargins(8, 5, 8, 5);
+    diyRailLayout->setSpacing(8);
     QLabel *railTrackA = nullptr, *railTimeA = nullptr, *railBpmA = nullptr;
     QLabel *railTrackB = nullptr, *railTimeB = nullptr, *railBpmB = nullptr;
     auto makeDeckMonitor = [this, diyExpansionRail](const QString &deckName,
@@ -1030,6 +1032,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *shellLayout = new QVBoxLayout(controllerShell);
     shellLayout->setContentsMargins(8, 8, 8, 8);
     shellLayout->setSpacing(0);
+    // Match the physical top strip: analyzer windows occupy the former
+    // integrated-speaker area, followed immediately by the control surface.
+    shellLayout->addWidget(diyExpansionRail, 0);
     shellLayout->addLayout(console, 1);
     auto *pageLayout = new QVBoxLayout(performancePage);
     pageLayout->setContentsMargins(0, 0, 0, 0);
@@ -1044,9 +1049,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     shellHostLayout->addStretch(1);
     shellHostLayout->addWidget(controllerShell, 0);
     shellHostLayout->addStretch(1);
-    // Keep live track information visible as application chrome, not as part
-    // of the printed/physical controller decal.
-    pageLayout->addWidget(diyExpansionRail, 0);
     pageLayout->addWidget(shellHost, 1);
     workspace->addTab(performancePage, "  MEZCLA  ");
     auto *midiBox = new QGroupBox("PARTY MIX LIVE — ASIGNACIÓN MIDI / MONITOR DE EVENTOS");
