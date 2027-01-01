@@ -55,6 +55,9 @@ if(TARGET PkgConfig::RTMIDI)
 endif()
 
 if(WIN32)
+  # Enable the Windows Multimedia MIDI backend where RtMidi is built with
+  # its WinMM backend, and link the native WinMM API used by MidiManager.
+  target_compile_definitions(arecson-dj PRIVATE __WINDOWS_MM__)
   target_link_libraries(arecson-dj PRIVATE winmm)
 endif()
 
