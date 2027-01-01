@@ -2757,6 +2757,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     connect(&rightDeck, &Deck::positionChanged, this, [this](qint64 p){ refreshDeck(&rightDeck,rightSeek,rightTime,p); });
     connect(&leftDeck, &Deck::durationChanged, this, [this](qint64 d){ leftSeek->setRange(0, int(qMin<qint64>(d, INT_MAX))); });
     connect(&rightDeck, &Deck::durationChanged, this, [this](qint64 d){ rightSeek->setRange(0, int(qMin<qint64>(d, INT_MAX))); });
+    if (leftWaveform) connect(leftWaveform, &WaveformWidget::seekRequested,
+                             this, [this](qint64 position) { leftDeck.seek(position); });
+    if (rightWaveform) connect(rightWaveform, &WaveformWidget::seekRequested,
+                               this, [this](qint64 position) { rightDeck.seek(position); });
     connect(refresh, &QPushButton::clicked, this, &MainWindow::refreshMidiDevices);
     connect(midiDevices, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int index) {
         if (index < 0) return;
