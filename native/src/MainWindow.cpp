@@ -813,6 +813,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         auto *stripCaption = new QLabel(title);
         stripCaption->setAlignment(Qt::AlignHCenter);
         stripCaption->setStyleSheet("color:#aeb6ca;font-size:9px;font-weight:900;letter-spacing:1px;background:transparent;border:0;");
+        // Deck names are software metadata, not printed labels on the physical mixer.
+        stripCaption->hide();
         stripLayout->addWidget(stripCaption);
 
         // The headphone/PFL monitor belongs to each physical mixer channel,
@@ -928,8 +930,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 
         auto *controlsRow = new QHBoxLayout;
         controlsRow->setSpacing(5);
-        controlsRow->addLayout(eqRow, 2);
-        controlsRow->addLayout(faderColumn, 1);
+        // Channel faders face inward toward the mixer centre on both decks.
+        if (deck == &leftDeck) {
+            controlsRow->addLayout(eqRow, 2);
+            controlsRow->addLayout(faderColumn, 1);
+        } else {
+            controlsRow->addLayout(faderColumn, 1);
+            controlsRow->addLayout(eqRow, 2);
+        }
         stripLayout->addLayout(controlsRow, 1);
         *meterOut = meter;
         channelRow->addWidget(strip, 1);
