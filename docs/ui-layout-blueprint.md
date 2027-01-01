@@ -216,3 +216,17 @@ Nueva indicación del usuario que prevalece sobre la frase anterior «centrados 
 ### Diámetro de jogs — prioridad de escala — 2027-01-01
 
 El usuario indica que los cuatro pads cuadrados se ven visualmente demasiado grandes en comparación con los platos. Priorizar jogs de mayor diámetro: aumentar su tamaño todo lo que permita el espacio real de cada deck, manteniendo el círculo perfecto y sin invadir pitch, pads, transporte ni mixer. La referencia de tamaño deja de ser el antiguo diámetro pequeño; el nuevo sizeHint inicial es 340×340 px y mínimo 200×200 px, sujeto a validación en captura a resolución real. No fijar un máximo arbitrario si el deck dispone de espacio adicional. Los pads deben conservar sus proporciones físicas y no competir visualmente con los platos.
+
+
+### Fidelidad de botones y serigrafía según foto física — 2027-01-01
+
+La foto real IMG_20261231_195015.jpg confirma que no se deben representar los controles con una plantilla uniforme:
+- Los cuatro performance pads son teclas rectangulares casi cuadradas, con marco luminoso rojo/rosa, centro oscuro y esquinas suavemente redondeadas; llevan números 1, 2, 3 y 4. No son cuatro bloques sólidos idénticos sin detalle.
+- PAD MODE es un control separado, estrecho y vertical, con su icono de cuadrícula iluminado y la pequeña leyenda lateral «PAD MODE»; no es una barra horizontal ni otro pad cuadrado.
+- SYNC, CUE y PLAY/PAUSE son tres teclas rectangulares horizontales, claramente distintas de los pads, con leyendas e iconos propios y estados luminosos azul, rosa y verde respectivamente.
+- Los jogs son discos grandes, negros, con aro exterior plateado ancho, anillo graduado y centro/hub propio; su diámetro relativo a los pads es mucho mayor que el de la captura 707. Mantener el incremento de tamaño y priorizar el diámetro máximo que permita el deck sin invadir controles vecinos.
+- Los faders de pitch tienen escala impresa larga y estrecha; no convertirlos en botones ni en controles gruesos.
+- Los textos deben copiar literalmente las leyendas visibles y su ubicación/orientación: LEVEL, TREBLE, BASS, FILTER, MAIN, HEADPHONE MIX, BROWSE, LOAD 1/2, PAD MODE, HOT CUE, LOOP, SAMPLER, EFFECT, SYNC, CUE y PLAY/PAUSE, además de las marcas de canal y escala. Respetar textos verticales donde aparecen verticales y no sustituirlos por nombres genéricos inventados.
+- Los mandos de EQ y filtro son potenciómetros circulares con marcas/escala alrededor; los botones PFL tienen su propia forma redonda iluminada. No aplicarles el estilo de los pads.
+
+La fotografía del usuario es la referencia visual principal para formas, proporciones, leyendas y colores encendidos. La calcomanía ARECSON puede retirar marcas comerciales Numark, pero no debe alterar la geometría ni la serigrafía funcional de los controles físicos.
