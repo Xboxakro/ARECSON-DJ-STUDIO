@@ -1375,7 +1375,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     // These are working shortcuts to the same deck loaders, not decorative buttons.
     auto *browseRow = new QHBoxLayout;
     browseRow->setSpacing(8);
-    auto *loadDeckAButton = new QPushButton("LOAD 1");
+    auto *loadDeckAButton = new QPushButton("LOAD A");
     auto *browseControl = new QWidget(mixer);
     browseControl->setAttribute(Qt::WA_TranslucentBackground);
     browseControl->setAttribute(Qt::WA_NoSystemBackground);
@@ -1398,15 +1398,24 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     browseDial->setToolTip("Girar para seleccionar una canción de la biblioteca");
     browseControlLayout->addWidget(browseCaption);
     browseControlLayout->addWidget(browseDial, 0, Qt::AlignHCenter);
-    auto *loadDeckBButton = new QPushButton("LOAD 2");
+    auto *loadDeckBButton = new QPushButton("LOAD B");
     loadDeckAButton->setObjectName("physicalLoadDeck1");
     loadDeckBButton->setObjectName("physicalLoadDeck2");
     loadDeckAButton->setToolTip("Cargar una pista en el deck izquierdo");
     loadDeckBButton->setToolTip("Cargar una pista en el deck derecho");
     for (auto *button : {loadDeckAButton, loadDeckBButton}) {
-        button->setStyleSheet("QPushButton{background:transparent;color:transparent;border:0;padding:0;} QPushButton:hover,QPushButton:pressed{background:transparent;border:0;color:transparent;}");
-        button->setMinimumSize(0, 30);
+        // Visible, tactile-looking LOAD keys on the central decal beside the
+        // browse/potentiometer area. These are real controls, not painted labels.
+        button->setMinimumSize(54, 28);
+        button->setMaximumHeight(30);
         button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        button->setCursor(Qt::PointingHandCursor);
+        button->setStyleSheet(
+            "QPushButton{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #35445a,stop:0.48 #202c3d,stop:1 #111a28);"
+            "color:#eaf3ff;border:1px solid #71839b;border-radius:5px;padding:3px 8px;"
+            "font-size:9px;font-weight:900;letter-spacing:1px;}"
+            "QPushButton:hover{background:#40536d;border-color:#8de5d8;color:white;}"
+            "QPushButton:pressed{background:#152a35;border:2px solid #62d9c8;color:#8fffee;}");
     }
     browseRow->addStretch(1);
     browseRow->addWidget(browseControl, 0, Qt::AlignHCenter);
