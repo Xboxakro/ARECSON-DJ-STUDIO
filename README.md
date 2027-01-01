@@ -10,7 +10,7 @@ Aplicación DJ nativa de dos decks para Windows 10/11 y Linux x86_64, desarrolla
 - Volumen por canal, volumen master y crossfader.
 - Pitch por deck, ecualización LOW/MID/HIGH y filtro.
 - Hot Cues y loops básicos.
-- Ocho slots de samples one-shot (cuatro por deck): carga de archivo en la primera pulsación y disparo desde el mezclador maestro, con hasta 30 segundos por slot.
+- Ocho slots de samples one-shot (cuatro por deck): WAV/MP3/FLAC/AIFF, hasta 30 segundos por slot, disparo one-shot en la primera pulsación y ruteo por el canal de deck correspondiente (ganancia y crossfader).
 - Entrada MIDI mediante RtMidi en Linux y WinMM en Windows.
 - Selección de dispositivo MIDI, monitor de eventos y MIDI Learn con asignaciones persistentes.
 - Base de motor de audio para jog con velocidad positiva/negativa y detección de toque.
