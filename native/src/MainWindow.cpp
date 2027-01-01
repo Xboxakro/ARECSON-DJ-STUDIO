@@ -3508,10 +3508,41 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     sideMeter->setObjectName(deck == &leftDeck ? "deckAVerticalMeter" : "deckBVerticalMeter");
     sideMeter->setToolTip(deck == &leftDeck ? "VU estéreo en tiempo real · DECK A" :
                                                 "VU estéreo en tiempo real · DECK B");
+
+    // Compact circular BPM readout beside each deck's VU meter and platter.
+    // It reads the same analysed tempo used by the BPM / COLOR comparison page.
+    auto *bpmBadge = new QLabel("—");
+    bpmBadge->setObjectName(deck == &leftDeck ? "deckABpmBadge" : "deckBBpmBadge");
+    bpmBadge->setAlignment(Qt::AlignCenter);
+    bpmBadge->setFixedSize(48, 48);
+    bpmBadge->setToolTip(deck == &leftDeck ? "BPM detectado · DECK A" : "BPM detectado · DECK B");
+    auto *bpmBadgeTimer = new QTimer(bpmBadge);
+    bpmBadgeTimer->setInterval(400);
+    connect(bpmBadgeTimer, &QTimer::timeout, bpmBadge, [deck, bpmBadge] {
+        const float tempo = deck->bpm();
+        const bool valid = tempo >= 60.0f && tempo <= 200.0f;
+        QString colour = "#8290a8";
+        if (valid) {
+            if (tempo < 100.0f) colour = "#69a9ff";
+            else if (tempo < 120.0f) colour = "#55d8e8";
+            else if (tempo < 130.0f) colour = "#65df9a";
+            else if (tempo < 140.0f) colour = "#ffc36b";
+            else colour = "#e58aff";
+        }
+        bpmBadge->setText(valid ? QString::number(qRound(tempo)) : "—");
+        bpmBadge->setStyleSheet(QString(
+            "QLabel{background:#0b111c;color:%1;border:2px solid %1;"
+            "border-radius:24px;font-size:13px;font-weight:900;"
+            "font-family:monospace;padding:0px;}").arg(colour));
+    });
+    bpmBadgeTimer->start();
+
     if (deck == &leftDeck) {
         platterRow->addWidget(jog, 1, Qt::AlignLeft | Qt::AlignVCenter);
         platterRow->addWidget(sideMeter, 0, Qt::AlignVCenter);
+        platterRow->addWidget(bpmBadge, 0, Qt::AlignVCenter);
     } else {
+        platterRow->addWidget(bpmBadge, 0, Qt::AlignVCenter);
         platterRow->addWidget(sideMeter, 0, Qt::AlignVCenter);
         platterRow->addWidget(jog, 1, Qt::AlignRight | Qt::AlignVCenter);
     }
