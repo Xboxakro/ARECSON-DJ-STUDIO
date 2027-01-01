@@ -29,6 +29,7 @@ public:
     bool start();
     bool start(int outputDeviceIndex);
     bool microphoneAvailable() const noexcept;
+    float microphonePeak() const noexcept;
     std::vector<InputDevice> inputDevices() const;
     bool startMicrophone(int inputDeviceIndex = -1);
     void setMicrophoneEnabled(bool enabled) noexcept;
@@ -135,6 +136,7 @@ private:
     std::atomic<bool> microphoneEnabled_{false};
     std::atomic<float> microphoneGain_{0.8f};
     std::atomic<float> microphoneEcho_{0.0f};
+    std::atomic<float> microphonePeak_{0.0f};
     std::atomic<int> microphoneEffect_{0};
     float microphoneLowpassState_ = 0.0f;
     float microphoneHighpassInput_ = 0.0f;
