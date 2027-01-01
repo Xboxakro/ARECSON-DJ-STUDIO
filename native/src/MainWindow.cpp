@@ -1425,33 +1425,33 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     setMinimumSize(1100, 680);
     setAcceptDrops(true);
     setStyleSheet(R"(
-        QMainWindow, QWidget { background:#10131b; color:#edf0fa; }
-        QGroupBox { border:1px solid #46506b; border-radius:9px; margin-top:11px; padding:7px; font-size:10px; font-weight:700; }
-        QGroupBox::title { subcontrol-origin:margin; left:11px; padding:0 5px; color:#a99bff; font-size:10px; }
-        QGroupBox#deckA, QGroupBox#deckB { background:#151a27; border:2px solid #414a64; }
-        QGroupBox#deckA::title, QGroupBox#deckB::title { color:#c3b9ff; }
-        QPushButton { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #59647a,stop:0.08 #3b465d,stop:0.48 #252e42,stop:0.92 #1b2232,stop:1 #111722); border:1px solid #65718a; border-top:2px solid #8490a8; border-bottom:2px solid #0a0e16; border-radius:6px; padding:5px 8px; color:#e8ecf7; font-size:10px; font-weight:700; }
-        QPushButton:hover { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #697795,stop:0.12 #46536e,stop:1 #222c40); border-top-color:#b5c0d8; border-left-color:#9c8ce4; border-right-color:#9c8ce4; }
-        QPushButton:pressed { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #151b28,stop:1 #303a50); border:1px solid #b8aaff; border-top:1px solid #111722; border-bottom:2px solid #8e7bd4; padding-top:7px; padding-bottom:3px; color:#ffffff; }
-        /* A checkable control keeps a visible LED-like ON state until clicked again. */
-        QPushButton:checked { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #245b49,stop:0.45 #173b32,stop:1 #10251f); border:2px solid #65f6bd; border-top:1px solid #a7ffdc; border-bottom:2px solid #247e5d; padding-top:5px; padding-bottom:3px; color:#eafff5; }
+        QMainWindow, QWidget { background:#0b0d0f; color:#e5e9ed; font-family:"DejaVu Sans"; }
+        QGroupBox { border:1px solid #343a40; border-radius:7px; margin-top:11px; padding:7px; font-size:9px; font-weight:600; }
+        QGroupBox::title { subcontrol-origin:margin; left:11px; padding:0 5px; color:#aeb8c2; font-size:9px; letter-spacing:1px; }
+        QGroupBox#deckA, QGroupBox#deckB { background:#101316; border:1px solid #3b4248; }
+        QGroupBox#deckA::title, QGroupBox#deckB::title { color:#d5dde4; }
+        QPushButton { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #626a70,stop:0.06 #3b4248,stop:0.48 #242a2f,stop:0.92 #15191d,stop:1 #090b0d); border:1px solid #68727a; border-top:2px solid #a5afb7; border-bottom:3px solid #030405; border-radius:5px; padding:5px 8px; color:#e8edf1; font-size:9px; font-weight:700; }
+        QPushButton:hover { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #7b858d,stop:0.12 #46515a,stop:1 #171d22); border-top-color:#d6e0e8; border-left-color:#8cabb7; border-right-color:#8cabb7; }
+        QPushButton:pressed { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #080a0c,stop:1 #303940); border:1px solid #c1ccd4; border-top:1px solid #030405; border-bottom:2px solid #65747f; padding-top:7px; padding-bottom:3px; color:#ffffff; }
+        /* Rubber keys use a restrained internal LED glow in their checked state. */
+        QPushButton:checked { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #28665a,stop:0.45 #153c35,stop:1 #091d1a); border:2px solid #67f4d0; border-top:1px solid #b1fff0; border-bottom:2px solid #174b43; padding-top:5px; padding-bottom:3px; color:#effffb; }
         QPushButton#play { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #ffb18e,stop:0.12 #f07b52,stop:0.55 #c95132,stop:1 #702b20); border:1px solid #ffb18e; border-top:2px solid #ffd0b9; border-bottom:2px solid #4d1d18; color:#fff; } QPushButton#play:checked { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #ffcfad,stop:0.18 #f07b52,stop:1 #963d28); border:2px solid #ffd2ba; color:#fff; }
         QPushButton#load { background:#303b58; }
         QLabel#track { background:#0b0e16; border:1px solid #343b52; border-radius:6px; padding:12px; color:#a99bff; }
         QLabel#activity { background:#0b0e16; border:1px solid #343b52; border-radius:6px; padding:8px; color:#a99bff; }
-        QSlider::groove:horizontal { height:6px; background:#343b52; border-radius:3px; }
-        QSlider::handle:horizontal { background:#a99bff; width:15px; margin:-5px 0; border-radius:7px; }
-        QSlider::groove:vertical { width:6px; background:#343b52; border-radius:3px; }
-        QSlider::handle:vertical { background:#a99bff; height:15px; margin:0 -5px; border-radius:7px; }
-        QComboBox { background:#242a3d; border:1px solid #414968; padding:5px 7px; border-radius:5px; font-size:10px; }
-        QDial { background:qradialgradient(cx:0.35,cy:0.28,radius:0.85,fx:0.35,fy:0.28,stop:0 #59647e,stop:0.42 #30394f,stop:0.78 #171d2b,stop:1 #090d15); border:2px solid #65718d; border-radius:27px; }
-        QComboBox:hover { border-color:#a99bff; }
-        QSlider::handle:horizontal:hover, QSlider::handle:vertical:hover { background:#d0c7ff; border:1px solid #fff; }
+        QSlider::groove:horizontal { height:5px; background:#252b30; border:1px solid #080a0c; border-radius:3px; }
+        QSlider::handle:horizontal { background:#b9c3cb; width:14px; margin:-5px 0; border:1px solid #f0f4f7; border-radius:3px; }
+        QSlider::groove:vertical { width:5px; background:#252b30; border:1px solid #080a0c; border-radius:3px; }
+        QSlider::handle:vertical { background:#b9c3cb; height:14px; margin:0 -5px; border:1px solid #f0f4f7; border-radius:3px; }
+        QComboBox { background:#171c20; border:1px solid #414a51; padding:5px 7px; border-radius:4px; font-size:9px; color:#e4e9ed; }
+        QDial { background:qradialgradient(cx:0.35,cy:0.28,radius:0.85,fx:0.35,fy:0.28,stop:0 #626b72,stop:0.42 #343c42,stop:0.78 #171c20,stop:1 #07090a); border:2px solid #6b747b; border-radius:27px; }
+        QComboBox:hover { border-color:#c3d0d8; }
+        QSlider::handle:horizontal:hover, QSlider::handle:vertical:hover { background:#f0f5f8; border:1px solid #fff; }
         QTabWidget::pane { border:0; border-radius:0; top:0; background:transparent; }
-        QTabBar::tab { background:#1b2130; color:#8992aa; border:1px solid #343d55; padding:7px 14px; margin-right:4px; border-top-left-radius:5px; border-top-right-radius:5px; font-size:10px; font-weight:800; }
-        QTabBar::tab:selected { background:#30304a; color:#e7e2ff; border-bottom:2px solid #a99bff; }
-        QTabBar::tab:hover { color:#ffffff; background:#292f43; }
-        QStatusBar { background:#0b0e16; color:#aeb6ca; border-top:1px solid #343b52; }
+        QTabBar::tab { background:#14191d; color:#87929b; border:1px solid #30383e; padding:7px 14px; margin-right:4px; border-top-left-radius:4px; border-top-right-radius:4px; font-size:9px; font-weight:700; }
+        QTabBar::tab:selected { background:#252d32; color:#f1f5f7; border-bottom:2px solid #9edbd2; }
+        QTabBar::tab:hover { color:#ffffff; background:#30393f; }
+        QStatusBar { background:#080a0b; color:#aeb8bf; border-top:1px solid #30383e; }
     )");
 
     auto *root = new QWidget;
