@@ -13,7 +13,9 @@ public:
         float midDb = 0.0f;
         float highDb = 0.0f;
         float filter = 0.0f; // -1 = low-pass, 0 = neutral, +1 = high-pass
-        float echo = 0.0f;  // 0 = off, 1 = full wet echo return
+        float echo = 0.0f;  // Legacy FX4 echo amount
+        int fxType = 0;      // 0 off, 1 echo, 2 reverb, 3 flanger, 4 phaser
+        float fxWet = 0.0f;
         bool enabled = true;
     };
 
@@ -40,6 +42,8 @@ private:
         std::atomic<float> highDb{0.0f};
         std::atomic<float> filter{0.0f};
         std::atomic<float> echo{0.0f};
+        std::atomic<int> fxType{0};
+        std::atomic<float> fxWet{0.0f};
         std::atomic<bool> enabled{true};
     };
     struct Biquad {
@@ -57,6 +61,7 @@ private:
         static constexpr std::size_t EchoDelayFrames = 12000; // 250 ms at 48 kHz
         std::array<std::array<float, EchoDelayFrames>, 2> echoDelay{};
         std::array<std::size_t, 2> echoIndex{{0, 0}};
+        std::array<float, 2> phaserState{{0.0f, 0.0f}};
     };
 
     static float clamp(float value, float low, float high) noexcept;
