@@ -6,6 +6,15 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QJsonArray>
+#include <QSaveFile>
+#include <QDirIterator>
+#include <QNetworkAccessManager>
+#include <QNetworkRequest>
+#include <QNetworkReply>
+#include <QUrlQuery>
+#include <QHash>
+#include <QSet>
 #include <QDateTime>
 #include <QDir>
 #include <QHBoxLayout>
@@ -2261,152 +2270,181 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         acidTempoLabel->setText(QString("SYNC · DECK %1 · %2 BPM").arg(deck==0?"A":"B").arg(bpm,0,'f',1));
     });acidSyncTimer->start();
 
-    // Music library is embedded in the multifunction display, not a floating dock.
+    // Local music library: scanning, analysis and Internet Archive work never run on the audio callback.
     auto *libraryPanel = new QWidget;
     auto *libraryLayout = new QVBoxLayout(libraryPanel);
-    libraryLayout->setContentsMargins(8, 6, 8, 8);
+    libraryLayout->setContentsMargins(6, 6, 6, 6);
+    libraryLayout->setSpacing(5);
     auto *librarySearch = new QLineEdit(libraryPanel);
     librarySearch->setObjectName("musicLibrarySearch");
-    librarySearch->setPlaceholderText("Buscar canción...");
+    librarySearch->setPlaceholderText("FILTRAR BIBLIOTECA...");
     librarySearch->setClearButtonEnabled(true);
-    librarySearch->setStyleSheet("QLineEdit{background:#0b0e16;color:#edf0fa;border:1px solid #414968;border-radius:6px;padding:7px;}");
+    librarySearch->setStyleSheet("QLineEdit{background:#0b0e16;color:#edf0fa;border:1px solid #414968;border-radius:5px;padding:6px;font-size:10px;}");
     libraryLayout->addWidget(librarySearch);
-    // Compact two-row toolbar: keep every library action readable in a narrow dock.
+
+    auto *archiveSearch = new QLineEdit(libraryPanel);
+    archiveSearch->setObjectName("archiveMusicSearch");
+    archiveSearch->setPlaceholderText("BUSCAR Y DESCARGAR · INTERNET ARCHIVE");
+    archiveSearch->setClearButtonEnabled(true);
+    archiveSearch->setStyleSheet("QLineEdit{background:#101b2a;color:#edf0fa;border:1px solid #54718c;border-radius:5px;padding:6px;font-size:9px;}");
+    libraryLayout->addWidget(archiveSearch);
+    auto *archiveSearchRow = new QHBoxLayout;
+    auto *archiveSearchButton = new QPushButton("BUSCAR");
+    auto *archiveResults = new QComboBox(libraryPanel);
+    archiveResults->setMinimumWidth(0);
+    archiveResults->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
+    auto *archiveDownloadButton = new QPushButton("DESCARGAR");
+    archiveSearchRow->addWidget(archiveSearchButton);
+    archiveSearchRow->addWidget(archiveResults,1);
+    archiveSearchRow->addWidget(archiveDownloadButton);
+    libraryLayout->addLayout(archiveSearchRow);
+
     auto *libraryToolbar = new QGridLayout;
-    libraryToolbar->setHorizontalSpacing(5);
-    libraryToolbar->setVerticalSpacing(5);
-    auto *addTracks = new QPushButton("AÑADIR");
-    addTracks->setIcon(style()->standardIcon(QStyle::SP_FileDialogNewFolder));
+    libraryToolbar->setHorizontalSpacing(4); libraryToolbar->setVerticalSpacing(4);
+    auto *addTracks = new QPushButton("AÑADIR CARPETA");
+    addTracks->setIcon(style()->standardIcon(QStyle::SP_DirOpenIcon));
+    auto *addFiles = new QPushButton("ARCHIVOS");
     auto *removeTracks = new QPushButton("QUITAR");
-    removeTracks->setIcon(style()->standardIcon(QStyle::SP_TrashIcon));
     auto *clearTracks = new QPushButton("VACIAR");
-    clearTracks->setIcon(style()->standardIcon(QStyle::SP_DialogResetButton));
-    auto *sortBpm = new QPushButton("BPM ↑");
-    sortBpm->setToolTip("Ordena la biblioteca por BPM detectados; los temas pendientes o sin BPM quedan al final.");
-    auto *targetDeck = new QComboBox;
-    targetDeck->addItems({"DECK A", "DECK B"});
+    auto *sortMode = new QComboBox(libraryPanel);
+    sortMode->addItems({"ORDENAR · BPM","ORDENAR · COLOR","ORDENAR · NOMBRE"});
+    auto *sectionFilter = new QComboBox(libraryPanel);
+    sectionFilter->addItem("TODAS LAS SECCIONES");
+    auto *targetDeck = new QComboBox(libraryPanel);
+    targetDeck->addItems({"DECK A","DECK B"});
     auto *loadSelected = new QPushButton("CARGAR SELECCIÓN");
-    loadSelected->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
-    for (QPushButton *button : {addTracks, removeTracks, clearTracks, sortBpm, loadSelected}) {
-        button->setMinimumWidth(0);
-        button->setMinimumHeight(30);
-        button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    for (QWidget *w : {static_cast<QWidget*>(addTracks),addFiles,removeTracks,clearTracks,sortMode,sectionFilter,targetDeck,loadSelected}) {
+        w->setMinimumWidth(0);
+        if (auto *button=qobject_cast<QPushButton*>(w)) button->setMinimumHeight(28);
     }
-    libraryToolbar->addWidget(addTracks, 0, 0, 1, 2);
-    libraryToolbar->addWidget(removeTracks, 0, 2, 1, 2);
-    libraryToolbar->addWidget(clearTracks, 1, 0, 1, 2);
-    libraryToolbar->addWidget(sortBpm, 1, 2, 1, 2);
-    libraryToolbar->addWidget(new QLabel("Destino:"), 2, 0);
-    libraryToolbar->addWidget(targetDeck, 2, 1);
-    libraryToolbar->addWidget(loadSelected, 2, 2, 1, 2);
+    libraryToolbar->addWidget(addTracks,0,0,1,2);
+    libraryToolbar->addWidget(addFiles,0,2);
+    libraryToolbar->addWidget(removeTracks,0,3);
+    libraryToolbar->addWidget(clearTracks,1,0);
+    libraryToolbar->addWidget(sortMode,1,1,1,3);
+    libraryToolbar->addWidget(sectionFilter,2,0,1,4);
+    libraryToolbar->addWidget(targetDeck,3,0,1,1);
+    libraryToolbar->addWidget(loadSelected,3,1,1,3);
     libraryLayout->addLayout(libraryToolbar);
+
     auto *libraryEmptyState = new QLabel(
-        "TU BIBLIOTECA ESTÁ VACÍA\n\nPulsa AÑADIR para importar tus canciones.\nLos BPM se analizarán automáticamente y aparecerán\ncon su color para ordenar y preparar cada mezcla.",
+        "BIBLIOTECA VACÍA\n\nAÑADIR CARPETA para escanear subcarpetas.\nLos BPM se calculan sobre el audio real.",
         libraryPanel);
     libraryEmptyState->setObjectName("libraryEmptyState");
     libraryEmptyState->setAlignment(Qt::AlignCenter);
     libraryEmptyState->setWordWrap(true);
-    libraryEmptyState->setMinimumHeight(120);
-    libraryEmptyState->setStyleSheet(
-        "QLabel#libraryEmptyState{color:#9eacc2;background:#101827;"
-        "border:1px dashed #465873;border-radius:8px;padding:18px;"
-        "font-size:11px;font-weight:800;line-height:1.5;}");
+    libraryEmptyState->setMinimumHeight(100);
+    libraryEmptyState->setStyleSheet("QLabel#libraryEmptyState{color:#9eacc2;background:#101827;border:1px dashed #465873;border-radius:8px;padding:12px;font-size:10px;font-weight:800;}");
     auto *trackLibrary = new TrackLibraryWidget(libraryPanel);
-    // Empty state and song list share one stack: never split the library height
-    // between two competing expanding widgets (which previously left a dead
-    // black rectangle when the library was empty).
     auto *libraryContent = new QStackedWidget(libraryPanel);
     libraryContent->setObjectName("musicLibraryContent");
     libraryContent->addWidget(libraryEmptyState);
     libraryContent->addWidget(trackLibrary);
-    libraryLayout->addWidget(libraryContent, 1);
-    // Whole-library BPM analysis runs off the GUI thread. Results are matched
-    // by canonical path so removing/reordering an item cannot leave a dangling pointer.
-    QPointer<QListWidget> libraryGuard(trackLibrary);
-    auto analyzeLibraryPath = [this, libraryGuard](const QString &path) {
-        if (!libraryGuard || !QFileInfo::exists(path)) return;
-        for (int i = 0; i < libraryGuard->count(); ++i) {
-            auto *existing = libraryGuard->item(i);
-            if (existing->data(Qt::UserRole).toString() == path &&
-                existing->data(Qt::UserRole + 1).toFloat() > 0.0f) return;
-        }
-        QPointer<MainWindow> guard(this);
-        QThreadPool::globalInstance()->start([guard, libraryGuard, path] {
-            const TrackBpmAnalysis analysis = AudioEngine::analyzeTrackBpmFile(path.toStdString());
-            if (!guard || !libraryGuard) return;
-            QMetaObject::invokeMethod(guard, [guard, libraryGuard, path, bpm = analysis.bpm] {
-                if (!guard || !libraryGuard) return;
-                for (int row = 0; row < libraryGuard->count(); ++row) {
-                    auto *item = libraryGuard->item(row);
-                    if (item->data(Qt::UserRole).toString() != path) continue;
-                    item->setData(Qt::UserRole + 1, bpm);
-                    const QString name = QFileInfo(path).completeBaseName();
-                    if (bpm >= 60.0f && bpm <= 200.0f) {
-                        item->setText(QString("%1    ·    %2 BPM").arg(name).arg(qRound(bpm)));
-                        const QString colour = bpm < 100.0f ? "#72a8ff" :
-                            bpm < 120.0f ? "#64cce8" : bpm < 130.0f ? "#70d99a" :
-                            bpm < 140.0f ? "#ffc36b" : "#dc8bff";
-                        item->setForeground(QColor(colour));
-                        item->setToolTip(QString("%1\nBPM detectados: %2").arg(path).arg(bpm, 0, 'f', 1));
-                    } else {
-                        item->setText(name + "    ·    BPM —");
-                        item->setForeground(QColor("#9aa7ba"));
-                        item->setToolTip(path + "\nBPM no detectados con suficiente confianza.");
-                    }
-                    break;
-                }
-            }, Qt::QueuedConnection);
-        });
-    };
-    auto syncBrowseRange = [browseDial, trackLibrary] {
-        const int maximum = qMax(0, trackLibrary->count() - 1);
-        const QSignalBlocker blocker(browseDial);
-        browseDial->setRange(0, maximum);
-        if (trackLibrary->currentRow() >= 0)
-            browseDial->setValue(trackLibrary->currentRow());
-    };
-    connect(browseDial, &QDial::valueChanged, this, [libraryDock, trackLibrary](int row) {
-        if (row < 0 || row >= trackLibrary->count()) return;
-        trackLibrary->setCurrentRow(row);
-        libraryDock->show();
-        libraryDock->raise();
-    });
-    trackLibrary->setMinimumHeight(0);
-    trackLibrary->setMaximumHeight(410); // Unas diez filas visibles; el resto se recorre con la rueda.
-    trackLibrary->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    trackLibrary->setUniformItemSizes(true);
-    trackLibrary->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
-    trackLibrary->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    trackLibrary->setStyleSheet("QListWidget{background:#0b0e16;border:1px solid #343b52;border-radius:7px;color:#edf0fa;padding:4px;} QListWidget::item{padding:7px;border-bottom:1px solid #202638; min-height:26px;} QListWidget::item:selected{background:#493d70;color:white;}");
-    auto updateLibraryContent = [trackLibrary, libraryContent] {
-        libraryContent->setCurrentWidget(trackLibrary->count() == 0
-            ? libraryContent->widget(0) : trackLibrary);
-    };
-    updateLibraryContent();
-    connect(trackLibrary->model(), &QAbstractItemModel::rowsInserted, libraryContent,
-            [updateLibraryContent](const QModelIndex &, int, int) { updateLibraryContent(); });
-    connect(trackLibrary->model(), &QAbstractItemModel::rowsRemoved, libraryContent,
-            [updateLibraryContent](const QModelIndex &, int, int) { updateLibraryContent(); });
-    connect(trackLibrary->model(), &QAbstractItemModel::modelReset, libraryContent,
-            updateLibraryContent);
+    libraryLayout->addWidget(libraryContent,1);
+
     auto *leftTabs = new QTabWidget(libraryDock);
     leftTabs->setObjectName("arecsonLeftWorkspaceTabs");
     leftTabs->setDocumentMode(true);
     leftTabs->setMovable(false);
-    leftTabs->setStyleSheet(
-        "QTabWidget::pane{border:1px solid #344158;background:#111925;}"
-        "QTabBar::tab{background:#1b2636;color:#9eafc6;padding:8px 9px;font-size:9px;font-weight:900;border:1px solid #344158;}"
-        "QTabBar::tab:selected{background:#354866;color:#ffffff;border-bottom:2px solid #59d8cb;}");
+    leftTabs->setStyleSheet("QTabWidget::pane{border:1px solid #344158;background:#111925;} QTabBar::tab{background:#1b2636;color:#9eafc6;padding:8px 9px;font-size:9px;font-weight:900;border:1px solid #344158;} QTabBar::tab:selected{background:#354866;color:#ffffff;border-bottom:2px solid #59d8cb;}");
     libraryDock->setWidget(libraryPanel);
-    connect(librarySearch, &QLineEdit::textChanged, trackLibrary, [trackLibrary](const QString &query) {
-        const QString needle = query.trimmed();
-        for (int i = 0; i < trackLibrary->count(); ++i) {
-            auto *item = trackLibrary->item(i);
-            item->setHidden(!needle.isEmpty() &&
-                !item->text().contains(needle, Qt::CaseInsensitive) &&
-                !item->data(Qt::UserRole).toString().contains(needle, Qt::CaseInsensitive));
+
+    auto *archiveNetwork = new QNetworkAccessManager(this);
+    auto loadLibraryPathIntoDeck = [this](const QString &path,bool deckA) {
+        if(!QFileInfo::exists(path)){statusBar()->showMessage("El archivo ya no existe o no se ha descargado correctamente.",4500);return;}
+        Deck *deck=deckA?&leftDeck:&rightDeck;
+        WaveformWidget *waveform=deckA?leftWaveform:rightWaveform;
+        if(waveform) waveform->loadFile(path);
+        deck->load(QUrl::fromLocalFile(path));
+        statusBar()->showMessage(QString("Cargado en DECK %1: %2").arg(deckA?"A":"B",QFileInfo(path).fileName()),3500);
+    };
+
+    const QString appDataPath=QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    QDir().mkpath(appDataPath);
+    const QString libraryCachePath=QDir(appDataPath).filePath("biblioteca_cache.json");
+    QHash<QString,QJsonObject> libraryCache;
+    {
+        QFile cacheFile(libraryCachePath);
+        if(cacheFile.open(QIODevice::ReadOnly)){
+            const QJsonDocument doc=QJsonDocument::fromJson(cacheFile.readAll());
+            if(doc.isObject()){
+                const QJsonArray rows=doc.object().value("tracks").toArray();
+                for(const QJsonValue &v:rows){const QJsonObject o=v.toObject();const QString p=o.value("path").toString();if(!p.isEmpty())libraryCache.insert(p,o);}
+            }
         }
-    });
+    }
+    auto saveLibraryCache=[trackLibrary,libraryCachePath] {
+        QJsonArray rows;
+        for(int i=0;i<trackLibrary->count();++i){
+            auto *item=trackLibrary->item(i);const QString path=item->data(Qt::UserRole).toString();if(path.isEmpty())continue;
+            const QFileInfo info(path);QJsonObject o;
+            o.insert("path",path);o.insert("section",item->data(Qt::UserRole+2).toString());
+            o.insert("bpm",item->data(Qt::UserRole+1).toFloat());
+            o.insert("size",static_cast<double>(info.size()));o.insert("modified",static_cast<double>(info.lastModified().toMSecsSinceEpoch()));
+            rows.append(o);
+        }
+        QSaveFile file(libraryCachePath);
+        if(file.open(QIODevice::WriteOnly)){file.write(QJsonDocument(QJsonObject{{"version",1},{"tracks",rows}}).toJson(QJsonDocument::Indented));file.commit();}
+    };
+    auto renderLibraryRow=[trackLibrary,loadLibraryPathIntoDeck](QListWidgetItem *item) {
+        if(!item)return;
+        const QString path=item->data(Qt::UserRole).toString();
+        const QString title=QFileInfo(path).completeBaseName();
+        const float bpm=item->data(Qt::UserRole+1).toFloat();
+        const QString state=item->data(Qt::UserRole+3).toString();
+        QColor bpmColor("#6f7d92");
+        QString bpmText="SIN BPM";
+        if(state=="ANALYZING") bpmText="ANALIZANDO…";
+        else if(bpm>=60.0f&&bpm<=200.0f){
+            bpmText=QString::number(bpm,'f',1)+" BPM";
+            if(bpm<120.0f)bpmColor=QColor("#5d9dff");
+            else if(bpm<128.0f)bpmColor=QColor("#55d58a");
+            else if(bpm<135.0f)bpmColor=QColor("#ffad50");
+            else bpmColor=QColor("#ff626b");
+        }
+        auto *row=new QWidget(trackLibrary);
+        auto *h=new QHBoxLayout(row);h->setContentsMargins(2,1,2,1);h->setSpacing(4);
+        auto *stripe=new QFrame(row);stripe->setFixedWidth(4);stripe->setStyleSheet("background:"+bpmColor.name()+";border-radius:2px;");
+        auto *name=new QLabel(title,row);name->setMinimumWidth(0);name->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Preferred);
+        name->setText(QFontMetrics(name->font()).elidedText(title,Qt::ElideRight,125));
+        name->setToolTip(path+"\nSección: "+item->data(Qt::UserRole+2).toString());
+        name->setStyleSheet("color:#e4eaf5;font-size:9px;font-weight:700;border:0;");
+        auto *tempo=new QLabel(bpmText,row);tempo->setAlignment(Qt::AlignCenter);tempo->setMinimumWidth(66);
+        tempo->setStyleSheet("color:"+bpmColor.name()+";font-size:10px;font-weight:1000;border:0;");
+        auto *a=new QPushButton("A",row);auto *b=new QPushButton("B",row);
+        for(auto *button:{a,b}){button->setFixedSize(23,24);button->setCursor(Qt::PointingHandCursor);button->setStyleSheet("QPushButton{background:#202d42;color:#eaf1ff;border:1px solid #536987;border-radius:4px;font-size:9px;font-weight:900;} QPushButton:hover{background:#365b83;}");}
+        QObject::connect(a,&QPushButton::clicked,row,[loadLibraryPathIntoDeck,path]{loadLibraryPathIntoDeck(path,true);});
+        QObject::connect(b,&QPushButton::clicked,row,[loadLibraryPathIntoDeck,path]{loadLibraryPathIntoDeck(path,false);});
+        h->addWidget(stripe);h->addWidget(name,1);h->addWidget(tempo);h->addWidget(a);h->addWidget(b);
+        item->setSizeHint(QSize(0,34));trackLibrary->setItemWidget(item,row);
+        item->setText(title+" "+bpmText);
+        item->setToolTip(path+"\nSección: "+item->data(Qt::UserRole+2).toString());
+    };
+    auto updateLibraryContent=[trackLibrary,libraryContent]{libraryContent->setCurrentWidget(trackLibrary->count()==0?libraryContent->widget(0):trackLibrary);};
+    auto applyLibraryFilter=[trackLibrary,librarySearch,sectionFilter] {
+        const QString needle=librarySearch->text().trimmed();
+        const QString section=sectionFilter->currentData().toString();
+        for(int i=0;i<trackLibrary->count();++i){
+            auto *item=trackLibrary->item(i);
+            const bool sectionOk=section.isEmpty()||item->data(Qt::UserRole+2).toString()==section;
+            const bool textOk=needle.isEmpty()||item->text().contains(needle,Qt::CaseInsensitive)||item->data(Qt::UserRole).toString().contains(needle,Qt::CaseInsensitive);
+            item->setHidden(!(sectionOk&&textOk));
+        }
+        updateLibraryContent();
+    };
+    auto syncBrowseRange=[browseDial,trackLibrary] {
+        const int maximum=qMax(0,trackLibrary->count()-1);const QSignalBlocker blocker(browseDial);browseDial->setRange(0,maximum);
+        if(trackLibrary->currentRow()>=0)browseDial->setValue(trackLibrary->currentRow());
+    };
+    connect(browseDial,&QDial::valueChanged,this,[libraryDock,trackLibrary](int row){if(row<0||row>=trackLibrary->count())return;trackLibrary->setCurrentRow(row);libraryDock->show();libraryDock->raise();});
+    trackLibrary->setMinimumHeight(0);trackLibrary->setMaximumHeight(410);trackLibrary->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Expanding);
+    trackLibrary->setUniformItemSizes(true);trackLibrary->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);trackLibrary->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    trackLibrary->setStyleSheet("QListWidget{background:#0b0e16;border:1px solid #343b52;border-radius:7px;color:#edf0fa;padding:3px;} QListWidget::item{padding:1px;border-bottom:1px solid #202638;min-height:32px;} QListWidget::item:selected{background:#293c59;color:white;}");
+    connect(trackLibrary->model(),&QAbstractItemModel::rowsInserted,libraryContent,[updateLibraryContent](const QModelIndex&,int,int){updateLibraryContent();});
+    connect(trackLibrary->model(),&QAbstractItemModel::rowsRemoved,libraryContent,[updateLibraryContent](const QModelIndex&,int,int){updateLibraryContent();});
+    connect(trackLibrary->model(),&QAbstractItemModel::modelReset,libraryContent,updateLibraryContent);
+    connect(librarySearch,&QLineEdit::textChanged,this,[applyLibraryFilter](const QString&){applyLibraryFilter();});
+    connect(sectionFilter,qOverload<int>(&QComboBox::currentIndexChanged),this,[applyLibraryFilter](int){applyLibraryFilter();});
 
     // BPM colour-matching workspace: compares the two loaded tracks using
     // the audio engine's measured tempo, never fabricated/demo values.
@@ -2739,14 +2777,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     connect(voiceCharacter, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int index) { engine.setMicrophoneEffect(index); });
     connect(voiceFilter, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int index) { engine.setMicrophoneFilter(index); });
     voiceFxPage->setMinimumHeight(300);
-    auto *performancePage=new QWidget(leftTabs);
-    auto *performanceLayout=new QVBoxLayout(performancePage);performanceLayout->setContentsMargins(0,0,0,0);
-    auto *performanceSplit=new QSplitter(Qt::Vertical,performancePage);
+    auto *performanceToolsPage=new QWidget(leftTabs);
+    auto *performanceLayout=new QVBoxLayout(performanceToolsPage);performanceLayout->setContentsMargins(0,0,0,0);
+    auto *performanceSplit=new QSplitter(Qt::Vertical,performanceToolsPage);
     performanceSplit->setChildrenCollapsible(false);performanceSplit->setHandleWidth(5);
     performanceSplit->addWidget(acidPage);performanceSplit->addWidget(voiceFxPage);
     performanceSplit->setStretchFactor(0,3);performanceSplit->setStretchFactor(1,2);
     performanceSplit->setSizes({430,360});performanceLayout->addWidget(performanceSplit);
-    leftTabs->addTab(performancePage,"ACID / MIC");
+    leftTabs->addTab(performanceToolsPage,"ACID / MIC");
     auto *samplesPage = new QWidget(leftTabs);
     auto *samplesLayout = new QVBoxLayout(samplesPage);
     samplesLayout->setContentsMargins(12, 12, 12, 12);
@@ -2832,90 +2870,197 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 
     libraryDock->setWindowTitle("ARECSON · BIBLIOTECA Y PERFORMANCE");
     resizeDocks({libraryDock}, {340}, Qt::Horizontal);
-    auto persistLibrary = [trackLibrary] {
+    auto persistLibrary=[trackLibrary,saveLibraryCache] {
         QStringList paths;
-        for (int i = 0; i < trackLibrary->count(); ++i)
-            paths << trackLibrary->item(i)->data(Qt::UserRole).toString();
-        QSettings settings("ARECSON", "DJ STUDIO");
-        settings.setValue("musicLibrary/paths", paths);
+        for(int i=0;i<trackLibrary->count();++i){const QString p=trackLibrary->item(i)->data(Qt::UserRole).toString();if(!p.isEmpty())paths<<p;}
+        QSettings settings("ARECSON","DJ STUDIO");settings.setValue("musicLibrary/paths",paths);
+        saveLibraryCache();
     };
-    // Restore the user's library between launches, skipping files that have moved or been deleted.
+    QPointer<MainWindow> libraryWindowGuard(this);
+    QPointer<QListWidget> libraryListGuard(trackLibrary);
+    auto analyzeLibraryPath=[this,trackLibrary,renderLibraryRow,saveLibraryCache](const QString &path) {
+        if(!QFileInfo::exists(path))return;
+        for(int i=0;i<trackLibrary->count();++i)if(trackLibrary->item(i)->data(Qt::UserRole).toString()==path&&trackLibrary->item(i)->data(Qt::UserRole+1).toFloat()>0.0f)return;
+        QPointer<MainWindow> guard(this);QPointer<QListWidget> list(trackLibrary);
+        QThreadPool::globalInstance()->start([guard,list,path,renderLibraryRow,saveLibraryCache]{
+            const TrackBpmAnalysis analysis=AudioEngine::analyzeTrackBpmFile(path.toStdString());
+            if(!guard||!list)return;
+            QMetaObject::invokeMethod(guard,[guard,list,path,bpm=analysis.bpm,renderLibraryRow,saveLibraryCache]{
+                if(!guard||!list)return;
+                for(int i=0;i<list->count();++i){
+                    auto *item=list->item(i);if(item->data(Qt::UserRole).toString()!=path)continue;
+                    const float valid=(std::isfinite(bpm)&&bpm>=60.0f&&bpm<=200.0f)?bpm:0.0f;
+                    item->setData(Qt::UserRole+1,valid);item->setData(Qt::UserRole+3,valid>0.0f?"READY":"NO_BPM");
+                    renderLibraryRow(item);saveLibraryCache();break;
+                }
+            },Qt::QueuedConnection);
+        });
+    };
+    auto addLibraryPath=[trackLibrary,libraryCache,renderLibraryRow,analyzeLibraryPath](const QString &rawPath,const QString &section) mutable {
+        const QString path=QFileInfo(rawPath).canonicalFilePath().isEmpty()?QFileInfo(rawPath).absoluteFilePath():QFileInfo(rawPath).canonicalFilePath();
+        if(path.isEmpty()||!QFileInfo::exists(path))return;
+        for(int i=0;i<trackLibrary->count();++i)if(trackLibrary->item(i)->data(Qt::UserRole).toString()==path)return;
+        auto *item=new QListWidgetItem;
+        item->setData(Qt::UserRole,path);item->setData(Qt::UserRole+2,section);
+        const QFileInfo info(path);const QJsonObject cached=libraryCache.value(path);
+        const bool cacheValid=!cached.isEmpty()&&cached.value("size").toDouble(-1)==static_cast<double>(info.size())&&cached.value("modified").toDouble(-1)==static_cast<double>(info.lastModified().toMSecsSinceEpoch());
+        const float bpm=cacheValid?static_cast<float>(cached.value("bpm").toDouble()):0.0f;
+        const bool valid=std::isfinite(bpm)&&bpm>=60.0f&&bpm<=200.0f;
+        item->setData(Qt::UserRole+1,valid?bpm:0.0f);
+        item->setData(Qt::UserRole+3,cacheValid?(valid?"READY":"NO_BPM"):"ANALYZING");
+        trackLibrary->addItem(item);renderLibraryRow(item);
+        if(!cacheValid)analyzeLibraryPath(path);
+    };
+    auto refreshSectionFilter=[trackLibrary,sectionFilter] {
+        const QString selected=sectionFilter->currentData().toString();
+        QSet<QString> sections;
+        for(int i=0;i<trackLibrary->count();++i){const QString section=trackLibrary->item(i)->data(Qt::UserRole+2).toString();if(!section.isEmpty())sections.insert(section);}
+        const QSignalBlocker blocker(sectionFilter);sectionFilter->clear();sectionFilter->addItem("TODAS LAS SECCIONES","");
+        QStringList sorted=sections.values();sorted.sort(Qt::CaseInsensitive);
+        for(const QString &section:sorted)sectionFilter->addItem(section,section);
+        const int index=sectionFilter->findData(selected);sectionFilter->setCurrentIndex(index>=0?index:0);
+    };
+    auto scanFolder=[this,trackLibrary,addLibraryPath,persistLibrary,syncBrowseRange,refreshSectionFilter,applyLibraryFilter](const QString &root) {
+        QPointer<MainWindow> guard(this);QPointer<QListWidget> list(trackLibrary);
+        statusBar()->showMessage("Escaneando subcarpetas en segundo plano…",3000);
+        QThreadPool::globalInstance()->start([guard,list,root,addLibraryPath,persistLibrary,syncBrowseRange,refreshSectionFilter,applyLibraryFilter]{
+            QStringList files;QDirIterator it(root,QStringList{"*.mp3","*.wav","*.flac","*.ogg","*.MP3","*.WAV","*.FLAC","*.OGG"},QDir::Files,QDirIterator::Subdirectories);
+            while(it.hasNext())files<<it.next();
+            if(!guard||!list)return;
+            QMetaObject::invokeMethod(guard,[guard,list,root,files,addLibraryPath,persistLibrary,syncBrowseRange,refreshSectionFilter,applyLibraryFilter]{
+                if(!guard||!list)return;
+                const QDir rootDir(root);
+                for(const QString &path:files){
+                    const QString relative=rootDir.relativeFilePath(QFileInfo(path).absolutePath());
+                    const QString section=(relative=="."||relative.isEmpty())?QFileInfo(root).fileName():relative;
+                    addLibraryPath(path,section);
+                }
+                persistLibrary();syncBrowseRange();refreshSectionFilter();applyLibraryFilter();
+                guard->statusBar()->showMessage(QString("Escaneo terminado: %1 archivos de audio encontrados.").arg(files.size()),6000);
+            },Qt::QueuedConnection);
+        });
+    };
     {
-        QSettings settings("ARECSON", "DJ STUDIO");
-        const QStringList savedPaths = settings.value("musicLibrary/paths").toStringList();
-        for (const QString &path : savedPaths) {
-            if (!QFileInfo::exists(path)) continue;
-            auto *item = new QListWidgetItem(QFileInfo(path).completeBaseName() + "    ·    ANALIZANDO BPM…", trackLibrary);
-            item->setData(Qt::UserRole, path);
-            item->setData(Qt::UserRole + 1, 0.0f);
-            item->setToolTip(path);
-            analyzeLibraryPath(path);
+        QSettings settings("ARECSON","DJ STUDIO");
+        const QStringList savedPaths=settings.value("musicLibrary/paths").toStringList();
+        for(const QString &path:savedPaths)if(QFileInfo::exists(path)){
+            QString section=libraryCache.value(path).value("section").toString();
+            if(section.isEmpty())section=QFileInfo(QFileInfo(path).absolutePath()).fileName();
+            addLibraryPath(path,section);
         }
-        persistLibrary();
-        syncBrowseRange();
+        refreshSectionFilter();applyLibraryFilter();syncBrowseRange();
     }
-    auto addLibraryFiles = [this, trackLibrary, persistLibrary, syncBrowseRange, analyzeLibraryPath] {
-        const QStringList files = QFileDialog::getOpenFileNames(this, "Añadir canciones a la biblioteca", QString(),
-            "Audio (*.mp3 *.wav *.flac *.ogg *.m4a *.aac);;Todos los archivos (*)");
-        for (const QString &path : files) {
-            bool exists = false;
-            for (int i = 0; i < trackLibrary->count(); ++i)
-                if (trackLibrary->item(i)->data(Qt::UserRole).toString() == path) { exists = true; break; }
-            if (exists) continue;
-            auto *item = new QListWidgetItem(QFileInfo(path).completeBaseName() + "    ·    ANALIZANDO BPM…", trackLibrary);
-            item->setData(Qt::UserRole, path);
-            item->setData(Qt::UserRole + 1, 0.0f);
-            item->setToolTip(path);
-            analyzeLibraryPath(path);
-        }
-        persistLibrary();
-        syncBrowseRange();
+    auto addLibraryFiles=[this,addLibraryPath,persistLibrary,syncBrowseRange,refreshSectionFilter,applyLibraryFilter] {
+        const QStringList files=QFileDialog::getOpenFileNames(this,"Añadir archivos de audio",QString(),"Audio (*.mp3 *.wav *.flac *.ogg)");
+        for(const QString &path:files)addLibraryPath(path,QFileInfo(QFileInfo(path).absolutePath()).fileName());
+        persistLibrary();syncBrowseRange();refreshSectionFilter();applyLibraryFilter();
     };
-    connect(addTracks, &QPushButton::clicked, this, addLibraryFiles);
-    connect(removeTracks, &QPushButton::clicked, this, [trackLibrary, persistLibrary, syncBrowseRange] {
+    connect(addTracks,&QPushButton::clicked,this,[this,scanFolder]{
+        const QString folder=QFileDialog::getExistingDirectory(this,"Seleccionar carpeta de música",QDir::homePath(),QFileDialog::ShowDirsOnly);
+        if(!folder.isEmpty())scanFolder(folder);
+    });
+    connect(addFiles,&QPushButton::clicked,this,addLibraryFiles);
+    
+    connect(removeTracks, &QPushButton::clicked, this, [trackLibrary, persistLibrary, syncBrowseRange, refreshSectionFilter, applyLibraryFilter] {
         const auto selected = trackLibrary->selectedItems();
         for (auto *item : selected) delete trackLibrary->takeItem(trackLibrary->row(item));
         persistLibrary();
-        syncBrowseRange();
+        syncBrowseRange(); refreshSectionFilter(); applyLibraryFilter();
     });
-    connect(clearTracks, &QPushButton::clicked, this, [trackLibrary, persistLibrary, syncBrowseRange] {
+    connect(clearTracks, &QPushButton::clicked, this, [trackLibrary, persistLibrary, syncBrowseRange, refreshSectionFilter, applyLibraryFilter] {
         trackLibrary->clear();
         persistLibrary();
-        syncBrowseRange();
+        syncBrowseRange(); refreshSectionFilter(); applyLibraryFilter();
     });
-    connect(sortBpm, &QPushButton::clicked, this, [trackLibrary, sortBpm, descending = true]() mutable {
-        descending = !descending;
-        QList<QListWidgetItem*> items;
-        while (trackLibrary->count() > 0) items.push_back(trackLibrary->takeItem(0));
-        std::stable_sort(items.begin(), items.end(), [descending](const QListWidgetItem *a, const QListWidgetItem *b) {
-            const float av = a->data(Qt::UserRole + 1).toFloat();
-            const float bv = b->data(Qt::UserRole + 1).toFloat();
-            const bool validA = av >= 60.0f && av <= 200.0f;
-            const bool validB = bv >= 60.0f && bv <= 200.0f;
-            if (validA != validB) return validA;
-            if (!validA) return a->text().compare(b->text(), Qt::CaseInsensitive) < 0;
-            return descending ? av > bv : av < bv;
+    connect(sortMode,qOverload<int>(&QComboBox::currentIndexChanged),this,[trackLibrary,sortMode](int mode){
+        QList<QListWidgetItem*> items;while(trackLibrary->count()>0)items.push_back(trackLibrary->takeItem(0));
+        auto bpm=[](const QListWidgetItem *i){return i->data(Qt::UserRole+1).toFloat();};
+        auto color=[](float v){return v<120.0f?0:v<128.0f?1:v<135.0f?2:3;};
+        std::stable_sort(items.begin(),items.end(),[mode,bpm,color](const QListWidgetItem *a,const QListWidgetItem *b){
+            const float av=bpm(a),bv=bpm(b);const bool va=av>=60.0f&&av<=200.0f,vb=bv>=60.0f&&bv<=200.0f;
+            if(va!=vb)return va;if(!va)return a->text().compare(b->text(),Qt::CaseInsensitive)<0;
+            if(mode==1&&color(av)!=color(bv))return color(av)<color(bv);
+            if(mode==2)return a->text().compare(b->text(),Qt::CaseInsensitive)<0;
+            return av<bv;
         });
-        for (auto *item : items) trackLibrary->addItem(item);
-        sortBpm->setText(descending ? "ORDENAR BPM ↓" : "ORDENAR BPM ↑");
+        for(auto *item:items)trackLibrary->addItem(item);
     });
-    auto loadLibraryItem = [this, trackLibrary, targetDeck] (QListWidgetItem *item) {
-        if (!item) return;
-        const QString path = item->data(Qt::UserRole).toString();
-        if (!QFileInfo::exists(path)) {
-            statusBar()->showMessage("El archivo ya no existe. Elimínalo de la biblioteca y vuelve a añadirlo.", 5000);
-            return;
-        }
-        const bool deckA = targetDeck->currentIndex() == 0;
-        Deck *deck = deckA ? &leftDeck : &rightDeck;
-        WaveformWidget *waveform = deckA ? leftWaveform : rightWaveform;
-        if (waveform) waveform->loadFile(path);
-        deck->load(QUrl::fromLocalFile(path));
-        statusBar()->showMessage(QString("Cargado en %1: %2").arg(deckA ? "DECK A" : "DECK B", QFileInfo(path).fileName()), 4000);
+    auto loadLibraryItem=[this,trackLibrary,targetDeck,loadLibraryPathIntoDeck](QListWidgetItem *item){
+        if(!item)return;loadLibraryPathIntoDeck(item->data(Qt::UserRole).toString(),targetDeck->currentIndex()==0);
     };
-    connect(loadSelected, &QPushButton::clicked, this, [trackLibrary, loadLibraryItem] {
-        loadLibraryItem(trackLibrary->currentItem());
+    connect(loadSelected,&QPushButton::clicked,this,[trackLibrary,loadLibraryItem]{loadLibraryItem(trackLibrary->currentItem());});
+    // Internet Archive advanced search + metadata lookup + direct download; all HTTP requests are asynchronous.
+    connect(archiveSearchButton,&QPushButton::clicked,this,[this,archiveNetwork,archiveSearch,archiveResults,archiveSearchButton]{
+        const QString query=archiveSearch->text().trimmed();if(query.isEmpty())return;
+        archiveSearchButton->setEnabled(false);archiveResults->clear();archiveResults->addItem("BUSCANDO…");
+        QUrl url("https://archive.org/advancedsearch.php");QUrlQuery params;
+        params.addQueryItem("q",query+" AND mediatype:audio");
+        params.addQueryItem("fl[]","identifier");params.addQueryItem("fl[]","title");
+        params.addQueryItem("rows","15");params.addQueryItem("output","json");
+        url.setQuery(params);QNetworkRequest request(url);request.setTransferTimeout(20000);
+        auto *reply=archiveNetwork->get(request);
+        connect(reply,&QNetworkReply::finished,this,[this,reply,archiveResults,archiveSearchButton]{
+            archiveSearchButton->setEnabled(true);
+            if(reply->error()!=QNetworkReply::NoError){archiveResults->clear();archiveResults->addItem("ERROR DE BÚSQUEDA");statusBar()->showMessage("Internet Archive: "+reply->errorString(),5000);reply->deleteLater();return;}
+            const QJsonObject response=QJsonDocument::fromJson(reply->readAll()).object().value("response").toObject();
+            const QJsonArray docs=response.value("docs").toArray();archiveResults->clear();
+            for(const QJsonValue &value:docs){const QJsonObject doc=value.toObject();const QString id=doc.value("identifier").toString();if(id.isEmpty())continue;archiveResults->addItem(doc.value("title").toString(id),id);}
+            if(archiveResults->count()==0)archiveResults->addItem("SIN RESULTADOS");
+            statusBar()->showMessage(QString("Internet Archive: %1 resultados. Selecciona uno y pulsa DESCARGAR.").arg(archiveResults->count()),6000);
+            reply->deleteLater();
+        });
     });
+    connect(archiveDownloadButton,&QPushButton::clicked,this,[this,archiveNetwork,archiveResults,addLibraryPath,persistLibrary,syncBrowseRange,refreshSectionFilter,applyLibraryFilter]{
+        const QString identifier=archiveResults->currentData().toString();if(identifier.isEmpty()){statusBar()->showMessage("Primero busca y selecciona un resultado de Internet Archive.",4000);return;}
+        statusBar()->showMessage("Consultando metadatos y licencia de Internet Archive…",4000);
+        auto *metadataReply=archiveNetwork->get(QNetworkRequest(QUrl("https://archive.org/metadata/"+identifier)));
+        connect(metadataReply,&QNetworkReply::finished,this,[this,metadataReply,archiveNetwork,identifier,addLibraryPath,persistLibrary,syncBrowseRange,refreshSectionFilter,applyLibraryFilter]{
+            if(metadataReply->error()!=QNetworkReply::NoError){statusBar()->showMessage("No se pudieron leer los metadatos del elemento.",5000);metadataReply->deleteLater();return;}
+            const QJsonObject root=QJsonDocument::fromJson(metadataReply->readAll()).object();metadataReply->deleteLater();
+            const QJsonObject metadata=root.value("metadata").toObject();
+            const QString license=(metadata.value("licenseurl").toString()+" "+metadata.value("rights").toString()).toLower();
+            const bool allowed=license.contains("creativecommons.org/publicdomain")||license.contains("creativecommons.org/licenses/by/")||license.contains("creativecommons.org/licenses/by-sa/");
+            if(!allowed){statusBar()->showMessage("Descarga bloqueada: Archive.org no declara licencia CC BY, CC BY-SA o dominio público verificable.",8000);return;}
+            const QJsonArray files=root.value("files").toArray();QString filename;double size=0;
+            for(const QJsonValue &v:files){
+                const QJsonObject file=v.toObject();const QString name=file.value("name").toString();const QString format=file.value("format").toString().toLower();
+                const QString ext=QFileInfo(name).suffix().toLower();
+                const bool audio=ext=="mp3"||ext=="wav"||ext=="flac"||ext=="ogg"||format.contains("mp3")||format.contains("flac")||format.contains("ogg vorbis")||format=="wave";
+                const double candidateSize=file.value("size").toString().toDouble();
+                if(audio&&!name.isEmpty()&&candidateSize>0&&candidateSize<=150.0*1024.0*1024.0&&!name.endsWith("_meta.xml")&&!name.endsWith("_files.xml")){filename=name;size=candidateSize;break;}
+            }
+            if(filename.isEmpty()){statusBar()->showMessage("No hay una pista MP3/WAV/FLAC/OGG descargable de tamaño admitido.",6000);return;}
+            const QString encoded=QString::fromLatin1(QUrl::toPercentEncoding(filename));
+            const QUrl downloadUrl("https://archive.org/download/"+identifier+"/"+encoded);
+            QNetworkRequest request(downloadUrl);request.setTransferTimeout(120000);
+            auto *downloadReply=archiveNetwork->get(request);
+            connect(downloadReply,&QNetworkReply::downloadProgress,this,[this](qint64 received,qint64 total){
+                if(total>0)statusBar()->showMessage(QString("Descargando desde Archive.org: %1 / %2 MB").arg(received/1048576.0,0,'f',1).arg(total/1048576.0,0,'f',1),2000);
+            });
+            connect(downloadReply,&QNetworkReply::finished,this,[this,downloadReply,identifier,filename,license,addLibraryPath,persistLibrary,syncBrowseRange,refreshSectionFilter,applyLibraryFilter]{
+                if(downloadReply->error()!=QNetworkReply::NoError){statusBar()->showMessage("Error de descarga: "+downloadReply->errorString(),6000);downloadReply->deleteLater();return;}
+                const QByteArray payload=downloadReply->readAll();downloadReply->deleteLater();
+                if(payload.isEmpty()||payload.size()>150LL*1024LL*1024LL){statusBar()->showMessage("Descarga vacía o supera el límite seguro de 150 MB.",6000);return;}
+                const QString directory=QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)+"/Music/Descargas_IA";
+                QDir().mkpath(directory);
+                QString safeName=QFileInfo(filename).fileName();if(safeName.isEmpty())safeName=identifier+".mp3";
+                const QString destination=QDir(directory).filePath(safeName);
+                QPointer<MainWindow> guard(this);
+                QThreadPool::globalInstance()->start([guard,payload,destination,identifier,license,addLibraryPath,persistLibrary,syncBrowseRange,refreshSectionFilter,applyLibraryFilter]{
+                    QSaveFile file(destination);const bool ok=file.open(QIODevice::WriteOnly)&&file.write(payload)==payload.size()&&file.commit();
+                    if(!guard)return;
+                    QMetaObject::invokeMethod(guard,[guard,ok,destination,identifier,license,addLibraryPath,persistLibrary,syncBrowseRange,refreshSectionFilter,applyLibraryFilter]{
+                        if(!guard)return;
+                        if(!ok){guard->statusBar()->showMessage("No se pudo guardar la descarga en Descargas_IA.",6000);return;}
+                        addLibraryPath(destination,"Descargas_IA");
+                        persistLibrary();syncBrowseRange();refreshSectionFilter();applyLibraryFilter();
+                        guard->statusBar()->showMessage("Descarga verificada y guardada · "+identifier+" · "+license,8000);
+                    },Qt::QueuedConnection);
+                });
+            });
+        });
+    });
+
     syncBrowseRange();
     connect(trackLibrary->model(), &QAbstractItemModel::rowsInserted, this,
             [syncBrowseRange](const QModelIndex &, int, int) { syncBrowseRange(); });
@@ -2959,7 +3104,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     });
     connect(&midi, &MidiManager::midiMessage, this, &MainWindow::handleMidiMessage);
     auto *positionTimer = new QTimer(this);
-    connect(positionTimer, &QTimer::timeout, this, [this, multiTrackA, multiTrackB, multiTimeA, multiTimeB, railTrackA, railTrackB, railTimeA, railTimeB, loopStatus, recordingButton, recordingTime, recordIndicator] {
+    connect(positionTimer, &QTimer::timeout, this, [this, multiTrackA, multiTrackB, multiTimeA, multiTimeB, railTrackA, railTrackB, railTimeA, railTimeB, recordingButton, recordingTime, recordIndicator] {
         static QElapsedTimer recordingClock;
         static bool recordingWasActive = false;
         static qint64 lastRecordingSeconds = 0;
@@ -3032,7 +3177,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         railTrackB->setText(rightDeck.isLoaded() ? rightTrack->text() : "SIN CANCIÓN CARGADA");
         railTimeA->setText(formatMultiTime(&leftDeck));
         railTimeB->setText(formatMultiTime(&rightDeck));
-        loopStatus->setText(QString("DECK A: %1  ·  DECK B: %2").arg(leftDeck.loopActive() ? "BUCLE ACTIVO" : "SIN BUCLE", rightDeck.loopActive() ? "BUCLE ACTIVO" : "SIN BUCLE"));
         if (leftWaveform) leftWaveform->setPosition(leftPosition, leftDeck.duration());
         if (rightWaveform) rightWaveform->setPosition(rightPosition, rightDeck.duration());
         // Fast attack and smooth release keep the real signal readable without flicker.
