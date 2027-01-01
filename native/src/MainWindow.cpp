@@ -108,22 +108,39 @@ protected:
         // ARECSON's own continuous faceplate: no photograph, printed branding,
         // speaker grilles or borrowed hardware artwork.
         QLinearGradient body(face.topLeft(), face.bottomRight());
-        body.setColorAt(0.0, QColor("#303746"));
-        body.setColorAt(0.22, QColor("#171e2b"));
-        body.setColorAt(0.58, QColor("#0b111c"));
-        body.setColorAt(1.0, QColor("#242c39"));
+        body.setColorAt(0.0, QColor("#292d32"));
+        body.setColorAt(0.18, QColor("#171a1e"));
+        body.setColorAt(0.52, QColor("#090b0e"));
+        body.setColorAt(0.82, QColor("#111418"));
+        body.setColorAt(1.0, QColor("#25292d"));
         p.setPen(QPen(QColor("#687386"), 1.4));
         p.setBrush(body);
         p.drawRoundedRect(face, 17, 17);
 
+        QRadialGradient brushed(face.width() * .48, face.height() * .46,
+                                qMax(face.width(), face.height()) * .82);
+        brushed.setColorAt(0.0, QColor("#25292d"));
+        brushed.setColorAt(.55, QColor("#111417"));
+        brushed.setColorAt(1.0, QColor("#050607"));
         QLinearGradient inset(face.topLeft(), face.bottomLeft());
-        inset.setColorAt(0.0, QColor("#222b3a"));
-        inset.setColorAt(0.12, QColor("#101722"));
-        inset.setColorAt(1.0, QColor("#080d15"));
+        inset.setColorAt(0.0, QColor("#202428"));
+        inset.setColorAt(0.12, QColor("#101316"));
+        inset.setColorAt(1.0, QColor("#07090b"));
         QRectF inner = face.adjusted(7, 7, -7, -7);
         p.setPen(QPen(QColor("#05080e"), 2));
         p.setBrush(inset);
         p.drawRoundedRect(inner, 12, 12);
+        p.save();
+        QPainterPath textureClip;
+        textureClip.addRoundedRect(inner.adjusted(1,1,-1,-1), 11, 11);
+        p.setClipPath(textureClip);
+        p.setPen(QPen(QColor(220, 230, 240, 7), .55));
+        for (qreal y = inner.top() + 2; y < inner.bottom(); y += 3.2)
+            p.drawLine(QPointF(inner.left(), y), QPointF(inner.right(), y));
+        p.setPen(Qt::NoPen);
+        p.setBrush(brushed);
+        p.drawRoundedRect(inner, 12, 12);
+        p.restore();
 
         // Fine anodised-metal edge and restrained technical engraving.
         p.setBrush(Qt::NoBrush);
@@ -209,10 +226,30 @@ protected:
             p.drawEllipse(platter.adjusted(d*.055, d*.055, -d*.055, -d*.055));
             // Fine vinyl-like concentric machining rings make the jog read as
             // a real platter surface rather than a flat decorative dial.
-            for (int groove = 0; groove < 5; ++groove) {
-                const qreal inset = d * (.105 + groove * .047);
-                p.setPen(QPen(QColor(132, 151, 176, 38 - groove * 4), .65));
+            for (int groove = 0; groove < 28; ++groove) {
+                const qreal inset = d * (.095 + groove * .0092);
+                const int alpha = 18 + (groove % 3) * 7;
+                p.setPen(QPen(QColor(184, 197, 211, alpha), groove % 4 == 0 ? .9 : .48));
                 p.drawEllipse(platter.adjusted(inset, inset, -inset, -inset));
+            }
+            QConicalGradient vinylSheen(platter.center(), 218.0);
+            vinylSheen.setColorAt(0.00, QColor(255,255,255,0));
+            vinylSheen.setColorAt(0.12, QColor(224,238,255,42));
+            vinylSheen.setColorAt(0.19, QColor(255,255,255,5));
+            vinylSheen.setColorAt(0.48, QColor(255,255,255,0));
+            vinylSheen.setColorAt(0.72, QColor(158,190,218,25));
+            vinylSheen.setColorAt(1.00, QColor(255,255,255,0));
+            p.setPen(Qt::NoPen);
+            p.setBrush(vinylSheen);
+            p.drawEllipse(platter.adjusted(d*.075,d*.075,-d*.075,-d*.075));
+            // Serrated machined outer rim.
+            for (int tooth=0; tooth<120; ++tooth) {
+                const qreal a=tooth*3.141592653589793/60.0;
+                const qreal ri=d*.468, ro=d*(tooth%2==0?.493:.482);
+                const QPointF c=platter.center();
+                p.setPen(QPen(QColor(tooth%2==0? "#9aa9b9":"#303a45"), tooth%2==0?1.15:.8));
+                p.drawLine(QPointF(c.x()+std::cos(a)*ri,c.y()+std::sin(a)*ri),
+                           QPointF(c.x()+std::cos(a)*ro,c.y()+std::sin(a)*ro));
             }
             p.setPen(QPen(QColor("#74869e"), .8));
             for (int tick = 0; tick < 60; ++tick) {
@@ -275,17 +312,32 @@ protected:
             const qreal side = qMin(dial->width(), dial->height()) * .88;
             QRectF r(origin.x() + (dial->width()-side)/2,
                      origin.y() + (dial->height()-side)/2, side, side);
-            QRadialGradient knob(r.center(), side*.62);
-            knob.setColorAt(0, QColor("#56657a"));
-            knob.setColorAt(.42, QColor("#263448"));
-            knob.setColorAt(.82, QColor("#111a27"));
-            knob.setColorAt(1, QColor("#060b12"));
-            p.setPen(QPen(QColor("#8192aa"), 1.1));
+            // Deep cast shadow, machined retaining ring and raised metal cap.
+            p.setPen(Qt::NoPen);
+            p.setBrush(QColor(0,0,0,190));
+            p.drawEllipse(r.translated(0, side*.075).adjusted(-side*.025,-side*.015,side*.025,side*.025));
+            QRadialGradient bezel(r.center(), side*.66, r.center()-QPointF(side*.18,side*.22));
+            bezel.setColorAt(0,QColor("#aeb8c2"));
+            bezel.setColorAt(.28,QColor("#525b65"));
+            bezel.setColorAt(.72,QColor("#171c21"));
+            bezel.setColorAt(1,QColor("#050607"));
+            p.setPen(QPen(QColor("#bac3cc"),1.0));
+            p.setBrush(bezel);
+            p.drawEllipse(r.adjusted(-side*.025,-side*.025,side*.025,side*.025));
+            QRadialGradient knob(r.center()-QPointF(side*.10,side*.14), side*.72);
+            knob.setColorAt(0,QColor("#626b73"));
+            knob.setColorAt(.20,QColor("#3a424a"));
+            knob.setColorAt(.58,QColor("#20262c"));
+            knob.setColorAt(.88,QColor("#0c1014"));
+            knob.setColorAt(1,QColor("#050709"));
+            p.setPen(QPen(QColor("#89939c"),1.0));
             p.setBrush(knob);
             p.drawEllipse(r);
-            p.setPen(QPen(QColor("#4b5c73"), 1));
+            p.setPen(QPen(QColor(220,230,240,65),.8));
             p.setBrush(Qt::NoBrush);
-            p.drawEllipse(r.adjusted(side*.12,side*.12,-side*.12,-side*.12));
+            p.drawArc(r.adjusted(side*.07,side*.07,-side*.07,-side*.07),35*16,105*16);
+            p.setPen(QPen(QColor("#090c10"),1.0));
+            p.drawEllipse(r.adjusted(side*.15,side*.15,-side*.15,-side*.15));
             const qreal fraction = dial->maximum() > dial->minimum()
                 ? qreal(dial->value()-dial->minimum()) / (dial->maximum()-dial->minimum()) : .5;
             const qreal angleDegrees = 135.0 + fraction * 270.0;
@@ -303,16 +355,16 @@ protected:
                            QPointF(c.x()+std::cos(a)*outer, c.y()+std::sin(a)*outer));
             }
 
-            // Bright red LED-style pointer, with a soft halo and a luminous tip.
+            // Bright white engraved index with a restrained internal glow.
             const QPointF pointer(c.x()+std::cos(angle)*side*.34,
                                  c.y()+std::sin(angle)*side*.34);
-            p.setPen(QPen(QColor(255, 35, 55, 75), 7.0, Qt::SolidLine, Qt::RoundCap));
+            p.setPen(QPen(QColor(235,247,255,55), 8.0, Qt::SolidLine, Qt::RoundCap));
             p.drawLine(c, pointer);
-            p.setPen(QPen(QColor("#ff3048"), 2.8, Qt::SolidLine, Qt::RoundCap));
+            p.setPen(QPen(QColor("#f4fbff"), 2.5, Qt::SolidLine, Qt::RoundCap));
             p.drawLine(c, pointer);
             p.setPen(Qt::NoPen);
-            p.setBrush(QColor("#ff5264"));
-            p.drawEllipse(pointer, qMax<qreal>(1.8, side*.035), qMax<qreal>(1.8, side*.035));
+            p.setBrush(QColor("#ffffff"));
+            p.drawEllipse(pointer, qMax<qreal>(1.8, side*.026), qMax<qreal>(1.8, side*.026));
 
             QString dialLabel;
             const QString dialName = dial->objectName();
@@ -410,10 +462,23 @@ protected:
             key.setColorAt(0, active ? (cueMonitor ? QColor("#b62d70") : QColor("#57d9c8")) : (disabled ? QColor("#394252") : ((transport || modeKey) ? accent.darker(175) : QColor("#45536a"))));
             key.setColorAt(.12, active ? (cueMonitor ? QColor("#6c1b42") : QColor("#245e61")) : (disabled ? QColor("#222a37") : ((transport || modeKey) ? accent.darker(250) : QColor("#29374a"))));
             key.setColorAt(1, QColor("#101925"));
+            const qreal keyRadius = cueMonitor ? r.width() * 0.5 : (object == "play" ? 7 : 5);
+            // Soft underglow and translucent rubber cap with a lit inner edge.
+            if (active && !disabled) {
+                QColor glow=accent; glow.setAlpha(48);
+                p.setPen(QPen(glow,5.0));
+                p.setBrush(Qt::NoBrush);
+                p.drawRoundedRect(r.adjusted(-1,-1,1,1),keyRadius+2,keyRadius+2);
+            }
+            p.setPen(QPen(QColor(0,0,0,210),2.6));
+            p.setBrush(QColor("#050709"));
+            p.drawRoundedRect(r.adjusted(0,2,0,3),keyRadius,keyRadius);
             p.setPen(QPen(disabled ? QColor("#566174") : ((transport || modeKey) ? accent : (active ? QColor("#8bfff0") : QColor("#71839a"))), 1.2));
             p.setBrush(key);
-            const qreal keyRadius = cueMonitor ? r.width() * 0.5 : (object == "play" ? 7 : 5);
             p.drawRoundedRect(r.adjusted(1,1,-1,-1), keyRadius, keyRadius);
+            p.setPen(QPen(active ? accent.lighter(155) : QColor(230,240,250,42),.8));
+            p.setBrush(Qt::NoBrush);
+            p.drawRoundedRect(r.adjusted(3,3,-3,-3),qMax<qreal>(2,keyRadius-2),qMax<qreal>(2,keyRadius-2));
             p.setPen(active ? (cueMonitor ? QColor("#fff0f7") : QColor("#eafffb")) : QColor("#c2cede"));
             QFont keyFont("Sans Serif", qMax(7,qRound(r.height()*.28)), QFont::Bold);
             p.setFont(keyFont);
