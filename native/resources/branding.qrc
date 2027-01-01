@@ -1,5 +1,6 @@
 <RCC>
   <qresource prefix="/branding">
     <file alias="arecson-logo.jpg">../../assets/branding/image_a8ff11f8.jpg</file>
+    <file alias="arecson-faceplate.svg">arecson-faceplate.svg</file>
   </qresource>
 </RCC>
