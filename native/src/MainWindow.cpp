@@ -165,8 +165,8 @@ protected:
         panel(mixer, "MIX", "#b99aff");
         panel(deckB, "ARECSON  /  DECK B", "#ff9b72");
 
-        QFont small("Sans Serif", qMax(6, qRound(h * .010)), QFont::DemiBold);
-        p.setFont(small);
+        QFont compactFont("Sans Serif", qMax(6, qRound(h * .010)), QFont::DemiBold);
+        p.setFont(compactFont);
         p.setPen(QColor("#8292aa"));
         p.drawText(QRectF(mixer.left() + 4, mixer.bottom() - 18, mixer.width() - 8, 12),
                    Qt::AlignCenter, "MASTER  •  CUE");
@@ -231,7 +231,7 @@ protected:
             p.drawLine(window.left() + 8, window.bottom() - 7,
                        window.right() - 8, window.bottom() - 7);
             p.setPen(QColor("#788aa3"));
-            p.setFont(small);
+            p.setFont(compactFont);
             p.drawText(QRectF(window.left()+8,window.top()+3,window.width()-16,12),
                        Qt::AlignLeft|Qt::AlignVCenter, side == 0 ? "A  /  SPECTRUM" : "B  /  SPECTRUM");
         }
