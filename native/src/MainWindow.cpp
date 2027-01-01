@@ -394,7 +394,7 @@ protected:
 class VerticalStereoMeterWidget final : public QWidget
 {
 public:
-    explicit VerticalStereoMeterWidget(std::function<float()> source, QWidget *parent = nullptr)
+    explicit VerticalStereoMeterWidget(std::function<float(int)> source, QWidget *parent = nullptr)
         : QWidget(parent), source_(std::move(source))
     {
         setAttribute(Qt::WA_TranslucentBackground);
@@ -407,8 +407,12 @@ public:
         timer_ = new QTimer(this);
         timer_->setInterval(33);
         connect(timer_, &QTimer::timeout, this, [this] {
-            const float peak = source_ ? qBound(0.0f, source_(), 1.0f) : 0.0f;
-            level_ = peak >= level_ ? peak : level_ * 0.82f;
+            for (int channel = 0; channel < 2; ++channel) {
+                const float peak = source_ ? qBound(0.0f, source_(channel), 1.0f) : 0.0f;
+                levels_[static_cast<std::size_t>(channel)] =
+                    peak >= levels_[static_cast<std::size_t>(channel)]
+                        ? peak : levels_[static_cast<std::size_t>(channel)] * 0.82f;
+            }
             update();
         });
         timer_->start();
@@ -429,8 +433,8 @@ protected:
         constexpr int segments = 24;
         const qreal segmentGap = 2.0;
         const qreal segmentH = (bottom - top - (segments - 1) * segmentGap) / segments;
-        const int active = qBound(0, qRound(level_ * segments), segments);
         for (int channel = 0; channel < 2; ++channel) {
+            const int active = qBound(0, qRound(levels_[static_cast<std::size_t>(channel)] * segments), segments);
             const qreal x = frame.left() + 5 + channel * (barW + gap);
             for (int i = 0; i < segments; ++i) {
                 const int fromBottom = segments - 1 - i;
@@ -449,9 +453,9 @@ protected:
                    Qt::AlignCenter, "L  R");
     }
 private:
-    std::function<float()> source_;
+    std::function<float(int)> source_;
     QTimer *timer_ = nullptr;
-    float level_ = 0.0f;
+    std::array<float, 2> levels_{{0.0f, 0.0f}};
 };
 
 class PhotoDial final : public QDial
@@ -2494,8 +2498,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     platterRow->setContentsMargins(0, 0, 0, 0);
     platterRow->setSpacing(5);
     const int meterDeck = deck == &leftDeck ? 0 : 1;
-    auto *sideMeter = new VerticalStereoMeterWidget([this, meterDeck] {
-        return engine.deckPeak(meterDeck);
+    auto *sideMeter = new VerticalStereoMeterWidget([this, meterDeck](int channel) {
+        return engine.deckChannelPeak(meterDeck, channel);
     });
     sideMeter->setObjectName(deck == &leftDeck ? "deckAVerticalMeter" : "deckBVerticalMeter");
     sideMeter->setToolTip(deck == &leftDeck ? "VU estéreo en tiempo real · DECK A" :
