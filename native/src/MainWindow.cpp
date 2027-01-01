@@ -1022,9 +1022,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     workspace->setDocumentMode(true);
     workspace->setTabPosition(QTabWidget::North);
     auto *performancePage = new QWidget;
-    auto *controllerShell = new QFrame(performancePage);
+    controllerShell = new QFrame(performancePage);
     controllerShell->setObjectName("arecsonControllerShell");
     controllerShell->setFrameShape(QFrame::NoFrame);
+    controllerShell->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
     controllerShell->setStyleSheet("QFrame#arecsonControllerShell{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #202633,stop:0.45 #111722,stop:1 #090d14);border:2px solid #596273;border-radius:16px;}");
     auto *shellLayout = new QVBoxLayout(controllerShell);
     shellLayout->setContentsMargins(8, 8, 8, 8);
@@ -1033,10 +1034,20 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *pageLayout = new QVBoxLayout(performancePage);
     pageLayout->setContentsMargins(0, 0, 0, 0);
     pageLayout->setSpacing(6);
+    // Centre the physical face and let resizeEvent cap its width to the
+    // 325.5:199 reference ratio, instead of stretching it across widescreens.
+    auto *shellHost = new QWidget(performancePage);
+    shellHost->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    auto *shellHostLayout = new QHBoxLayout(shellHost);
+    shellHostLayout->setContentsMargins(0, 0, 0, 0);
+    shellHostLayout->setSpacing(0);
+    shellHostLayout->addStretch(1);
+    shellHostLayout->addWidget(controllerShell, 0);
+    shellHostLayout->addStretch(1);
     // Keep live track information visible as application chrome, not as part
     // of the printed/physical controller decal.
     pageLayout->addWidget(diyExpansionRail, 0);
-    pageLayout->addWidget(controllerShell, 1);
+    pageLayout->addWidget(shellHost, 1);
     workspace->addTab(performancePage, "  MEZCLA  ");
     auto *midiBox = new QGroupBox("PARTY MIX LIVE — ASIGNACIÓN MIDI / MONITOR DE EVENTOS");
     auto *midiLayout = new QVBoxLayout(midiBox);
@@ -2236,6 +2247,19 @@ void MainWindow::loadTrackIntoDeck(Deck *deck, WaveformWidget *waveform)
     if (waveform) waveform->loadFile(file);
     deck->load(QUrl::fromLocalFile(info.absoluteFilePath()));
     statusBar()->showMessage("Cargando canción: " + info.fileName(), 5000);
+}
+
+void MainWindow::resizeEvent(QResizeEvent *event)
+{
+    QMainWindow::resizeEvent(event);
+    // The controller face follows the real hardware's 325.5 × 199 mm
+    // silhouette. Recompute after the layout has assigned the new height.
+    QTimer::singleShot(0, this, [this] {
+        if (!controllerShell || controllerShell->height() <= 0) return;
+        const int proportionalWidth = qRound(controllerShell->height() * (325.5 / 199.0));
+        if (controllerShell->maximumWidth() != proportionalWidth)
+            controllerShell->setMaximumWidth(proportionalWidth);
+    });
 }
 
 void MainWindow::dragEnterEvent(QDragEnterEvent *event)
