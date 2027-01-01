@@ -221,16 +221,27 @@ protected:
             p.setPen(QPen(QColor("#9baac0"), 1));
             p.setBrush(hub);
             p.drawEllipse(platter.center(), d*.17, d*.17);
-            // A clean typographic hub mark avoids the rectangular logo
-            // bitmap being clipped or showing a black tile inside the platter.
-            p.setPen(QColor("#e7f6fb"));
-            QFont hubMark("Sans Serif", qMax(11, qRound(d * .105)), QFont::Black);
-            hubMark.setLetterSpacing(QFont::AbsoluteSpacing, .4);
-            p.setFont(hubMark);
-            p.setPen(QColor("#e7f6fb"));
-            p.drawText(QRectF(platter.center().x() - d*.18,
-                              platter.center().y() - d*.18,
-                              d*.36, d*.36), Qt::AlignCenter, "A");
+            // Visible ARECSON brand medallion: a custom A emblem plus wordmark.
+            // Drawn as vector strokes/text so it scales cleanly with either platter.
+            const QPointF hubCentre = platter.center();
+            const qreal logoScale = d * .17;
+            p.setRenderHint(QPainter::Antialiasing, true);
+            p.setPen(QPen(QColor("#70ead7"), qMax(1.6, d * .009),
+                          Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            p.setBrush(Qt::NoBrush);
+            QPolygonF emblem;
+            emblem << QPointF(hubCentre.x() - logoScale*.48, hubCentre.y() - logoScale*.10)
+                    << QPointF(hubCentre.x(), hubCentre.y() - logoScale*.88)
+                    << QPointF(hubCentre.x() + logoScale*.48, hubCentre.y() - logoScale*.10);
+            p.drawPolyline(emblem);
+            p.drawLine(QPointF(hubCentre.x() - logoScale*.27, hubCentre.y() - logoScale*.39),
+                       QPointF(hubCentre.x() + logoScale*.27, hubCentre.y() - logoScale*.39));
+            p.setPen(QColor("#f1fbff"));
+            QFont brandFont("Sans Serif", qMax(6, qRound(d * .034)), QFont::Black);
+            brandFont.setLetterSpacing(QFont::AbsoluteSpacing, .55);
+            p.setFont(brandFont);
+            p.drawText(QRectF(hubCentre.x() - d*.145, hubCentre.y() + d*.005,
+                              d*.29, d*.075), Qt::AlignCenter, "ARECSON");
             p.setPen(QPen(QColor("#6ce2d0"), 2.2));
             p.drawArc(platter.adjusted(d*.025,d*.025,-d*.025,-d*.025), 30*16, 95*16);
         }
