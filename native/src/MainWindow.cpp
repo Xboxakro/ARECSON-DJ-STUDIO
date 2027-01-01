@@ -709,26 +709,35 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *browseRow = new QHBoxLayout;
     browseRow->setSpacing(8);
     auto *loadDeckAButton = new QPushButton("LOAD 1");
-    auto *browseCaption = new QPushButton("BROWSE");
+    auto *browseControl = new QWidget(mixer);
+    auto *browseControlLayout = new QVBoxLayout(browseControl);
+    browseControlLayout->setContentsMargins(0, 0, 0, 0);
+    browseControlLayout->setSpacing(2);
+    auto *browseCaption = new QLabel("BROWSE");
+    browseCaption->setAlignment(Qt::AlignCenter);
+    browseCaption->setStyleSheet("color:#d7dce8;font-size:9px;font-weight:1000;letter-spacing:1px;background:transparent;border:0;");
+    auto *browseDial = new QDial;
+    browseDial->setObjectName("physicalBrowseDial");
+    browseDial->setRange(0, 0);
+    browseDial->setNotchesVisible(true);
+    browseDial->setWrapping(false);
+    browseDial->setFixedSize(42, 42);
+    browseDial->setToolTip("Girar para seleccionar una canción de la biblioteca");
+    browseControlLayout->addWidget(browseCaption);
+    browseControlLayout->addWidget(browseDial, 0, Qt::AlignHCenter);
     auto *loadDeckBButton = new QPushButton("LOAD 2");
     loadDeckAButton->setObjectName("physicalLoadDeck1");
     loadDeckBButton->setObjectName("physicalLoadDeck2");
-    browseCaption->setObjectName("physicalBrowseLegend");
     loadDeckAButton->setToolTip("Cargar una pista en el deck izquierdo");
     loadDeckBButton->setToolTip("Cargar una pista en el deck derecho");
-    browseCaption->setObjectName("physicalBrowseButton");
-    browseCaption->setMinimumSize(0, 30);
-    browseCaption->setToolTip("Abrir la biblioteca musical");
-    browseCaption->setStyleSheet("QPushButton{background:#202838;color:#d7dce8;border:1px solid #59647a;border-radius:5px;font-size:10px;font-weight:1000;letter-spacing:2px;padding:5px 7px;} QPushButton:hover{background:#344158;border-color:#aebbd2;} QPushButton:pressed{background:#151c29;}");
     for (auto *button : {loadDeckAButton, loadDeckBButton}) {
         button->setMinimumSize(0, 30);\n        button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         button->setStyleSheet("QPushButton{background:#202838;color:#edf0fa;border:1px solid #59647a;border-radius:5px;font-size:10px;font-weight:900;padding:5px 9px;} QPushButton:hover{background:#344158;border-color:#aebbd2;} QPushButton:pressed{background:#151c29;}");
     }
     browseRow->addWidget(loadDeckAButton, 1);
-    browseRow->addWidget(browseCaption, 1);
+    browseRow->addWidget(browseControl, 1);
     browseRow->addWidget(loadDeckBButton, 1);
     mixLayout->addLayout(browseRow);
-    connect(browseCaption, &QPushButton::clicked, this, [multiView] { multiView->setCurrentIndex(3); });
     connect(loadDeckAButton, &QPushButton::clicked, this, [this] {
         if (leftWaveform) loadTrackIntoDeck(&leftDeck, leftWaveform);
     });
@@ -1171,6 +1180,18 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     libraryToolbar->addWidget(loadSelected);
     libraryLayout->addLayout(libraryToolbar);
     auto *trackLibrary = new TrackLibraryWidget(libraryPanel);
+    auto syncBrowseRange = [browseDial, trackLibrary] {
+        const int maximum = qMax(0, trackLibrary->count() - 1);
+        const QSignalBlocker blocker(browseDial);
+        browseDial->setRange(0, maximum);
+        if (trackLibrary->currentRow() >= 0)
+            browseDial->setValue(trackLibrary->currentRow());
+    };
+    connect(browseDial, &QDial::valueChanged, this, [multiView, trackLibrary](int row) {
+        if (row < 0 || row >= trackLibrary->count()) return;
+        trackLibrary->setCurrentRow(row);
+        multiView->setCurrentIndex(3);
+    });
     trackLibrary->setMinimumHeight(92);
     trackLibrary->setStyleSheet("QListWidget{background:#0b0e16;border:1px solid #343b52;border-radius:7px;color:#edf0fa;padding:4px;} QListWidget::item{padding:7px;border-bottom:1px solid #202638;} QListWidget::item:selected{background:#493d70;color:white;}");
     libraryLayout->addWidget(trackLibrary);
@@ -1214,16 +1235,19 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             item->setToolTip(path);
         }
         persistLibrary();
+        syncBrowseRange();
     };
     connect(addTracks, &QPushButton::clicked, this, addLibraryFiles);
     connect(removeTracks, &QPushButton::clicked, this, [trackLibrary, persistLibrary] {
         const auto selected = trackLibrary->selectedItems();
         for (auto *item : selected) delete trackLibrary->takeItem(trackLibrary->row(item));
         persistLibrary();
+        syncBrowseRange();
     });
-    connect(clearTracks, &QPushButton::clicked, this, [trackLibrary, persistLibrary] {
+    connect(clearTracks, &QPushButton::clicked, this, [trackLibrary, persistLibrary, syncBrowseRange] {
         trackLibrary->clear();
         persistLibrary();
+        syncBrowseRange();
     });
     auto loadLibraryItem = [this, trackLibrary, targetDeck] (QListWidgetItem *item) {
         if (!item) return;
@@ -1241,6 +1265,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     };
     connect(loadSelected, &QPushButton::clicked, this, [trackLibrary, loadLibraryItem] {
         loadLibraryItem(trackLibrary->currentItem());
+    });
+    syncBrowseRange();
+    connect(trackLibrary, &QListWidget::currentRowChanged, this, [browseDial](int row) {
+        if (row < 0) return;
+        const QSignalBlocker blocker(browseDial);
+        browseDial->setValue(row);
     });
     connect(trackLibrary, &QListWidget::itemDoubleClicked, this, [loadLibraryItem](QListWidgetItem *item) {
         loadLibraryItem(item);
