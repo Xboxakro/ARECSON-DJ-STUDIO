@@ -2620,19 +2620,22 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *voiceReverb = addVoiceSlider("REVERB", 90, 0);
     auto *voiceCharacter = new QComboBox(voiceFxPage); voiceCharacter->addItems({"CLEAN", "RADIO", "DISTORTION", "ROBOT"}); voiceCharacter->setEnabled(false);
     voiceFxLayout->addWidget(new QLabel("CARÁCTER DE VOZ", voiceFxPage)); voiceFxLayout->addWidget(voiceCharacter);
-    auto *voiceNote = new QLabel("Pitch/Formant y filtro vocal dedicado requieren nuevos parámetros DSP; quedan pendientes.", voiceFxPage); voiceNote->setWordWrap(true); voiceNote->setStyleSheet("color:#91a0b6;font-size:8px;"); voiceFxLayout->addWidget(voiceNote);
+    auto *voiceFilter = new QComboBox(voiceFxPage); voiceFilter->addItems({"FILTER OFF", "HIGH-PASS · 120 Hz", "BAND-PASS · VOZ", "LOW-PASS · 1.2 kHz"}); voiceFilter->setEnabled(false);
+    voiceFxLayout->addWidget(new QLabel("FILTRO VOCAL", voiceFxPage)); voiceFxLayout->addWidget(voiceFilter);
+    auto *voiceNote = new QLabel("Pitch/Formant independiente requiere un procesador de cambio de tono con preservación de envolvente espectral; no se simula con un simple filtro.", voiceFxPage); voiceNote->setWordWrap(true); voiceNote->setStyleSheet("color:#91a0b6;font-size:8px;"); voiceFxLayout->addWidget(voiceNote);
     auto *voiceMeterTimer = new QTimer(voiceFxPage); voiceMeterTimer->setInterval(40);
     connect(voiceMeterTimer, &QTimer::timeout, voiceFxPage, [this, voiceMeter] { voiceMeter->setValue(qRound(std::clamp(engine.microphonePeak(), 0.0f, 1.0f) * 1000.0f)); }); voiceMeterTimer->start();
-    connect(voiceInput, qOverload<int>(&QComboBox::currentIndexChanged), voiceFxPage, [this, voiceInput, voiceStatus, voiceOn, voiceGain, voiceEcho, voiceReverb, voiceCharacter](int index) {
+    connect(voiceInput, qOverload<int>(&QComboBox::currentIndexChanged), voiceFxPage, [this, voiceInput, voiceStatus, voiceOn, voiceGain, voiceEcho, voiceReverb, voiceCharacter, voiceFilter](int index) {
         const bool opened = engine.startMicrophone(index == 0 ? -1 : index - 1);
         voiceStatus->setText(opened ? QString("Entrada activa: %1").arg(voiceInput->currentText()) : "No se pudo abrir la entrada seleccionada.");
-        voiceOn->setEnabled(opened); voiceGain->setEnabled(opened); voiceEcho->setEnabled(opened); voiceReverb->setEnabled(opened); voiceCharacter->setEnabled(opened); if (!opened) voiceOn->setChecked(false);
+        voiceOn->setEnabled(opened); voiceGain->setEnabled(opened); voiceEcho->setEnabled(opened); voiceReverb->setEnabled(opened); voiceCharacter->setEnabled(opened); voiceFilter->setEnabled(opened); if (!opened) voiceOn->setChecked(false);
     });
     connect(voiceOn, &QCheckBox::toggled, this, [this](bool on) { engine.setMicrophoneEnabled(on); });
     connect(voiceGain, &QSlider::valueChanged, this, [this](int value) { engine.setMicrophoneGain(value / 100.0f); });
     connect(voiceEcho, &QSlider::valueChanged, this, [this](int value) { engine.setMicrophoneEcho(value / 100.0f); });
     connect(voiceReverb, &QSlider::valueChanged, this, [this](int value) { engine.setMicrophoneReverb(value / 100.0f); });
     connect(voiceCharacter, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int index) { engine.setMicrophoneEffect(index); });
+    connect(voiceFilter, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int index) { engine.setMicrophoneFilter(index); });
     leftTabs->addTab(voiceFxPage, "VOICE FX");
     auto *samplesPage = new QWidget(leftTabs);
     auto *samplesLayout = new QVBoxLayout(samplesPage);
