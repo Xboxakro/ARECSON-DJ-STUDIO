@@ -2962,7 +2962,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
                     fx4Button->setChecked(id == 4);
                 }
             });
-            connect(wetSlider, &QSlider::valueChanged, &dialog, [deck, fxSelected, fxWet, wetLabel](int value) {
+            connect(wetSlider, &QSlider::valueChanged, &dialog, [deck, fxSelected, fxWet, fxParameter, wetLabel](int value) {
                 *fxWet = static_cast<float>(value) / 100.0f;
                 wetLabel->setText(QString("DRY / WET · %1%").arg(value));
                 deck->setFx(*fxSelected, *fxSelected == 0 ? 0.0f : *fxWet, *fxParameter);
