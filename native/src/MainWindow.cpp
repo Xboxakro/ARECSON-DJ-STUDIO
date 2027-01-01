@@ -736,16 +736,65 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         button->setStyleSheet("QPushButton{background:#202838;color:#edf0fa;border:1px solid #59647a;border-radius:5px;font-size:10px;font-weight:900;padding:5px 9px;} QPushButton:hover{background:#344158;border-color:#aebbd2;} QPushButton:pressed{background:#151c29;}");
     }
-    browseRow->addWidget(loadDeckAButton, 1);
-    browseRow->addWidget(browseControl, 1);
-    browseRow->addWidget(loadDeckBButton, 1);
+    browseRow->addStretch(1);
+    browseRow->addWidget(browseControl, 0, Qt::AlignHCenter);
+    browseRow->addStretch(1);
     mixLayout->addLayout(browseRow);
+
+    // LOAD keys sit directly below the centred BROWSE dial, as on the
+    // physical top panel, instead of flanking the dial.
+    auto *loadRow = new QHBoxLayout;
+    loadRow->setSpacing(8);
+    loadRow->addWidget(loadDeckAButton, 1);
+    loadRow->addWidget(loadDeckBButton, 1);
+    mixLayout->addLayout(loadRow);
     connect(loadDeckAButton, &QPushButton::clicked, this, [this] {
         if (leftWaveform) loadTrackIntoDeck(&leftDeck, leftWaveform);
     });
     connect(loadDeckBButton, &QPushButton::clicked, this, [this] {
         if (rightWaveform) loadTrackIntoDeck(&rightDeck, rightWaveform);
     });
+
+    // Main and headphone gain dials belong in the upper centre mixer area.
+    auto *gainRow = new QHBoxLayout;
+    gainRow->setSpacing(12);
+    auto *mainGainColumn = new QVBoxLayout;
+    auto *cueGainColumn = new QVBoxLayout;
+    mainGainColumn->setSpacing(2);
+    cueGainColumn->setSpacing(2);
+    auto *masterLabel = new QLabel("MAIN GAIN");
+    masterLabel->setAlignment(Qt::AlignHCenter);
+    masterLabel->setStyleSheet("color:#ffb18f;font-weight:900;letter-spacing:1px");
+    mainGainColumn->addWidget(masterLabel);
+    masterVolume = new QDial;
+    masterVolume->setRange(0,100);
+    masterVolume->setValue(85);
+    masterVolume->setNotchesVisible(true);
+    masterVolume->setWrapping(false);
+    masterVolume->setMinimumSize(38,38);
+    masterVolume->setMaximumSize(48,48);
+    masterVolume->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+    masterVolume->setToolTip("Ganancia general de salida · MAIN GAIN");
+    mainGainColumn->addWidget(masterVolume, 0, Qt::AlignHCenter);
+
+    auto *cueVolLabel = new QLabel("CUE GAIN");
+    cueVolLabel->setAlignment(Qt::AlignHCenter);
+    cueVolLabel->setStyleSheet("color:#aeb6ca;font-size:9px;font-weight:800");
+    cueGainColumn->addWidget(cueVolLabel);
+    cueVolume = new QDial;
+    cueVolume->setRange(0,100);
+    cueVolume->setValue(85);
+    cueVolume->setNotchesVisible(true);
+    cueVolume->setWrapping(false);
+    cueVolume->setMinimumSize(38,38);
+    cueVolume->setMaximumSize(48,48);
+    cueVolume->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+    cueVolume->setToolTip("Ganancia de auriculares · CUE GAIN");
+    cueGainColumn->addWidget(cueVolume, 0, Qt::AlignHCenter);
+
+    gainRow->addLayout(mainGainColumn, 1);
+    gainRow->addLayout(cueGainColumn, 1);
+    mixLayout->addLayout(gainRow);
 
     auto *channelRow = new QHBoxLayout;
     auto buildChannelStrip = [this, channelRow](const QString &title, Deck *deck,
@@ -886,21 +935,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     buildChannelStrip("DECK B", &rightDeck, "_B", &rightVolume, &rightMeter);
     mixLayout->addLayout(channelRow, 1);
 
-    auto *masterLabel = new QLabel("MAIN GAIN");
-    masterLabel->setAlignment(Qt::AlignHCenter);
-    masterLabel->setStyleSheet("color:#ffb18f;font-weight:900;letter-spacing:1px");
-    mixLayout->addWidget(masterLabel);
-    masterVolume = new QDial;
-    masterVolume->setRange(0,100);
-    masterVolume->setValue(85);
-    masterVolume->setNotchesVisible(true);
-    masterVolume->setWrapping(false);
-    masterVolume->setMinimumSize(38,38);
-    masterVolume->setMaximumSize(48,48);
-    masterVolume->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-    masterVolume->setToolTip("Ganancia general de salida · MAIN GAIN");
-    mixLayout->addWidget(masterVolume, 0, Qt::AlignHCenter);
-
     auto *crossTitle = new QLabel("CROSSFADER");
     crossTitle->setAlignment(Qt::AlignHCenter);
     crossTitle->setStyleSheet("color:#c3b9ff;font-weight:900;letter-spacing:1px");
@@ -920,21 +954,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     cueMix->setValue(0);
     cueMix->setToolTip("Izquierda: solo CUE; derecha: MASTER");
     cueMix->hide();
-
-    auto *cueVolLabel = new QLabel("CUE GAIN");
-    cueVolLabel->setAlignment(Qt::AlignHCenter);
-    cueVolLabel->setStyleSheet("color:#aeb6ca;font-size:9px;font-weight:800");
-    mixLayout->addWidget(cueVolLabel);
-    cueVolume = new QDial;
-    cueVolume->setRange(0,100);
-    cueVolume->setValue(85);
-    cueVolume->setNotchesVisible(true);
-    cueVolume->setWrapping(false);
-    cueVolume->setMinimumSize(38,38);
-    cueVolume->setMaximumSize(48,48);
-    cueVolume->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-    cueVolume->setToolTip("Ganancia de auriculares · CUE GAIN");
-    mixLayout->addWidget(cueVolume, 0, Qt::AlignHCenter);
 
     // The master meter is diagnostic software feedback, not a physical
     // control or indicator on the Party Mix Live face.
