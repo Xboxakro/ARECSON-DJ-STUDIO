@@ -63,7 +63,7 @@ private:
         std::array<float, 2> lastMidDb{{999.0f, 999.0f}};
         std::array<float, 2> lastHighDb{{999.0f, 999.0f}};
         std::array<float, 2> lastFilter{{999.0f, 999.0f}};
-        static constexpr std::size_t EchoDelayFrames = 12000; // 250 ms at 48 kHz
+        static constexpr std::size_t EchoDelayFrames = 96000; // up to 2 s at 48 kHz (one beat at 30 BPM)
         std::array<std::array<float, EchoDelayFrames>, 2> echoDelay{};
         std::array<std::size_t, 2> echoIndex{{0, 0}};
         std::array<std::array<float, 4>, 2> phaserState{};
