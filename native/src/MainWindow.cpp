@@ -625,9 +625,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *recordingTime = new QLabel("00:00");
     recordingTime->setStyleSheet("color:#edf0fa;font-size:11px;font-weight:800;font-family:monospace;border:0;background:transparent;");
     auto *recordingButton = new QPushButton("GRABAR");
+    recordingButton->setCheckable(true);
     recordingButton->setCursor(Qt::PointingHandCursor);
     recordingButton->setFixedSize(82, 25);
-    recordingButton->setStyleSheet("QPushButton{background:#292f43;color:#edf0fa;border:1px solid #59647b;border-radius:4px;font-size:9px;font-weight:900;padding:3px 7px;} QPushButton:hover{background:#39435b;}");
+    recordingButton->setStyleSheet("QPushButton{background:#292f43;color:#edf0fa;border:1px solid #59647b;border-radius:4px;font-size:9px;font-weight:900;padding:3px 7px;} QPushButton:hover{background:#39435b;} QPushButton:checked{background:#8d303b;color:#fff;border:2px solid #ff9ca5;}");
     recordLayout->addWidget(recordIndicator);
     recordLayout->addWidget(recordingTime);
     recordLayout->addWidget(recordingButton);
@@ -1319,6 +1320,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         static bool recordingDropWarningWasPresent = false;
         static bool recordingLimitWarningWasPresent = false;
         const bool recordingNow = engine.isRecording();
+        // The record key LED follows the engine state, not the last mouse click.
+        recordingButton->setChecked(recordingNow);
         const bool recordingFailureNow = engine.recordingFailed();
         const auto droppedRecordingFrames = engine.recordingDroppedFrames();
         const bool recordingLimitNow = engine.recordingLimitReached();
