@@ -2303,9 +2303,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     bpmMatchTitle->setStyleSheet("color:#f0eaff;font-size:14px;font-weight:900;letter-spacing:1px;padding:3px 0;");
     bpmMatchLayout->addWidget(bpmMatchTitle);
     auto *bpmDeckRow = new QHBoxLayout;
+    bpmDeckRow->setSpacing(14);
     auto makeBpmCard = [bpmMatchPage](const QString &deckName, QLabel **tempoOut, QLabel **trackOut) {
         auto *card = new QFrame(bpmMatchPage);
-        card->setMinimumHeight(112);
+        card->setMinimumSize(300, 128);
+        card->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
         card->setStyleSheet("QFrame{background:#080e1b;border:2px solid #53627f;border-radius:10px;}");
         auto *v = new QVBoxLayout(card);
         v->setContentsMargins(12, 9, 12, 9);
@@ -2318,8 +2320,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         tempo->setStyleSheet("color:#ffffff;background:#293449;font-size:32px;font-weight:1000;border:1px solid #71809b;border-radius:7px;padding:3px 8px;");
         auto *track = new QLabel("SIN PISTA");
         track->setAlignment(Qt::AlignCenter);
-        track->setStyleSheet("color:#d5deef;font-size:10px;font-weight:800;border:0;");
+        track->setWordWrap(true);
+        track->setMinimumHeight(30);
+        track->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
+        track->setStyleSheet("color:#d5deef;font-size:10px;font-weight:800;border:0;padding:2px 6px;");
         track->setTextInteractionFlags(Qt::NoTextInteraction);
+        track->setToolTip("Nombre completo de la pista cargada en este deck.");
         v->addWidget(name);
         v->addWidget(tempo);
         v->addWidget(track);
