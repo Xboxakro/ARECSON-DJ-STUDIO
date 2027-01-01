@@ -3082,7 +3082,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     }
     // Keep pad legends honest: no pad should say HOT CUE while it is
     // actually setting a loop point or selecting a beat loop.
-    *refreshPadLabels = [padButtons, currentPadMode, this, deck] {
+    *refreshPadLabels = [padButtons, currentPadMode, this, deck, fxSelected] {
         for (int i = 0; i < padButtons.size(); ++i) {
             QString label;
             QString tip;
