@@ -796,6 +796,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             auto *value = new QLabel("5");
             value->setAlignment(Qt::AlignHCenter);
             value->setStyleSheet("font-size:10px;color:#edf0fa;font-weight:800");
+            value->hide(); // Numeric readout is not printed on the physical decal.
             cell->addWidget(caption);
             cell->addWidget(dial, 0, Qt::AlignHCenter);
             cell->addWidget(value);
