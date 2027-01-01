@@ -2461,7 +2461,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         const QString padAction = QString("HOTCUE_%1%2").arg(deck == &leftDeck ? "A" : "B").arg(i + 1);
         midiButtons.insert(padAction, pad);
         connect(pad,&QPushButton::clicked,this,[this,deck,i,pad,currentPadMode,padButtons,samplePlayers,samplePaths,deckSamplePrefix]{
-            if (!deck->isLoaded()) {
+            if (!deck->isLoaded() && *currentPadMode != "SAMPLE") {
                 pad->setChecked(false);
                 return;
             }
