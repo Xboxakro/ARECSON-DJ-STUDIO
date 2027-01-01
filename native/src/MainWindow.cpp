@@ -84,6 +84,12 @@ public:
         setAttribute(Qt::WA_OpaquePaintEvent);
         setAutoFillBackground(false);
     }
+    void setMode(int mode)
+    {
+        mode_ = qBound(0, mode, 2);
+        update();
+    }
+
 protected:
     void paintEvent(QPaintEvent *) override
     {
@@ -737,7 +743,7 @@ public:
         setAttribute(Qt::WA_OpaquePaintEvent);
         timer_.setInterval(33);
         QObject::connect(&timer_, &QTimer::timeout, this, [this] {
-            phase_ += 0.045;
+            phase_ += mode_ == 1 ? 0.012 : 0.045;
             update();
         });
         timer_.start();
@@ -773,12 +779,13 @@ protected:
         const std::array<qreal, 3> hues{{330.0, 195.0, 275.0}};
         p.setCompositionMode(QPainter::CompositionMode_Screen);
         for (int i = 0; i < 3; ++i) {
-            const qreal pulse = .12 + energy[static_cast<std::size_t>(i)] * .88;
-            const qreal sway = std::sin(phase_ * (i == 1 ? .72 : 1.0) + i * 2.1) * w * .035;
+            const qreal rawPulse = .12 + energy[static_cast<std::size_t>(i)] * .88;
+            const qreal pulse = mode_ == 1 ? .18 + rawPulse * .34 : rawPulse;
+            const qreal sway = std::sin(phase_ * (i == 1 ? .72 : 1.0) + i * 2.1) * w * (mode_ == 1 ? .012 : .035);
             const qreal x = w * centres[static_cast<std::size_t>(i)] + sway;
             const qreal spread = w * (.055 + pulse * .045);
             QColor core = QColor::fromHsvF(std::fmod(hues[static_cast<std::size_t>(i)] / 360.0 + phase_ * .012, 1.0), .88, 1.0);
-            const int alpha = 45 + qRound(pulse * 150.0);
+            const int alpha = mode_ == 1 ? 30 + qRound(pulse * 75.0) : 45 + qRound(pulse * 150.0);
 
             QRadialGradient pool(QPointF(x, h * .91), spread * 3.6);
             QColor poolColor = core; poolColor.setAlpha(alpha / 2);
@@ -813,7 +820,7 @@ protected:
 
         // Tiny high-frequency sparkles; no flashing full-screen white frames.
         const float sparkle = std::max(energy[1], energy[2]);
-        if (sparkle > .08f) {
+        if (mode_ != 1 && sparkle > .08f) {
             QColor spark(210, 230, 255, qRound(sparkle * 65));
             p.setPen(QPen(spark, 1.0));
             for (int i = 0; i < 18; ++i) {
@@ -828,6 +835,7 @@ protected:
 private:
     AudioEngine *audio_ = nullptr;
     QTimer timer_;
+    int mode_ = 0;
     qreal phase_ = 0.0;
 };
 
@@ -1703,12 +1711,31 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         partyTitle->setStyleSheet("color:#e8d8ff;font-size:11px;font-weight:900;letter-spacing:3px;");
         topBar->addWidget(partyTitle);
         topBar->addStretch(1);
+        auto *visualizer = new PartyModeVisualizer(&engine, partyWindow);
+        auto *modeGroup = new QButtonGroup(partyWindow);
+        modeGroup->setExclusive(true);
+        const std::array<QString, 3> modeNames{{"CLUB", "AMBIENT", "STROBE"}};
+        for (int mode = 0; mode < 3; ++mode) {
+            auto *modeButton = new QPushButton(modeNames[static_cast<std::size_t>(mode)]);
+            modeButton->setCheckable(true);
+            modeButton->setChecked(mode == 0);
+            modeButton->setCursor(Qt::PointingHandCursor);
+            modeButton->setStyleSheet(
+                "QPushButton{background:#111522;color:#aab5ca;border:1px solid #3c4560;"
+                "border-radius:6px;padding:7px 12px;font-size:9px;font-weight:900;}"
+                "QPushButton:checked{background:#49275e;color:#fff;border-color:#cf7dff;}"
+                "QPushButton:hover{border-color:#cf7dff;}");
+            modeGroup->addButton(modeButton, mode);
+            topBar->addWidget(modeButton);
+        }
+        QObject::connect(modeGroup, &QButtonGroup::idClicked, visualizer,
+                         [visualizer](int mode) { visualizer->setMode(mode); });
         auto *exitParty = new QPushButton("SALIR  ✕");
         exitParty->setCursor(Qt::PointingHandCursor);
         exitParty->setStyleSheet("QPushButton{background:#21162e;color:#f3eaff;border:1px solid #77529b;border-radius:7px;padding:8px 18px;font-weight:800;} QPushButton:hover{background:#59366f;}");
         topBar->addWidget(exitParty);
         partyLayout->addLayout(topBar);
-        partyLayout->addWidget(new PartyModeVisualizer(&engine, partyWindow), 1);
+        partyLayout->addWidget(visualizer, 1);
         connect(exitParty, &QPushButton::clicked, partyWindow, &QDialog::accept);
         partyWindow->showFullScreen();
     });
