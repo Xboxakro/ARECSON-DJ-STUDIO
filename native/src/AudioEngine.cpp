@@ -930,6 +930,8 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
         mixer_.process(a.data(), b.data(), mixed.data(), count, fourChannel ? cue.data() : nullptr, cueA, cueB);
         acidSynth_.setTempo(activeDeckBpm());
         acidSynth_.render(mixed.data(), count);
+        for (std::size_t i = 0; i < count * 2; ++i)
+            mixed[i] = std::clamp(mixed[i], -1.0f, 1.0f);
         const bool voiceOn = microphoneEnabled_.load(std::memory_order_acquire);
         const float voiceGain = microphoneGain_.load(std::memory_order_relaxed);
         const float echoAmount = microphoneEcho_.load(std::memory_order_relaxed);
