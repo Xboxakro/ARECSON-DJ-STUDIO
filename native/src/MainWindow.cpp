@@ -246,6 +246,77 @@ protected:
                        Qt::AlignLeft|Qt::AlignVCenter, side == 0 ? "A  /  SPECTRUM" : "B  /  SPECTRUM");
         }
 
+        // Draw the controls as part of the faceplate while leaving the real
+        // Qt widgets above them as transparent, fully interactive hit zones.
+        for (QDial *dial : findChildren<QDial*>()) {
+            const QPoint origin = dial->mapTo(this, QPoint(0, 0));
+            const qreal side = qMin(dial->width(), dial->height()) * .88;
+            QRectF r(origin.x() + (dial->width()-side)/2,
+                     origin.y() + (dial->height()-side)/2, side, side);
+            QRadialGradient knob(r.center(), side*.62);
+            knob.setColorAt(0, QColor("#56657a"));
+            knob.setColorAt(.42, QColor("#263448"));
+            knob.setColorAt(.82, QColor("#111a27"));
+            knob.setColorAt(1, QColor("#060b12"));
+            p.setPen(QPen(QColor("#8192aa"), 1.1));
+            p.setBrush(knob);
+            p.drawEllipse(r);
+            p.setPen(QPen(QColor("#4b5c73"), 1));
+            p.setBrush(Qt::NoBrush);
+            p.drawEllipse(r.adjusted(side*.12,side*.12,-side*.12,-side*.12));
+            const qreal fraction = dial->maximum() > dial->minimum()
+                ? qreal(dial->value()-dial->minimum()) / (dial->maximum()-dial->minimum()) : .5;
+            const qreal angle = (135.0 + fraction*270.0) * 3.141592653589793 / 180.0;
+            QPointF c = r.center();
+            p.setPen(QPen(QColor("#6ce2d0"), 2.4, Qt::SolidLine, Qt::RoundCap));
+            p.drawLine(c, QPointF(c.x()+std::cos(angle)*side*.34,
+                                  c.y()+std::sin(angle)*side*.34));
+        }
+
+        for (QSlider *slider : findChildren<QSlider*>()) {
+            if (slider->objectName() != "pitchFader") continue;
+            const QPoint origin = slider->mapTo(this, QPoint(0, 0));
+            QRectF r(origin.x(), origin.y(), slider->width(), slider->height());
+            const qreal cx = r.center().x();
+            p.setPen(QPen(QColor("#050a11"), 7, Qt::SolidLine, Qt::RoundCap));
+            p.drawLine(QPointF(cx,r.top()+7), QPointF(cx,r.bottom()-7));
+            p.setPen(QPen(QColor("#71839a"), 1.2));
+            p.drawLine(QPointF(cx,r.top()+7), QPointF(cx,r.bottom()-7));
+            const qreal f = slider->maximum() > slider->minimum()
+                ? qreal(slider->value()-slider->minimum())/(slider->maximum()-slider->minimum()) : .5;
+            const qreal y = r.bottom()-7-f*(r.height()-14);
+            QLinearGradient cap(r.left()+3,y-9,r.right()-3,y+9);
+            cap.setColorAt(0,QColor("#d5deeb"));
+            cap.setColorAt(.45,QColor("#596a80"));
+            cap.setColorAt(1,QColor("#263449"));
+            p.setPen(QPen(QColor("#aab8ca"),1));
+            p.setBrush(cap);
+            p.drawRoundedRect(QRectF(cx-11,y-8,22,16),4,4);
+        }
+
+        for (QPushButton *button : findChildren<QPushButton*>()) {
+            const QString object = button->objectName();
+            if (!object.startsWith("physicalPad_") &&
+                object != "physicalPadMode" && object != "play") continue;
+            const QPoint origin = button->mapTo(this, QPoint(0, 0));
+            QRectF r(origin.x(), origin.y(), button->width(), button->height());
+            const bool active = button->isChecked();
+            QLinearGradient key(r.topLeft(), r.bottomRight());
+            key.setColorAt(0, active ? QColor("#57d9c8") : QColor("#45536a"));
+            key.setColorAt(.12, active ? QColor("#245e61") : QColor("#29374a"));
+            key.setColorAt(1, QColor("#101925"));
+            p.setPen(QPen(active ? QColor("#8bfff0") : QColor("#71839a"), 1.2));
+            p.setBrush(key);
+            p.drawRoundedRect(r.adjusted(1,1,-1,-1), object == "play" ? 7 : 5,
+                              object == "play" ? 7 : 5);
+            p.setPen(active ? QColor("#eafffb") : QColor("#c2cede"));
+            QFont keyFont("Sans Serif", qMax(7,qRound(r.height()*.28)), QFont::Bold);
+            p.setFont(keyFont);
+            const QString label = object == "play" ? "▶" :
+                object == "physicalPadMode" ? "▦" : button->text();
+            p.drawText(r, Qt::AlignCenter, label);
+        }
+
         // ARECSON signature engraved into the lower centre lip.
         p.setPen(QColor("#9cabc0"));
         QFont signature("Sans Serif", qMax(7, qRound(h * .013)), QFont::Bold);
@@ -916,6 +987,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     masterLabel->setStyleSheet("color:#ffb18f;font-weight:900;letter-spacing:1px");
     mainGainColumn->addWidget(masterLabel);
     masterVolume = new PhotoDial;
+    masterVolume->setObjectName("physicalMasterGain");
     masterVolume->setRange(0,100);
     masterVolume->setValue(85);
     masterVolume->setNotchesVisible(false);
@@ -933,6 +1005,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     cueVolLabel->setStyleSheet("color:#aeb6ca;font-size:9px;font-weight:800");
     cueGainColumn->addWidget(cueVolLabel);
     cueVolume = new PhotoDial;
+    cueVolume->setObjectName("physicalCueGain");
     cueVolume->setRange(0,100);
     cueVolume->setValue(85);
     cueVolume->setNotchesVisible(false);
@@ -2043,6 +2116,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     QList<QPushButton*> padButtons;
     for (int i=0; i<4; ++i) {
         auto *pad = new QPushButton(QString::number(i+1));
+        pad->setObjectName(QString("physicalPad_%1_%2").arg(deck == &leftDeck ? "A" : "B").arg(i + 1));
         pad->setCheckable(true);
         pad->setMinimumSize(58, 46);
         pad->setMaximumSize(92, 70);
