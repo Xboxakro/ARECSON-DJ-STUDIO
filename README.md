@@ -10,7 +10,7 @@ Aplicación DJ nativa de dos decks para Windows 10/11 y Linux x86_64, desarrolla
 - Volumen por canal, volumen master y crossfader.
 - Pitch por deck, ecualización LOW/MID/HIGH y filtro.
 - Hot Cues y loops básicos (1, 2, 4 y 8 beats).
-- Modo EFFECT con filtros low-pass/high-pass y repetición de 1 beat. FX4 añade un echo estéreo de 250 ms con realimentación en el espacio adicional del deck derecho; sigue siendo una sección de efectos en desarrollo, no un rack DJ completo.
+- ARECSON FX STUDIO por deck: cuatro algoritmos DSP seleccionables (Echo, Reverb, Flanger y Phaser), control Dry/Wet y acceso desde la interfaz de cada deck. FX4 ofrece acceso rápido al Phaser en el espacio adicional del deck derecho. Requiere validación auditiva con música real.
 - Análisis automático de BPM por deck en segundo plano; el resultado se calcula sobre el audio cargado y puede tardar unos segundos.
 - Ocho slots de samples one-shot (cuatro por deck): WAV/MP3/FLAC/AIFF, hasta 30 segundos por slot, disparo one-shot en la primera pulsación y ruteo por el canal de deck correspondiente (ganancia y crossfader).
 - Entrada MIDI mediante RtMidi en Linux y WinMM en Windows.
@@ -43,7 +43,7 @@ El éxito de compilación no certifica que el programa esté terminado. El proye
 - Comparar la interfaz con la controladora física para certificar la correspondencia visual 1:1; la calcomanía fotográfica fiel sigue pendiente y la interfaz actual aún usa una cara vectorial.
 - SYNC básico ya aplica ajuste de BPM y una fase aproximada basada en el inicio de cada archivo. No equivale todavía a un beatgrid/downbeat detectado: validar con música real y mejorar la alineación antes de considerarlo definitivo.
 
-Las pruebas DSP actuales cubren el núcleo de mezcla de audio, no sustituyen las pruebas de hardware ni las escuchas reales.
+Las pruebas DSP cubren el núcleo de mezcla y comprueban que los cuatro algoritmos FX procesan audio finito; no sustituyen las pruebas de hardware ni las escuchas reales.
 
 ## Instalador de Windows
 
