@@ -846,12 +846,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         if (pflButton) {
             pflButton->setText("PFL");
             pflButton->setToolTip("Preescucha (PFL) del canal en auriculares");
-            pflButton->setMinimumSize(34, 24);
-            pflButton->setMaximumHeight(28);
-            pflButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+            pflButton->setFixedSize(30, 30);
+            pflButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
             pflButton->setStyleSheet(
-                "QPushButton{background:#241522;color:#ff8cbd;border:1px solid #8e3b68;border-radius:4px;font-size:9px;font-weight:900;}"
-                "QPushButton:checked{background:#ed4b91;color:#190711;border:2px solid #ffb5d5;}");
+                "QPushButton{background:#241522;color:#ff8cbd;border:1px solid #8e3b68;border-radius:15px;font-size:8px;font-weight:900;}"
+                "QPushButton:checked{background:#ed4b91;color:#190711;border:2px solid #ffb5d5;border-radius:15px;}");
             // Keep the two PFL keys together in the centre of the mixer,
             // below the channel strips, rather than at the top of each strip.
             pflRow->addWidget(pflButton, 1);
