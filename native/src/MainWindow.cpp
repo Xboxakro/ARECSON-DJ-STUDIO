@@ -428,8 +428,6 @@ public:
             markerAngle_ = std::fmod(markerAngle_ + 6.534, 360.0);
             update();
         });
-        meterTimer_->setInterval(33);
-        connect(meterTimer_, &QTimer::timeout, this, qOverload<>(&JogPlatterWidget::update));
     }
     QSize sizeHint() const override { return QSize(340, 340); }
     bool hasHeightForWidth() const override { return true; }
@@ -440,11 +438,6 @@ public:
         playing_ = playing;
         if (playing_ && !touched_) spinTimer_->start();
         else spinTimer_->stop();
-    }
-    void setMeterSource(std::function<float()> source) {
-        meterSource_ = std::move(source);
-        if (meterTimer_) meterTimer_->start();
-        update();
     }
     void setHardwareTouch(bool touched) {
         touched_ = touched;
@@ -475,36 +468,24 @@ protected:
         p.setBrush(touched_ ? QColor("#ffbd78") : QColor("#d9fff8"));
         p.drawEllipse(outer, 2.5, 2.5);
 
-        // Compact stereo VU in the jog's centre hub. Signal level is taken
-        // directly from the matching deck peak; red is the working scale and
-        // blue marks the upper danger region.
-        if (meterSource_) {
-            const qreal level = std::clamp<qreal>(meterSource_(), 0.0, 1.0);
-            const qreal hubD = d * .29;
-            const qreal barW = hubD * .19;
-            const qreal barH = hubD * .68;
-            const qreal gap = hubD * .12;
-            const qreal left = c.x() - barW - gap/2.0;
-            const qreal top = c.y() - barH/2.0;
-            p.setPen(QPen(QColor("#74849a"), 0.8));
-            p.setBrush(QColor("#080d15"));
-            p.drawRoundedRect(QRectF(c.x()-hubD/2, c.y()-hubD/2, hubD, hubD), hubD*.18, hubD*.18);
-            const int segments = 10;
-            const qreal segmentGap = barH * .025;
-            const qreal segmentH = (barH - segmentGap*(segments-1)) / segments;
-            for (int channel=0; channel<2; ++channel) {
-                const qreal x = left + channel*(barW+gap);
-                for (int n=0; n<segments; ++n) {
-                    const qreal y = top + barH - (n+1)*segmentH - n*segmentGap;
-                    const bool active = (n+1) <= qRound(level*segments);
-                    const bool danger = n >= 8;
-                    const QColor lit = danger ? QColor("#258bff") : QColor("#ff263f");
-                    p.setPen(Qt::NoPen);
-                    p.setBrush(active ? lit : QColor("#202a38"));
-                    p.drawRoundedRect(QRectF(x,y,barW,segmentH), 1.2, 1.2);
-                }
-            }
-        }
+        // Static ARECSON hub badge: the logo stays upright while the platter marker rotates.
+        const qreal hubD = d * .29;
+        const QRectF hub(c.x()-hubD/2, c.y()-hubD/2, hubD, hubD);
+        QRadialGradient hubShade(c.x()-hubD*.18, c.y()-hubD*.22, hubD*.78);
+        hubShade.setColorAt(0.0, QColor("#27384b"));
+        hubShade.setColorAt(0.62, QColor("#101a28"));
+        hubShade.setColorAt(1.0, QColor("#070c14"));
+        p.setPen(QPen(QColor("#6b819b"), 1.0));
+        p.setBrush(hubShade);
+        p.drawEllipse(hub);
+        p.setPen(QPen(QColor("#62d9c8"), 1.2));
+        p.drawEllipse(hub.adjusted(hubD*.10, hubD*.10, -hubD*.10, -hubD*.10));
+        QFont hubFont("Sans Serif", qMax(5, qRound(hubD*.19)), QFont::Black);
+        hubFont.setLetterSpacing(QFont::AbsoluteSpacing, .6);
+        p.setFont(hubFont);
+        p.setPen(QColor("#e4f5f5"));
+        p.drawText(hub.adjusted(1, 0, -1, 0), Qt::AlignCenter, "ARECSON");
+
     }
     void mousePressEvent(QMouseEvent *e) override
     {
@@ -558,8 +539,6 @@ private:
     QElapsedTimer motionClock_;
     QTimer *motionStopTimer_ = nullptr;
     QTimer *spinTimer_ = nullptr;
-    QTimer *meterTimer_ = new QTimer(this);
-    std::function<float()> meterSource_;
     bool playing_=false;
     bool touched_=false;
 };
@@ -2121,8 +2100,6 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // Transport controls occupy their own horizontal bank below the platter.
     auto *jog = new JogPlatterWidget;
     jog->setObjectName(deck == &leftDeck ? "jogPlatterA" : "jogPlatterB");
-    const int vuDeckIndex = deck == &leftDeck ? 0 : 1;
-    jog->setMeterSource([this, vuDeckIndex] { return engine.deckPeak(vuDeckIndex); });
     if (deck == &leftDeck) leftJogWidget = jog; else rightJogWidget = jog;
     // The platter is placed beside its physical performance controls below,
     // rather than floating alone above them.
