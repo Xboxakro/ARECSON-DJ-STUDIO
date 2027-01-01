@@ -47,6 +47,7 @@
 #include <QSignalBlocker>
 #include <QDockWidget>
 #include <QStackedWidget>
+#include <QTabWidget>
 #include <QMediaDevices>
 #include <QAudioDevice>
 #include <QDrag>
@@ -2032,6 +2033,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     rgbPreview->setStyleSheet("color:#8e9bb0;font-size:9px;font-weight:900;border:0;");
     rightPortsLayout->addWidget(rgbPreview);
     auto *rgbToggle = new QPushButton("RGB  OFF");
+    rgbToggle->setObjectName("arecsonRgbToggle");
     rgbToggle->setCheckable(true);
     rgbToggle->setCursor(Qt::PointingHandCursor);
     rgbToggle->setMinimumHeight(36);
@@ -2656,13 +2658,116 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     // in the central work area.
     addDockWidget(Qt::LeftDockWidgetArea, libraryDock);
     resizeDocks({libraryDock}, {320}, Qt::Horizontal);
-    auto *loopDock = new QDockWidget("CONTROL DE BUCLES", this);
-    loopDock->setObjectName("loopControlDock");
-    loopDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
-    loopDock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
-    loopDock->setMinimumWidth(220);
-    loopDock->setWidget(loopPage);
-    addDockWidget(Qt::RightDockWidgetArea, loopDock);
+    // Unified right-side performance workspace: the Numark controller itself
+    // remains untouched. The dock only adds software tools around it.
+    auto *toolsDock = new QDockWidget("ARECSON PERFORMANCE", this);
+    toolsDock->setObjectName("performanceToolsDock");
+    toolsDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+    toolsDock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
+    toolsDock->setMinimumWidth(250);
+    auto *toolsTabs = new QTabWidget(toolsDock);
+    toolsTabs->setObjectName("performanceToolsTabs");
+    toolsTabs->setDocumentMode(true);
+    toolsTabs->setStyleSheet(
+        "QTabWidget::pane{border:1px solid #344158;background:#111925;}"
+        "QTabBar::tab{background:#1b2636;color:#9eafc6;padding:8px 10px;"
+        "font-size:9px;font-weight:900;border:1px solid #344158;}"
+        "QTabBar::tab:selected{background:#354866;color:#ffffff;border-bottom:2px solid #59d8cb;}");
+    toolsTabs->addTab(loopPage, "LOOPS");
+
+    auto *fxToolsPage = new QWidget(toolsTabs);
+    auto *fxToolsLayout = new QVBoxLayout(fxToolsPage);
+    fxToolsLayout->setContentsMargins(12, 12, 12, 12);
+    fxToolsLayout->setSpacing(10);
+    auto *fxToolsTitle = new QLabel("RACK DE EFECTOS");
+    fxToolsTitle->setStyleSheet("color:#d9c8ff;font-size:12px;font-weight:900;");
+    fxToolsLayout->addWidget(fxToolsTitle);
+    auto *fxToolsHint = new QLabel("Abre el rack independiente de cada deck. Los cambios se aplican al audio en tiempo real.");
+    fxToolsHint->setWordWrap(true);
+    fxToolsHint->setStyleSheet("color:#91a0b6;font-size:9px;");
+    fxToolsLayout->addWidget(fxToolsHint);
+    for (const auto &entry : {qMakePair(QString("ABRIR FX · DECK A"), QString("fxStudioA")),
+                              qMakePair(QString("ABRIR FX · DECK B"), QString("fxStudioB"))}) {
+        auto *launch = new QPushButton(entry.first, fxToolsPage);
+        launch->setMinimumHeight(42);
+        launch->setCursor(Qt::PointingHandCursor);
+        launch->setStyleSheet("QPushButton{background:#28203c;color:#e3d7ff;border:1px solid #8068b5;border-radius:6px;font-size:10px;font-weight:900;} QPushButton:hover{background:#49346c;}");
+        const QString targetName = entry.second;
+        connect(launch, &QPushButton::clicked, this, [this, targetName] {
+            if (auto *rack = findChild<QPushButton*>(targetName)) rack->click();
+            else statusBar()->showMessage("El rack FX todavía no está disponible para este deck.", 3500);
+        });
+        fxToolsLayout->addWidget(launch);
+    }
+    fxToolsLayout->addStretch(1);
+    toolsTabs->addTab(fxToolsPage, "FX");
+
+    auto *samplesPage = new QWidget(toolsTabs);
+    auto *samplesLayout = new QVBoxLayout(samplesPage);
+    samplesLayout->setContentsMargins(12, 12, 12, 12);
+    samplesLayout->setSpacing(8);
+    auto *samplesTitle = new QLabel("SAMPLE BANK · 8 SLOTS");
+    samplesTitle->setStyleSheet("color:#9fe9df;font-size:11px;font-weight:900;");
+    samplesLayout->addWidget(samplesTitle);
+    auto *samplesHint = new QLabel("Pulsa un slot para dispararlo. Si está vacío, podrás cargar un archivo de audio.");
+    samplesHint->setWordWrap(true);
+    samplesHint->setStyleSheet("color:#91a0b6;font-size:9px;");
+    samplesLayout->addWidget(samplesHint);
+    auto *sampleGrid = new QGridLayout;
+    sampleGrid->setSpacing(7);
+    for (int slot = 0; slot < 8; ++slot) {
+        auto *sampleButton = new QPushButton(
+            QString("SAMPLE %1%2").arg(slot + 1).arg(engine.sampleLoaded(slot) ? "  ✓" : "  +"),
+            samplesPage);
+        sampleButton->setMinimumHeight(42);
+        sampleButton->setCursor(Qt::PointingHandCursor);
+        sampleButton->setStyleSheet("QPushButton{background:#172d35;color:#a9eee4;border:1px solid #39766f;border-radius:6px;font-size:9px;font-weight:900;} QPushButton:hover{background:#24514e;color:white;}");
+        connect(sampleButton, &QPushButton::clicked, this, [this, slot, sampleButton] {
+            if (!engine.sampleLoaded(slot)) {
+                const QString path = QFileDialog::getOpenFileName(
+                    this, QString("Cargar SAMPLE %1").arg(slot + 1), QDir::homePath(),
+                    "Audio compatible (*.wav *.mp3 *.flac *.aiff);;Todos los archivos (*)");
+                if (path.isEmpty()) return;
+                if (!engine.loadSample(slot, path.toStdString())) {
+                    QMessageBox::warning(this, "ARECSON SAMPLE", "No se pudo cargar el archivo de audio.");
+                    return;
+                }
+                sampleButton->setText(QString("SAMPLE %1  ✓").arg(slot + 1));
+            }
+            engine.triggerSample(slot);
+            statusBar()->showMessage(QString("SAMPLE %1 disparado").arg(slot + 1), 1800);
+        });
+        sampleGrid->addWidget(sampleButton, slot / 2, slot % 2);
+    }
+    samplesLayout->addLayout(sampleGrid);
+    samplesLayout->addStretch(1);
+    toolsTabs->addTab(samplesPage, "SAMPLES");
+
+    auto *lightsPage = new QWidget(toolsTabs);
+    auto *lightsLayout = new QVBoxLayout(lightsPage);
+    lightsLayout->setContentsMargins(12, 12, 12, 12);
+    auto *lightsTitle = new QLabel("ARECSON LIGHTS");
+    lightsTitle->setStyleSheet("color:#e4b7ff;font-size:12px;font-weight:900;");
+    lightsLayout->addWidget(lightsTitle);
+    auto *lightsInfo = new QLabel("Control de la iluminación visual del software. La iluminación RGB física solo se podrá controlar con hardware compatible.");
+    lightsInfo->setWordWrap(true);
+    lightsInfo->setStyleSheet("color:#91a0b6;font-size:9px;");
+    lightsLayout->addWidget(lightsInfo);
+    auto *lightsToggle = new QPushButton("ACTIVAR / DESACTIVAR RGB");
+    lightsToggle->setMinimumHeight(42);
+    lightsToggle->setCursor(Qt::PointingHandCursor);
+    lightsToggle->setStyleSheet("QPushButton{background:#292039;color:#e8caff;border:1px solid #8e63b8;border-radius:6px;font-size:9px;font-weight:900;} QPushButton:hover{background:#49346c;}");
+    connect(lightsToggle, &QPushButton::clicked, this, [this] {
+        if (auto *toggle = findChild<QPushButton*>("arecsonRgbToggle")) toggle->click();
+        else statusBar()->showMessage("Control RGB visual no disponible.", 2500);
+    });
+    lightsLayout->addWidget(lightsToggle);
+    lightsLayout->addStretch(1);
+    toolsTabs->addTab(lightsPage, "LUCES");
+
+    toolsDock->setWidget(toolsTabs);
+    addDockWidget(Qt::RightDockWidgetArea, toolsDock);
+    resizeDocks({libraryDock, toolsDock}, {320, 280}, Qt::Horizontal);
 
     auto persistLibrary = [trackLibrary] {
         QStringList paths;
