@@ -22,7 +22,7 @@ public:
     void setEq(float lowDb, float midDb, float highDb);
     void setFilter(float amount);
     void setEcho(float amount);
-    void setFx(int effect, float wet);
+    void setFx(int effect, float wet, float parameter = 0.5f);
     void setHotCue(int slot);
     void triggerHotCue(int slot);
     bool hasHotCue(int slot) const noexcept;
