@@ -1,5 +1,7 @@
 #include "MainWindow.h"
 #include <QFileDialog>
+#include <QProcess>
+#include <QStandardPaths>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -966,28 +968,57 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         }
     )");
     auto *programMenu = menuBar()->addMenu("PROGRAMA");
-    auto *recordAction = programMenu->addAction("Grabar sesión en WAV…");
-    connect(recordAction, &QAction::triggered, this, [this] {
+    auto *recordWavAction = programMenu->addAction("Grabar sesión en WAV…");
+    connect(recordWavAction, &QAction::triggered, this, [this] {
         if (engine.isRecording()) {
-            engine.stopRecording();
-            statusBar()->showMessage("Finalizando grabación WAV…", 5000);
+            stopSessionRecording();
             return;
         }
         const QString suggested = QDir::homePath() + "/ARECSON_Sesion_" +
             QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss") + ".wav";
-        const QString path = QFileDialog::getSaveFileName(this, "Guardar grabación de la sesión",
+        QString path = QFileDialog::getSaveFileName(this, "Guardar sesión sin compresión",
             suggested, "Audio WAV estéreo (*.wav)");
         if (path.isEmpty()) return;
+        if (!path.endsWith(".wav", Qt::CaseInsensitive)) path += ".wav";
+        mp3RecordingTempPath.clear();
+        mp3RecordingFinalPath.clear();
         if (!engine.startRecording(path.toStdString())) {
             QMessageBox::warning(this, "Grabación", "No se pudo iniciar la grabación. Comprueba si ya hay una sesión grabándose.");
             return;
         }
-        statusBar()->showMessage("Preparando grabación WAV estéreo…", 5000);
+        statusBar()->showMessage("Grabando sesión master en WAV · 48 kHz / 16 bit", 5000);
     });
-    auto *stopRecordAction = programMenu->addAction("Detener grabación");
+    auto *recordMp3Action = programMenu->addAction("Grabar sesión en MP3 (320 kbps)…");
+    connect(recordMp3Action, &QAction::triggered, this, [this] {
+        if (engine.isRecording()) {
+            QMessageBox::information(this, "Grabación activa", "Detén primero la grabación actual antes de iniciar otra.");
+            return;
+        }
+        const QString ffmpeg = QStandardPaths::findExecutable("ffmpeg");
+        if (ffmpeg.isEmpty()) {
+            QMessageBox::warning(this, "MP3 no disponible",
+                "No se encuentra FFmpeg en el sistema. Instálalo para habilitar la conversión MP3. "
+                "La grabación WAV seguirá disponible.");
+            return;
+        }
+        const QString suggested = QDir::homePath() + "/ARECSON_Sesion_" +
+            QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss") + ".mp3";
+        QString finalPath = QFileDialog::getSaveFileName(this, "Guardar sesión MP3",
+            suggested, "Audio MP3 (*.mp3)");
+        if (finalPath.isEmpty()) return;
+        if (!finalPath.endsWith(".mp3", Qt::CaseInsensitive)) finalPath += ".mp3";
+        const QString tempPath = finalPath + ".recording.wav";
+        if (!engine.startRecording(tempPath.toStdString())) {
+            QMessageBox::warning(this, "Grabación", "No se pudo iniciar la grabación. Comprueba si ya hay una sesión grabándose.");
+            return;
+        }
+        mp3RecordingTempPath = tempPath;
+        mp3RecordingFinalPath = finalPath;
+        statusBar()->showMessage("Grabando sesión master · se convertirá a MP3 320 kbps al detener", 6000);
+    });
+    auto *stopRecordAction = programMenu->addAction("Detener y guardar grabación");
     connect(stopRecordAction, &QAction::triggered, this, [this] {
-        engine.stopRecording();
-        statusBar()->showMessage("Finalizando y guardando la grabación…", 5000);
+        stopSessionRecording();
     });
     programMenu->addSeparator();
     auto *exitAction = programMenu->addAction("Salir");
@@ -3533,6 +3564,65 @@ void MainWindow::updateMix()
     engine.setCrossfader(x);
     leftDeck.setGain(a);
     rightDeck.setGain(b);
+}
+
+void MainWindow::stopSessionRecording()
+{
+    if (!engine.isRecording()) return;
+    engine.stopRecording();
+    statusBar()->showMessage(mp3RecordingTempPath.isEmpty()
+        ? "Finalizando y guardando WAV…" : "Finalizando WAV y preparando MP3…", 5000);
+    QTimer::singleShot(100, this, &MainWindow::finishRecordingIfReady);
+}
+
+void MainWindow::finishRecordingIfReady()
+{
+    if (engine.isRecording()) {
+        QTimer::singleShot(100, this, &MainWindow::finishRecordingIfReady);
+        return;
+    }
+    if (mp3RecordingTempPath.isEmpty() || mp3RecordingFinalPath.isEmpty()) {
+        statusBar()->showMessage(engine.recordingFailed()
+            ? "Error al guardar la grabación WAV." : "Grabación WAV guardada.", 6000);
+        return;
+    }
+
+    const QString wavPath = mp3RecordingTempPath;
+    const QString mp3Path = mp3RecordingFinalPath;
+    mp3RecordingTempPath.clear();
+    mp3RecordingFinalPath.clear();
+    const QString ffmpeg = QStandardPaths::findExecutable("ffmpeg");
+    if (ffmpeg.isEmpty()) {
+        QMessageBox::warning(this, "Conversión MP3",
+            "No se encuentra FFmpeg. La mezcla WAV se conserva en:\\n" + wavPath);
+        return;
+    }
+
+    auto *process = new QProcess(this);
+    connect(process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
+            this, [this, process, wavPath, mp3Path](int exitCode, QProcess::ExitStatus exitStatus) {
+        const bool ok = exitStatus == QProcess::NormalExit && exitCode == 0 &&
+                        QFileInfo::exists(mp3Path) && QFileInfo(mp3Path).size() > 0;
+        if (ok) {
+            QFile::remove(wavPath);
+            statusBar()->showMessage("Sesión MP3 320 kbps guardada correctamente.", 8000);
+        } else {
+            QMessageBox::warning(this, "Conversión MP3",
+                "No se pudo crear el MP3. El WAV original se conserva en:\\n" + wavPath);
+        }
+        process->deleteLater();
+    });
+    connect(process, &QProcess::errorOccurred, this, [this, process, wavPath](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) {
+            QMessageBox::warning(this, "Conversión MP3",
+                "FFmpeg no pudo iniciarse. El WAV original se conserva en:\\n" + wavPath);
+            process->deleteLater();
+        }
+    });
+    process->start(ffmpeg, {"-y", "-i", wavPath, "-codec:a", "libmp3lame",
+                            "-b:a", "320k", "-metadata", "title=ARECSON DJ Session",
+                            "-metadata", "artist=ARECSON", "-id3v2_version", "3", mp3Path});
+    statusBar()->showMessage("Convirtiendo sesión a MP3 320 kbps…", 8000);
 }
 
 void MainWindow::loadTrackIntoDeck(Deck *deck, WaveformWidget *waveform)
