@@ -185,6 +185,22 @@ int main()
     requireNear(cueOutput[0], 0.4f, "Cue bus monitors deck A pre-crossfader");
     requireNear(cueOutput[1], -0.4f, "Cue bus preserves deck A stereo");
 
+    // The cue mix knob blends the selected PFL decks with the master preview
+    // without changing the master output itself.
+    auto cueBlendMixer = std::make_unique<AudioMixerCore>(48000.0);
+    cueBlendMixer->setMasterGain(1.0f);
+    cueBlendMixer->setCrossfader(1.0f);
+    cueBlendMixer->setCueMix(0.5f);
+    cueBlendMixer->setCueGain(0.5f);
+    float cueBlendMaster[2] = {};
+    float cueBlendOutput[2] = {};
+    cueBlendMixer->process(cueAInput, cueBInput, cueBlendMaster, 1,
+                           cueBlendOutput, true, true);
+    requireNear(cueBlendMaster[0], 0.2f, "Cue blend leaves master left unchanged");
+    requireNear(cueBlendMaster[1], 0.2f, "Cue blend leaves master right unchanged");
+    requireNear(cueBlendOutput[0], 0.2f, "Cue mix blends PFL and master preview");
+    requireNear(cueBlendOutput[1], 0.0f, "Cue mix blend preserves stereo sum");
+
     // Each FX must remain finite and measurably differ from the dry signal.
     // Comparing against a dry render prevents the input impulse itself from
     // making a broken or bypassed effect pass this test.
