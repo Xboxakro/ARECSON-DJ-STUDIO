@@ -563,7 +563,7 @@ public:
             update();
         });
     }
-    QSize sizeHint() const override { return QSize(176, 176); }
+    QSize sizeHint() const override { return QSize(184, 184); }
     bool hasHeightForWidth() const override { return true; }
     int heightForWidth(int width) const override { return width; }
     void setTouchCallback(std::function<void(bool)> callback) { touchCallback_ = std::move(callback); }
@@ -1428,8 +1428,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     // lives INSIDE the single controller shell and acts as the two-deck
     // frequency display; no speaker grilles or speaker graphics are drawn.
     diyExpansionRail->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    diyExpansionRail->setMinimumHeight(108);
-    diyExpansionRail->setMaximumHeight(120);
+    diyExpansionRail->setMinimumHeight(78);
+    diyExpansionRail->setMaximumHeight(88);
     diyExpansionRail->setAttribute(Qt::WA_TranslucentBackground);
     diyExpansionRail->setAttribute(Qt::WA_NoSystemBackground);
     diyExpansionRail->setAutoFillBackground(false);
@@ -1473,8 +1473,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         auto *frequencyLines = new FrequencyLinesWidget([this, analyzerDeck](int band) {
             return engine.frequencyLevel(analyzerDeck, band);
         }, panel);
-        frequencyLines->setMinimumHeight(76);
-        frequencyLines->setMaximumHeight(88);
+        frequencyLines->setMinimumHeight(60);
+        frequencyLines->setMaximumHeight(68);
         frequencyLines->setToolTip("Espectro de frecuencias en directo del audio de este deck.");
         frequencyLines->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         v->addWidget(frequencyLines);
@@ -3947,8 +3947,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // Reserve room beside each platter for its stereo meter and BPM badge.
     // A 180 px minimum forced the deck columns beyond their available width,
     // causing the controls and legends to overlap in the real 1920x1080 capture.
-    jog->setMinimumSize(164, 164);
-    jog->setMaximumSize(188, 188);
+    jog->setMinimumSize(176, 176);
+    jog->setMaximumSize(196, 196);
 
     // Keep each platter laterally aligned with the outside edge of its own deck:
     // left deck -> left side; right deck -> right side. Do not center the jog
