@@ -885,8 +885,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     masterMeter->setOrientation(Qt::Vertical);
     masterMeter->setRange(0,1000);
     masterMeter->setTextVisible(false);
-    masterMeter->setFixedWidth(13);
-    masterMeter->setFixedHeight(92);
+    masterMeter->setFixedWidth(11);
+    masterMeter->setMinimumHeight(64);
+    masterMeter->setMaximumHeight(92);
+    masterMeter->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
     masterMeter->setInvertedAppearance(false);
     masterMeter->setStyleSheet(
         "QProgressBar{background:#151b27;border:1px solid #414968;border-radius:3px;}"
@@ -904,6 +906,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     crossfader = new QSlider(Qt::Horizontal);
     crossfader->setRange(0,100);
     crossfader->setValue(50);
+    crossfader->setMinimumHeight(18);
+    crossfader->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     mixLayout->addWidget(crossfader);
     auto *crossLabels = new QLabel("DECK A  ◀                 ▶  DECK B");
     crossLabels->setAlignment(Qt::AlignHCenter);
