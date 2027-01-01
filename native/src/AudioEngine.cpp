@@ -528,6 +528,14 @@ void AudioEngine::setDeckEcho(int deck, float amount)
     deckControls_[deck].echo = std::clamp(amount, 0.0f, 1.0f);
     mixer_.setDeckControls(deck, deckControls_[deck]);
 }
+void AudioEngine::setDeckFx(int deck, int effect, float wet)
+{
+    if (deck < 0 || deck > 1) return;
+    deckControls_[deck].fxType = std::clamp(effect, 0, 4);
+    deckControls_[deck].fxWet = std::clamp(wet, 0.0f, 1.0f);
+    deckControls_[deck].echo = 0.0f;
+    mixer_.setDeckControls(deck, deckControls_[deck]);
+}
 void AudioEngine::setDeckPitch(int deck, float percent)
 {
     if (deck < 0 || deck > 1) return;
