@@ -84,12 +84,6 @@ public:
         setAttribute(Qt::WA_OpaquePaintEvent);
         setAutoFillBackground(false);
     }
-    void setMode(int mode)
-    {
-        mode_ = qBound(0, mode, 2);
-        update();
-    }
-
 protected:
     void paintEvent(QPaintEvent *) override
     {
@@ -747,6 +741,12 @@ public:
             update();
         });
         timer_.start();
+    }
+
+    void setMode(int mode)
+    {
+        mode_ = qBound(0, mode, 2);
+        update();
     }
 
 protected:
