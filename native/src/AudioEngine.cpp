@@ -418,6 +418,7 @@ void AudioEngine::setMicrophoneEcho(float amount) noexcept { microphoneEcho_.sto
 void AudioEngine::setMicrophoneReverb(float amount) noexcept { microphoneReverb_.store(std::clamp(amount, 0.0f, 0.9f), std::memory_order_relaxed); }
 void AudioEngine::setMicrophoneEffect(int effect) noexcept { microphoneEffect_.store(std::clamp(effect, 0, 3), std::memory_order_relaxed); }
 void AudioEngine::setMicrophoneFilter(int mode) noexcept { microphoneFilterMode_.store(std::clamp(mode, 0, 3), std::memory_order_relaxed); }
+void AudioEngine::setRollSubdivision(int subdivisionIndex) noexcept { rollSubdivisionIndex_.store(std::clamp(subdivisionIndex, 0, 3), std::memory_order_relaxed); }
 
 void AudioEngine::microphoneCallback(ma_device* device, void*, const void* input, ma_uint32 frames)
 {
@@ -891,8 +892,10 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
             const float safeRatio = std::isfinite(pitchRatio) && pitchRatio > 0.0f ? pitchRatio : 1.0f;
             const float effectiveBpm = std::clamp(sourceBpm * safeRatio, 30.0f, 300.0f);
             const float beatMs = 60000.0f / effectiveBpm;
-            const float quarterBeatFrames = beatMs * 0.25f * 48.0f;
-            mixer_.setDeckRollQuarterBeatFrames(deck, quarterBeatFrames);
+            const int subdivision = rollSubdivisionIndex_.load(std::memory_order_relaxed);
+            constexpr float subdivisionMultipliers[4] = {0.5f, 1.0f, 2.0f, 4.0f};
+            const float rollFrames = beatMs * 0.25f * subdivisionMultipliers[subdivision] * 48.0f;
+            mixer_.setDeckRollQuarterBeatFrames(deck, rollFrames);
         }
         mixer_.process(a.data(), b.data(), mixed.data(), count, fourChannel ? cue.data() : nullptr, cueA, cueB);
         const bool voiceOn = microphoneEnabled_.load(std::memory_order_acquire);
