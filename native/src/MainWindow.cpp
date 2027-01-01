@@ -782,18 +782,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         // There is no MID knob on the Party Mix Live surface.
         auto *high = makeKnob("HIGH EQ", "HIGH");
         auto *low = makeKnob("LOW EQ", "LOW");
-        auto *filterLabel = new QLabel("FILTER");
-        filterLabel->setAlignment(Qt::AlignHCenter);
-        filterLabel->setStyleSheet("font-size:9px;font-weight:900;color:#c3b9ff");
-        auto *filter = new QSlider(Qt::Vertical);
-        filter->setRange(0,100);
-        filter->setValue(50);
-        filter->setMinimumHeight(190);
-        filter->setFixedWidth(24);
-        filter->setTickPosition(QSlider::TicksBothSides);
-        filter->setTickInterval(10);
+        // FILTER is a rotary control on the physical channel strip, not a
+        // long vertical fader. Keep it in the same four-knob column.
+        auto *filter = makeKnob("FILTER", "FILTER");
         filter->setToolTip("Filtro: centro neutro; extremos paso bajo / paso alto");
-        midiSliders.insert("FILTER" + suffix, filter);
         connect(level, &QDial::valueChanged, this, [this, deck](int v) {
             if (deck == &leftDeck) leftTrim = static_cast<float>(v) / 5.0f;
             else rightTrim = static_cast<float>(v) / 5.0f;
@@ -805,9 +797,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         };
         connect(low, &QDial::valueChanged, this, [applyEq](int) { applyEq(); });
         connect(high, &QDial::valueChanged, this, [applyEq](int) { applyEq(); });
-        connect(filter, &QSlider::valueChanged, deck, [deck](int v) {
-            // Centre (50) is neutral; the two ends sweep low-pass / high-pass.
-            deck->setFilter(static_cast<float>(v - 50) / 50.0f);
+        connect(filter, &QDial::valueChanged, deck, [deck](int v) {
+            // Centre (5) is neutral; the two ends sweep low-pass / high-pass.
+            deck->setFilter(static_cast<float>(v - 5) / 5.0f);
         });
 
         auto *faderLabel = new QLabel("CHANNEL");
@@ -851,15 +843,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         faderRow->addLayout(meterColumn);
         faderColumn->addLayout(faderRow, 1);
 
-        auto *filterColumn = new QVBoxLayout;
-        filterColumn->setSpacing(3);
-        filterColumn->addWidget(filterLabel);
-        filterColumn->addWidget(filter, 1, Qt::AlignHCenter);
-
         auto *controlsRow = new QHBoxLayout;
         controlsRow->setSpacing(5);
-        controlsRow->addLayout(eqRow, 1);
-        controlsRow->addLayout(filterColumn, 1);
+        controlsRow->addLayout(eqRow, 2);
         controlsRow->addLayout(faderColumn, 1);
         stripLayout->addLayout(controlsRow, 1);
         *meterOut = meter;
