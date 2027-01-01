@@ -2834,7 +2834,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         padButtons.append(pad);
         const QString padAction = QString("HOTCUE_%1%2").arg(deck == &leftDeck ? "A" : "B").arg(i + 1);
         midiButtons.insert(padAction, pad);
-        connect(pad,&QPushButton::clicked,this,[this,deck,i,pad,currentPadMode,padButtons]{
+        connect(pad,&QPushButton::clicked,this,[this,deck,i,pad,currentPadMode,padButtons,refreshPadLabels]{
             if (!deck->isLoaded() && *currentPadMode != "SAMPLE") {
                 pad->setChecked(false);
                 return;
@@ -2861,6 +2861,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
                         return;
                     }
                     engine.triggerSample(sampleSlot);
+                    if (*refreshPadLabels) (*refreshPadLabels)();
                     statusBar()->showMessage(QString("SAMPLE %1 cargado y disparado").arg(i + 1), 2500);
                 } else {
                     engine.triggerSample(sampleSlot);
