@@ -103,8 +103,14 @@ protected:
         p.setPen(QColor("#35445a")); p.drawRect(r);
     }
     void mousePressEvent(QMouseEvent *e) override {
-        if(e->button()!=Qt::LeftButton||!gridRect().contains(e->position())) return;
-        source_=stepAt(e->position().x()); auto &s=steps_[static_cast<std::size_t>(source_)];
+        if(!gridRect().contains(e->position())) return;
+        const int clickedStep=stepAt(e->position().x());
+        if(e->button()==Qt::RightButton) {
+            auto &target=steps_[static_cast<std::size_t>(clickedStep)];
+            target.enabled=false; publish(clickedStep); e->accept(); return;
+        }
+        if(e->button()!=Qt::LeftButton) return;
+        source_=clickedStep; auto &s=steps_[static_cast<std::size_t>(source_)];
         if(s.enabled){ qreal right=gridRect().left()+(source_+s.length)*(gridRect().width()/16.0);
             resizing_=e->position().x()>=right-7.0; dragging_=!resizing_;
         }else{s={noteAt(e->position().y()),1,true};dragging_=true;resizing_=false;publish(source_);}
