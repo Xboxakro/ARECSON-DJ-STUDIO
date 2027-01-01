@@ -3483,12 +3483,15 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
                     ? "Sample cargado. Pulsa para volver a dispararlo desde el inicio."
                     : "Sin sample asignado. Pulsa para elegir un archivo de audio.";
             } else {
-                static const QStringList effectLabels = {"ECHO", "REVERB", "FLANGER", "PHASER"};
+                // Keep the physical red effect pads explicitly labelled FX;
+                // the effect name stays in the tooltip so the short key legend
+                // remains readable at the controller's real pad dimensions.
+                static const QStringList effectLabels = {"FX 1", "FX 2", "FX 3", "FX 4"};
                 static const QStringList effectTips = {
-                    "FX 1 · Echo con realimentación ajustable. Pulsa de nuevo para apagar.",
-                    "FX 2 · Reverb con cola ajustable. Pulsa de nuevo para apagar.",
-                    "FX 3 · Flanger con velocidad de modulación ajustable. Pulsa de nuevo para apagar.",
-                    "FX 4 · Phaser con profundidad ajustable. Pulsa de nuevo para apagar."
+                    "FX 1 · ECHO con realimentación ajustable. Pulsa de nuevo para apagar.",
+                    "FX 2 · REVERB con cola ajustable. Pulsa de nuevo para apagar.",
+                    "FX 3 · FLANGER con velocidad de modulación ajustable. Pulsa de nuevo para apagar.",
+                    "FX 4 · PHASER con profundidad ajustable. Pulsa de nuevo para apagar."
                 };
                 label = effectLabels.at(i);
                 tip = effectTips.at(i);
