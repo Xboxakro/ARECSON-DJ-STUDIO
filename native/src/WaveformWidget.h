@@ -1,6 +1,7 @@
 #pragma once
 #include <QWidget>
 #include <QWheelEvent>
+#include <QMouseEvent>
 #include <QString>
 #include <mutex>
 #include <thread>
@@ -16,9 +17,12 @@ public:
     void setPosition(qint64 positionMs, qint64 durationMs);
     void setBpm(float bpm);
     void setZoom(float zoom);
+signals:
+    void seekRequested(qint64 positionMs);
 protected:
     void paintEvent(QPaintEvent *event) override;
     void wheelEvent(QWheelEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
 private:
     struct WaveformBin {
         float low = 0.0f;
