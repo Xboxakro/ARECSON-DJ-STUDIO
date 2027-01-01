@@ -29,6 +29,7 @@ void AudioMixerCore::setDeckControls(int deck, const DeckControls &c)
     a.midDb.store(clamp(c.midDb, -24.0f, 12.0f), std::memory_order_relaxed);
     a.highDb.store(clamp(c.highDb, -24.0f, 12.0f), std::memory_order_relaxed);
     a.filter.store(clamp(c.filter, -1.0f, 1.0f), std::memory_order_relaxed);
+    a.echo.store(clamp(c.echo, 0.0f, 1.0f), std::memory_order_relaxed);
     a.enabled.store(c.enabled, std::memory_order_relaxed);
 }
 
@@ -105,6 +106,7 @@ AudioMixerCore::DeckControls AudioMixerCore::readControls(const AtomicControls &
     c.midDb=a.midDb.load(std::memory_order_relaxed);
     c.highDb=a.highDb.load(std::memory_order_relaxed);
     c.filter=a.filter.load(std::memory_order_relaxed);
+    c.echo=a.echo.load(std::memory_order_relaxed);
     c.enabled=a.enabled.load(std::memory_order_relaxed);
     return c;
 }
@@ -133,6 +135,19 @@ float AudioMixerCore::processDeckSample(float x, DeckDsp &d, std::size_t channel
     x=low.run(x); x=mid.run(x); x=high.run(x);
     if (c.filter < -0.001f) x=lowPass.run(x);
     else if (c.filter > 0.001f) x=highPass.run(x);
+
+    // FX4: fixed 250 ms echo with gentle feedback. The delay storage is
+    // preallocated per deck/channel, so the audio callback never allocates.
+    const std::size_t echoIndex = d.echoIndex[channel];
+    float &delayedSample = d.echoDelay[channel][echoIndex];
+    if (c.echo > 0.001f) {
+        const float delayed = delayedSample;
+        delayedSample = x + delayed * 0.32f;
+        x += delayed * c.echo;
+    } else {
+        delayedSample = 0.0f;
+    }
+    d.echoIndex[channel] = (echoIndex + 1) % DeckDsp::EchoDelayFrames;
     return x*c.gain;
 }
 
