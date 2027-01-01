@@ -20,6 +20,7 @@ public:
     // Shared offline file analyzer for deck loading and whole-library analysis.
     static TrackBpmAnalysis analyzeTrackBpmFile(const std::string& path, const std::atomic<bool>* cancel = nullptr) noexcept;
     struct OutputDevice { ma_device_id id{}; std::string name; bool isDefault = false; };
+    struct InputDevice { ma_device_id id{}; std::string name; bool isDefault = false; };
     AudioEngine();
     ~AudioEngine();
     AudioEngine(const AudioEngine&) = delete;
@@ -28,6 +29,8 @@ public:
     bool start();
     bool start(int outputDeviceIndex);
     bool microphoneAvailable() const noexcept;
+    std::vector<InputDevice> inputDevices() const;
+    bool startMicrophone(int inputDeviceIndex = -1);
     void setMicrophoneEnabled(bool enabled) noexcept;
     void setMicrophoneGain(float gain) noexcept;
     void setMicrophoneEcho(float amount) noexcept;
@@ -118,6 +121,8 @@ private:
     ma_context context_{};
     bool contextReady_ = false;
     std::vector<OutputDevice> outputDevices_;
+    std::vector<InputDevice> inputDevices_;
+    int selectedMicrophoneIndex_ = -1;
     ma_device device_{};
     bool deviceReady_ = false;
     ma_device microphoneDevice_{};
