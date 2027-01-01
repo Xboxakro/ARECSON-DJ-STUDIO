@@ -547,7 +547,7 @@ public:
             update();
         });
     }
-    QSize sizeHint() const override { return QSize(184, 184); }
+    QSize sizeHint() const override { return QSize(224, 224); }
     bool hasHeightForWidth() const override { return true; }
     int heightForWidth(int width) const override { return width; }
     void setTouchCallback(std::function<void(bool)> callback) { touchCallback_ = std::move(callback); }
@@ -1442,8 +1442,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     // lives INSIDE the single controller shell and acts as the two-deck
     // frequency display; no speaker grilles or speaker graphics are drawn.
     diyExpansionRail->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    diyExpansionRail->setMinimumHeight(78);
-    diyExpansionRail->setMaximumHeight(88);
+    diyExpansionRail->setMinimumHeight(48);
+    diyExpansionRail->setMaximumHeight(56);
     diyExpansionRail->setAttribute(Qt::WA_TranslucentBackground);
     diyExpansionRail->setAttribute(Qt::WA_NoSystemBackground);
     diyExpansionRail->setAutoFillBackground(false);
@@ -1863,8 +1863,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     controllerShell = new ControllerFaceplate(performancePage);
     controllerShell->setObjectName("arecsonControllerShell");
     controllerShell->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    controllerShell->setMinimumSize(900, 440);
-    controllerShell->setMaximumHeight(560);
+    controllerShell->setMinimumSize(900, 520);
+    controllerShell->setMaximumHeight(720);
     controllerShell->setStyleSheet("background:transparent;border:0;border-radius:12px;");
     auto *shellLayout = new QVBoxLayout(controllerShell);
     shellLayout->setContentsMargins(8, 8, 8, 8);
@@ -3961,8 +3961,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // Reserve room beside each platter for its stereo meter and BPM badge.
     // A 180 px minimum forced the deck columns beyond their available width,
     // causing the controls and legends to overlap in the real 1920x1080 capture.
-    jog->setMinimumSize(176, 176);
-    jog->setMaximumSize(196, 196);
+    jog->setMinimumSize(210, 210);
+    jog->setMaximumSize(236, 236);
 
     // Keep each platter laterally aligned with the outside edge of its own deck:
     // left deck -> left side; right deck -> right side. Do not center the jog
