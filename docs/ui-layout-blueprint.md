@@ -230,3 +230,13 @@ La foto real IMG_20261231_195015.jpg confirma que no se deben representar los co
 - Los mandos de EQ y filtro son potenciómetros circulares con marcas/escala alrededor; los botones PFL tienen su propia forma redonda iluminada. No aplicarles el estilo de los pads.
 
 La fotografía del usuario es la referencia visual principal para formas, proporciones, leyendas y colores encendidos. La calcomanía ARECSON puede retirar marcas comerciales Numark, pero no debe alterar la geometría ni la serigrafía funcional de los controles físicos.
+
+
+### Rectificación tras ampliar las fotografías físicas — prevalece sobre descripciones anteriores
+
+Las fotos IMG_20261231_195030.jpg e IMG_20261231_195045.jpg muestran con más detalle el banco de pads. Rectifican la descripción anterior que llamaba vertical a la tecla PAD MODE:
+- Los cuatro pads son rectángulos apaisados, no cuadrados. Mantienen marco luminoso rojo/rosa, superficie central negra y el número pequeño colocado hacia la esquina superior derecha. Deben conservarse las separaciones visibles entre teclas.
+- La tecla PAD MODE es también apaisada y pequeña, con el símbolo de cuatro cuadrados iluminados. El texto «PAD MODE» está impreso en una pequeña etiqueta clara junto a la tecla, no dentro de una tecla vertical de dos líneas.
+- SYNC, CUE y PLAY/PAUSE son tres teclas rectangulares mayores, alineadas en su propia fila y separadas de los pads por una línea fina. Sus leyendas/iconos son distintos: SYNC azul, CUE rosa y PLAY/PAUSE verde en la foto encendida.
+- La escala del pitch es una columna de líneas finas junto al fader, con marcas «−%», «0%» y «+%»; no debe sustituirse por un control genérico sin serigrafía.
+- No inventar etiquetas, abreviaturas ni orientaciones. Reproducir el texto que aparece en las fotos, respetando su posición y jerarquía. Esta rectificación prevalece sobre cualquier mención anterior a pads cuadrados o PAD MODE vertical.
