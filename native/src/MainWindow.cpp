@@ -2344,9 +2344,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         auto *track = new QLabel("SIN PISTA");
         track->setAlignment(Qt::AlignCenter);
         track->setWordWrap(true);
-        track->setMinimumHeight(30);
+        track->setMinimumHeight(42);
         track->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
-        track->setStyleSheet("color:#d5deef;font-size:10px;font-weight:800;border:0;padding:2px 6px;");
+        track->setStyleSheet("color:#d5deef;font-size:10px;font-weight:800;border:0;padding:3px 6px;");
         track->setTextInteractionFlags(Qt::NoTextInteraction);
         track->setToolTip("Nombre completo de la pista cargada en este deck.");
         v->addWidget(name);
@@ -2454,8 +2454,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         bpmBValue->setText(validB ? QString("%1 BPM").arg(b, 0, 'f', 1) : "ANALIZANDO");
         bpmAValue->setStyleSheet(QString("color:#ffffff;background:%1;font-size:32px;font-weight:1000;border:1px solid #ffffff;border-radius:7px;padding:3px 8px;").arg(validA ? bpmColour(a) : "#354158"));
         bpmBValue->setStyleSheet(QString("color:#ffffff;background:%1;font-size:32px;font-weight:1000;border:1px solid #ffffff;border-radius:7px;padding:3px 8px;").arg(validB ? bpmColour(b) : "#354158"));
-        bpmATrack->setText(leftDeck.isLoaded() ? "DECK A · PISTA CARGADA" : "SIN PISTA");
-        bpmBTrack->setText(rightDeck.isLoaded() ? "DECK B · PISTA CARGADA" : "SIN PISTA");
+        const QString trackA = leftDeck.isLoaded() && leftTrack ? leftTrack->text() : "SIN PISTA";
+        const QString trackB = rightDeck.isLoaded() && rightTrack ? rightTrack->text() : "SIN PISTA";
+        bpmATrack->setText(trackA);
+        bpmBTrack->setText(trackB);
+        bpmATrack->setToolTip(trackA);
+        bpmBTrack->setToolTip(trackB);
         if (!validA || !validB) {
             bpmCompatibility->setText("CARGA DOS CANCIONES Y ESPERA AL ANÁLISIS BPM");
             bpmCompatibility->setStyleSheet("color:#f0f4ff;background:#202b40;font-size:13px;font-weight:900;padding:8px;border:1px solid #53627f;border-radius:7px;");
