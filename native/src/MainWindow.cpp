@@ -282,7 +282,9 @@ class SpeakerOpeningWidget final : public QFrame
 public:
     explicit SpeakerOpeningWidget(QWidget *parent = nullptr) : QFrame(parent)
     {
-        setFixedSize(82, 82);
+        setMinimumSize(54, 54);
+        setMaximumSize(82, 82);
+        setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
         setAttribute(Qt::WA_TranslucentBackground, false);
     }
 protected:
@@ -648,17 +650,19 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     header->addWidget(recordPanel);
     connect(recordingButton, &QPushButton::clicked, recordAction, &QAction::trigger);
     layout->addLayout(header);
-    // Upper ARECSON rail: leave both speaker positions as empty white openings.
-    // No speaker mesh, cone, perforations or speaker illustration is shown.
-    auto *diyExpansionRail = new QFrame(root);
+    // Upper ARECSON rail: part of the continuous physical controller shell.
+    // Both speaker positions remain empty white openings, without grilles or cones.
+    auto *diyExpansionRail = new QFrame;
     diyExpansionRail->setObjectName("diyExpansionRail");
-    diyExpansionRail->setFixedHeight(104);
+    diyExpansionRail->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    diyExpansionRail->setMinimumHeight(78);
+    diyExpansionRail->setMaximumHeight(104);
     diyExpansionRail->setStyleSheet(
         "#diyExpansionRail{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #202633,stop:0.45 #111722,stop:1 #090d14);"
         "border:1px solid #3b4352;border-radius:7px;}");
     auto *diyRailLayout = new QHBoxLayout(diyExpansionRail);
-    diyRailLayout->setContentsMargins(34, 8, 34, 8);
-    diyRailLayout->setSpacing(24);
+    diyRailLayout->setContentsMargins(18, 5, 18, 5);
+    diyRailLayout->setSpacing(12);
     auto makeSpeakerOpening = [diyExpansionRail](const QString &name) {
         auto *speaker = new SpeakerOpeningWidget(diyExpansionRail);
         speaker->setObjectName(name);
@@ -668,7 +672,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *rightSpeaker = makeSpeakerOpening("rightSpeakerOpening");
     auto *diyRailLabel = new QLabel("ARECSON");
     diyRailLabel->setAlignment(Qt::AlignCenter);
-    diyRailLabel->setMinimumWidth(280);
+    diyRailLabel->setMinimumWidth(120);
+    diyRailLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     diyRailLabel->setStyleSheet(
         "color:#aeb6c5;font-size:31px;font-weight:1000;letter-spacing:8px;"
         "background:transparent;border:0;padding:4px;"
