@@ -1833,6 +1833,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     controllerShell = new ControllerFaceplate(performancePage);
     controllerShell->setObjectName("arecsonControllerShell");
     controllerShell->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
+    controllerShell->setMinimumHeight(240);
+    controllerShell->setMaximumHeight(340);
     controllerShell->setStyleSheet("background:transparent;border:0;border-radius:12px;");
     auto *shellLayout = new QVBoxLayout(controllerShell);
     shellLayout->setContentsMargins(8, 8, 8, 8);
@@ -2575,20 +2577,74 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     });
     bpmMatchTimer->start(500);
     // The upper information/library display must sit above the physical-style decks.
+    // Professional dual-deck waveform rail: move the existing analyzed waveforms
+    // out of the compact hardware drawing and give them the full-width top lane.
+    auto *waveformRail = new QWidget(root);
+    waveformRail->setObjectName("professionalWaveformRail");
+    auto *waveformRailLayout = new QHBoxLayout(waveformRail);
+    waveformRailLayout->setContentsMargins(0, 2, 0, 2);
+    waveformRailLayout->setSpacing(10);
+    auto makeWaveformLane = [waveformRail](const QString &deckName, WaveformWidget *waveform,
+                                            QLabel *trackLabel, const QString &accent) {
+        auto *lane = new QFrame(waveformRail);
+        lane->setObjectName(deckName == "DECK A" ? "waveformLaneA" : "waveformLaneB");
+        lane->setStyleSheet(QString("QFrame#waveformLane%1{background:#0d1421;border:1px solid %2;border-radius:8px;}")
+                            .arg(deckName == "DECK A" ? "A" : "B", accent));
+        auto *laneLayout = new QVBoxLayout(lane);
+        laneLayout->setContentsMargins(9, 6, 9, 7);
+        laneLayout->setSpacing(4);
+        auto *meta = new QHBoxLayout;
+        auto *name = new QLabel(deckName);
+        name->setStyleSheet(QString("color:%1;font-size:10px;font-weight:900;letter-spacing:1px;border:0;").arg(accent));
+        auto *track = new QLabel(trackLabel ? trackLabel->text() : "SIN CANCIÓN CARGADA");
+        track->setObjectName(deckName == "DECK A" ? "waveformTrackA" : "waveformTrackB");
+        track->setMinimumWidth(0);
+        track->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+        track->setStyleSheet("color:#e7edf8;font-size:10px;font-weight:800;border:0;");
+        track->setToolTip("Canción cargada en este deck");
+        meta->addWidget(name);
+        meta->addWidget(track, 1);
+        laneLayout->addLayout(meta);
+        if (waveform) {
+            waveform->setParent(lane);
+            waveform->setMinimumHeight(82);
+            waveform->setMaximumHeight(112);
+            waveform->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+            waveform->setToolTip("Forma de onda completa · posición de reproducción en tiempo real");
+            waveform->show();
+            laneLayout->addWidget(waveform);
+        }
+        return lane;
+    };
+    waveformRailLayout->addWidget(makeWaveformLane("DECK A", leftWaveform, leftTrack, "#62d9c8"), 1);
+    waveformRailLayout->addWidget(makeWaveformLane("DECK B", rightWaveform, rightTrack, "#ff9b72"), 1);
+    auto *waveformMetaTimer = new QTimer(waveformRail);
+    waveformMetaTimer->setInterval(300);
+    connect(waveformMetaTimer, &QTimer::timeout, waveformRail, [this, waveformRail] {
+        if (auto *label = waveformRail->findChild<QLabel*>("waveformTrackA"))
+            label->setText(leftDeck.isLoaded() && leftTrack ? leftTrack->text() : "SIN CANCIÓN CARGADA");
+        if (auto *label = waveformRail->findChild<QLabel*>("waveformTrackB"))
+            label->setText(rightDeck.isLoaded() && rightTrack ? rightTrack->text() : "SIN CANCIÓN CARGADA");
+    });
+    waveformMetaTimer->start();
+
+    layout->addWidget(waveformRail, 0);
     layout->addWidget(multiView, 0);
     layout->addWidget(workspace, 1);
 
-
     setCentralWidget(root);
-    addDockWidget(Qt::RightDockWidgetArea, libraryDock);
-    resizeDocks({libraryDock}, {310}, Qt::Horizontal);
+    // Keep the music browser permanently available on the left and the
+    // secondary tools (loops) on the right, leaving the compact controller
+    // in the central work area.
+    addDockWidget(Qt::LeftDockWidgetArea, libraryDock);
+    resizeDocks({libraryDock}, {320}, Qt::Horizontal);
     auto *loopDock = new QDockWidget("CONTROL DE BUCLES", this);
     loopDock->setObjectName("loopControlDock");
     loopDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
     loopDock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
-    loopDock->setMinimumWidth(235);
+    loopDock->setMinimumWidth(220);
     loopDock->setWidget(loopPage);
-    addDockWidget(Qt::LeftDockWidgetArea, loopDock);
+    addDockWidget(Qt::RightDockWidgetArea, loopDock);
 
     auto persistLibrary = [trackLibrary] {
         QStringList paths;
