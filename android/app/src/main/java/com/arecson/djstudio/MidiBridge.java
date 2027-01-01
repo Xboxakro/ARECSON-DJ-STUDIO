@@ -63,21 +63,17 @@ public final class MidiBridge {
                 if (port.getType() == MidiDeviceInfo.PortInfo.TYPE_OUTPUT) {
                     MidiOutputPort output = device.openOutputPort(port.getPortNumber());
                     if (output != null) {
-                        try {
-                            output.connect(new MidiReceiver() {
-                                @Override public void onSend(byte[] data, int offset, int count, long timestamp) {
-                                    StringBuilder hex = new StringBuilder();
-                                    for (int i=offset; i<offset+count; i++) {
-                                        if (hex.length()>0) hex.append(',');
-                                        hex.append(data[i] & 0xff);
-                                    }
-                                    js("window.onNativeMidiMessage && window.onNativeMidiMessage([" + hex + "])");
+                        output.connect(new MidiReceiver() {
+                            @Override public void onSend(byte[] data, int offset, int count, long timestamp) {
+                                StringBuilder hex = new StringBuilder();
+                                for (int i=offset; i<offset+count; i++) {
+                                    if (hex.length()>0) hex.append(',');
+                                    hex.append(data[i] & 0xff);
                                 }
-                            });
-                            outputs.put(info.getId(), output);
-                        } catch (IOException error) {
-                            try { output.close(); } catch (IOException ignored) {}
-                        }
+                                js("window.onNativeMidiMessage && window.onNativeMidiMessage([" + hex + "])");
+                            }
+                        });
+                        outputs.put(info.getId(), output);
                     }
                 }
             }
