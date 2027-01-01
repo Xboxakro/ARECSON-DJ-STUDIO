@@ -2346,13 +2346,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         button->setMinimumHeight(30);
         button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     }
-    libraryToolbar->addWidget(addTracks, 0, 0);
-    libraryToolbar->addWidget(removeTracks, 0, 1);
-    libraryToolbar->addWidget(clearTracks, 0, 2);
-    libraryToolbar->addWidget(sortBpm, 0, 3);
-    libraryToolbar->addWidget(new QLabel("Destino:"), 1, 0);
-    libraryToolbar->addWidget(targetDeck, 1, 1);
-    libraryToolbar->addWidget(loadSelected, 1, 2, 1, 2);
+    libraryToolbar->addWidget(addTracks, 0, 0, 1, 2);
+    libraryToolbar->addWidget(removeTracks, 0, 2, 1, 2);
+    libraryToolbar->addWidget(clearTracks, 1, 0, 1, 2);
+    libraryToolbar->addWidget(sortBpm, 1, 2, 1, 2);
+    libraryToolbar->addWidget(new QLabel("Destino:"), 2, 0);
+    libraryToolbar->addWidget(targetDeck, 2, 1);
+    libraryToolbar->addWidget(loadSelected, 2, 2, 1, 2);
     libraryLayout->addLayout(libraryToolbar);
     auto *trackLibrary = new TrackLibraryWidget(libraryPanel);
     // Whole-library BPM analysis runs off the GUI thread. Results are matched
@@ -2681,7 +2681,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         "font-size:9px;font-weight:900;border:1px solid #344158;}"
         "QTabBar::tab:selected{background:#354866;color:#ffffff;border-bottom:2px solid #59d8cb;}");
     toolsTabs->addTab(loopPage, "LOOPS");
-    toolsTabs->addTab(leftPortsPanel, "CONEXIONES");
+    toolsTabs->addTab(leftPortsPanel, "PUERTOS");
 
     auto *fxToolsPage = new QWidget(toolsTabs);
     auto *fxToolsLayout = new QVBoxLayout(fxToolsPage);
