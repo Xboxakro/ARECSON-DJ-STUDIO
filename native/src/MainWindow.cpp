@@ -1178,6 +1178,19 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         auto *enabled = new QCheckBox("MIC ON / OFF", &dialog);
         enabled->setEnabled(engine.microphoneAvailable());
         layout->addWidget(enabled);
+        layout->addWidget(new QLabel("SEÑAL DE ENTRADA · MEDIDOR REAL", &dialog));
+        auto *micMeter = new QProgressBar(&dialog);
+        micMeter->setRange(0, 1000);
+        micMeter->setValue(0);
+        micMeter->setTextVisible(false);
+        micMeter->setFixedHeight(14);
+        layout->addWidget(micMeter);
+        auto *micMeterTimer = new QTimer(&dialog);
+        micMeterTimer->setInterval(40);
+        connect(micMeterTimer, &QTimer::timeout, &dialog, [this, micMeter] {
+            micMeter->setValue(qRound(std::clamp(engine.microphonePeak(), 0.0f, 1.0f) * 1000.0f));
+        });
+        micMeterTimer->start();
         auto *gainLabel = new QLabel("VOLUMEN DE VOZ", &dialog);
         layout->addWidget(gainLabel);
         auto *gain = new QSlider(Qt::Horizontal, &dialog);
@@ -1208,7 +1221,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         auto *close = new QPushButton("CERRAR", &dialog);
         layout->addWidget(close);
         connect(inputDevice, qOverload<int>(&QComboBox::currentIndexChanged), &dialog,
-                [this, inputDevice, status, enabled, gain, echo, effect](int index) {
+                [this, inputDevice, status, enabled, gain, echo, effect, micMeter](int index) {
             const bool wasEnabled = enabled->isChecked();
             const bool opened = engine.startMicrophone(index == 0 ? -1 : index - 1);
             if (opened && wasEnabled) engine.setMicrophoneEnabled(true);
@@ -1217,6 +1230,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
                 : QString("No se pudo abrir %1. Comprueba permisos o conexión.")
                     .arg(inputDevice->currentText()));
             enabled->setEnabled(opened);
+            micMeter->setEnabled(opened);
             gain->setEnabled(opened);
             echo->setEnabled(opened);
             effect->setEnabled(opened);
