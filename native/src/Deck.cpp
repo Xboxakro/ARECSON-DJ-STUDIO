@@ -134,6 +134,10 @@ void Deck::setFilter(float amount)
 {
     if (engine_) engine_->setDeckFilter(index_, amount);
 }
+void Deck::setEcho(float amount)
+{
+    if (engine_) engine_->setDeckEcho(index_, amount);
+}
 void Deck::setHotCue(int slot)
 {
     if (slot < 0 || slot >= 4) return;
