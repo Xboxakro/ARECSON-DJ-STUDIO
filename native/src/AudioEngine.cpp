@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <complex>
 #include <cstring>
 #include <fstream>
 #include <limits>
@@ -513,19 +514,59 @@ std::size_t AudioEngine::readFrames(Stream& s, float* destination, std::size_t f
     return produced;
 }
 
-static float goertzelMagnitude(const float* stereo, std::size_t frames, float frequency) noexcept
+static std::array<float, 8> fftSpectrumBands(const float* stereo, std::size_t frames) noexcept
 {
-    const float omega = 6.28318530718f * frequency / 48000.0f;
-    const float coeff = 2.0f * std::cos(omega);
-    float q1 = 0.0f, q2 = 0.0f;
-    for (std::size_t i = 0; i < frames; ++i) {
+    constexpr std::size_t fftSize = 1024;
+    std::array<std::complex<float>, fftSize> samples{};
+    const std::size_t used = std::min(frames, fftSize);
+    if (used < 2) return {};
+
+    // Hann-windowed stereo-mono frame, zero-padded to the FFT size.
+    for (std::size_t i = 0; i < used; ++i) {
+        const float window = 0.5f - 0.5f * std::cos(
+            6.28318530718f * static_cast<float>(i) / static_cast<float>(used - 1));
         const float mono = (stereo[i * 2] + stereo[i * 2 + 1]) * 0.5f;
-        const float q0 = mono + coeff * q1 - q2;
-        q2 = q1; q1 = q0;
+        samples[i] = std::complex<float>(mono * window, 0.0f);
     }
-    const float power = q1 * q1 + q2 * q2 - coeff * q1 * q2;
-    return std::clamp(2.0f * std::sqrt(std::max(0.0f, power)) /
-                      static_cast<float>(std::max<std::size_t>(1, frames)), 0.0f, 1.0f);
+
+    // Iterative radix-2 Cooley-Tukey FFT; allocation-free in the audio callback.
+    for (std::size_t i = 1, j = 0; i < fftSize; ++i) {
+        std::size_t bit = fftSize >> 1;
+        for (; j & bit; bit >>= 1) j ^= bit;
+        j ^= bit;
+        if (i < j) std::swap(samples[i], samples[j]);
+    }
+    for (std::size_t length = 2; length <= fftSize; length <<= 1) {
+        const float angle = -6.28318530718f / static_cast<float>(length);
+        const std::complex<float> step(std::cos(angle), std::sin(angle));
+        for (std::size_t base = 0; base < fftSize; base += length) {
+            std::complex<float> twiddle(1.0f, 0.0f);
+            const std::size_t half = length >> 1;
+            for (std::size_t k = 0; k < half; ++k) {
+                const auto even = samples[base + k];
+                const auto odd = samples[base + k + half] * twiddle;
+                samples[base + k] = even + odd;
+                samples[base + k + half] = even - odd;
+                twiddle *= step;
+            }
+        }
+    }
+
+    constexpr std::array<float, 9> edges{
+        46.875f, 93.75f, 187.5f, 375.0f, 750.0f,
+        1500.0f, 3000.0f, 6000.0f, 12000.0f
+    };
+    std::array<float, 8> bands{};
+    for (std::size_t band = 0; band < bands.size(); ++band) {
+        const auto first = std::max<std::size_t>(1, static_cast<std::size_t>(std::ceil(edges[band] * fftSize / 48000.0f)));
+        const auto last = std::min<std::size_t>(fftSize / 2,
+            static_cast<std::size_t>(std::ceil(edges[band + 1] * fftSize / 48000.0f)));
+        float peak = 0.0f;
+        for (std::size_t bin = first; bin < last; ++bin)
+            peak = std::max(peak, std::abs(samples[bin]) * (2.0f / static_cast<float>(used)));
+        bands[band] = std::clamp(peak * 2.0f, 0.0f, 1.0f);
+    }
+    return bands;
 }
 
 void AudioEngine::render(float* output, ma_uint32 frames) noexcept
@@ -565,22 +606,12 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
         deckChannelPeak_[0][1].store(peakAR, std::memory_order_relaxed);
         deckChannelPeak_[1][0].store(peakBL, std::memory_order_relaxed);
         deckChannelPeak_[1][1].store(peakBR, std::memory_order_relaxed);
-        frequencyBands_[0][0].store(goertzelMagnitude(a.data(), count, 55.0f), std::memory_order_relaxed);
-        frequencyBands_[1][0].store(goertzelMagnitude(b.data(), count, 55.0f), std::memory_order_relaxed);
-        frequencyBands_[0][1].store(goertzelMagnitude(a.data(), count, 110.0f), std::memory_order_relaxed);
-        frequencyBands_[1][1].store(goertzelMagnitude(b.data(), count, 110.0f), std::memory_order_relaxed);
-        frequencyBands_[0][2].store(goertzelMagnitude(a.data(), count, 220.0f), std::memory_order_relaxed);
-        frequencyBands_[1][2].store(goertzelMagnitude(b.data(), count, 220.0f), std::memory_order_relaxed);
-        frequencyBands_[0][3].store(goertzelMagnitude(a.data(), count, 440.0f), std::memory_order_relaxed);
-        frequencyBands_[1][3].store(goertzelMagnitude(b.data(), count, 440.0f), std::memory_order_relaxed);
-        frequencyBands_[0][4].store(goertzelMagnitude(a.data(), count, 880.0f), std::memory_order_relaxed);
-        frequencyBands_[1][4].store(goertzelMagnitude(b.data(), count, 880.0f), std::memory_order_relaxed);
-        frequencyBands_[0][5].store(goertzelMagnitude(a.data(), count, 1760.0f), std::memory_order_relaxed);
-        frequencyBands_[1][5].store(goertzelMagnitude(b.data(), count, 1760.0f), std::memory_order_relaxed);
-        frequencyBands_[0][6].store(goertzelMagnitude(a.data(), count, 3520.0f), std::memory_order_relaxed);
-        frequencyBands_[1][6].store(goertzelMagnitude(b.data(), count, 3520.0f), std::memory_order_relaxed);
-        frequencyBands_[0][7].store(goertzelMagnitude(a.data(), count, 7040.0f), std::memory_order_relaxed);
-        frequencyBands_[1][7].store(goertzelMagnitude(b.data(), count, 7040.0f), std::memory_order_relaxed);
+        const auto spectrumA = fftSpectrumBands(a.data(), count);
+        const auto spectrumB = fftSpectrumBands(b.data(), count);
+        for (std::size_t band = 0; band < spectrumA.size(); ++band) {
+            frequencyBands_[0][band].store(spectrumA[band], std::memory_order_relaxed);
+            frequencyBands_[1][band].store(spectrumB[band], std::memory_order_relaxed);
+        }
         mixer_.process(a.data(), b.data(), mixed.data(), count, fourChannel ? cue.data() : nullptr, cueA, cueB);
         float peakMaster = 0.0f;
         for (std::size_t i = 0; i < count * 2; ++i)
