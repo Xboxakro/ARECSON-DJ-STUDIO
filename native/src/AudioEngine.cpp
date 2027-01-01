@@ -86,7 +86,10 @@ AudioEngine::AudioEngine()
         contextReady_ = true;
         ma_device_info* playbackInfos = nullptr;
         ma_uint32 playbackCount = 0;
-        if (ma_context_get_devices(&context_, &playbackInfos, &playbackCount, nullptr, nullptr) == MA_SUCCESS) {
+        ma_device_info* captureInfos = nullptr;
+        ma_uint32 captureCount = 0;
+        if (ma_context_get_devices(&context_, &playbackInfos, &playbackCount,
+                                   &captureInfos, &captureCount) == MA_SUCCESS) {
             outputDevices_.reserve(playbackCount);
             for (ma_uint32 i = 0; i < playbackCount; ++i) {
                 OutputDevice item;
@@ -94,6 +97,14 @@ AudioEngine::AudioEngine()
                 item.name = playbackInfos[i].name;
                 item.isDefault = playbackInfos[i].isDefault != MA_FALSE;
                 outputDevices_.push_back(std::move(item));
+            }
+            inputDevices_.reserve(captureCount);
+            for (ma_uint32 i = 0; i < captureCount; ++i) {
+                InputDevice item;
+                item.id = captureInfos[i].id;
+                item.name = captureInfos[i].name;
+                item.isDefault = captureInfos[i].isDefault != MA_FALSE;
+                inputDevices_.push_back(std::move(item));
             }
         }
     }
@@ -357,17 +368,45 @@ bool AudioEngine::start(int outputDeviceIndex)
         return false;
     }
     // Capture is a separate device so existing playback-device routing remains unchanged.
+    startMicrophone(selectedMicrophoneIndex_);
+    return true;
+}
+
+std::vector<AudioEngine::InputDevice> AudioEngine::inputDevices() const
+{
+    return inputDevices_;
+}
+
+bool AudioEngine::startMicrophone(int inputDeviceIndex)
+{
+    if (microphoneReady_) {
+        ma_device_uninit(&microphoneDevice_);
+        microphoneReady_ = false;
+    }
+    microphoneEnabled_.store(false, std::memory_order_release);
+    microphoneRead_.store(microphoneWrite_.load(std::memory_order_acquire), std::memory_order_release);
+    if (inputDeviceIndex < -1 ||
+        (inputDeviceIndex >= 0 && static_cast<std::size_t>(inputDeviceIndex) >= inputDevices_.size()))
+        return false;
+    selectedMicrophoneIndex_ = inputDeviceIndex;
+    const ma_device_id* selectedId = inputDeviceIndex >= 0
+        ? &inputDevices_[static_cast<std::size_t>(inputDeviceIndex)].id : nullptr;
     ma_device_config inputConfig = ma_device_config_init(ma_device_type_capture);
     inputConfig.capture.format = ma_format_f32;
     inputConfig.capture.channels = 1;
+    inputConfig.capture.pDeviceID = selectedId;
     inputConfig.sampleRate = 48000;
     inputConfig.periodSizeInFrames = 256;
     inputConfig.dataCallback = &AudioEngine::microphoneCallback;
     inputConfig.pUserData = this;
-    if (ma_device_init(ctx, &inputConfig, &microphoneDevice_) == MA_SUCCESS) {
-        if (ma_device_start(&microphoneDevice_) == MA_SUCCESS) microphoneReady_ = true;
-        else ma_device_uninit(&microphoneDevice_);
+    ma_context* ctx = contextReady_ ? &context_ : nullptr;
+    if (ma_device_init(ctx, &inputConfig, &microphoneDevice_) != MA_SUCCESS)
+        return false;
+    if (ma_device_start(&microphoneDevice_) != MA_SUCCESS) {
+        ma_device_uninit(&microphoneDevice_);
+        return false;
     }
+    microphoneReady_ = true;
     return true;
 }
 
