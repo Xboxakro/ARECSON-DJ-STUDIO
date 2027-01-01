@@ -213,7 +213,7 @@ int main()
         dryMixer->setCrossfader(0.0f);
         AudioMixerCore::DeckControls fxControls;
         fxControls.fxType = effect;
-        fxControls.fxWet = 0.85f;
+        fxControls.fxWet = 0.85f; // Explicit wet mix; test verifies a real processed-signal difference.
         fxMixer->setDeckControls(0, fxControls);
         constexpr std::size_t fxFrames = 24000;
         std::vector<float> impulse(fxFrames * 2, 0.0f);
