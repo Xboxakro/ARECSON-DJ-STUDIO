@@ -21,6 +21,7 @@
 #include <QProgressBar>
 #include <QDial>
 #include <QDialog>
+#include <QSlider>
 #include <QTextBrowser>
 #include <QPainter>
 #include <QPixmap>
@@ -2877,25 +2878,91 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     padModeLegend->setStyleSheet("QLabel{background:#e8e8e8;color:#292929;font-size:8px;font-weight:700;padding:2px 3px;}");
     padModeRow->addWidget(padModeButton, 0, Qt::AlignVCenter);
     padModeRow->addWidget(padModeLegend, 0, Qt::AlignVCenter);
-    // FX4 is an additional software effect in the spare right-deck pad area;
-    // it does not pretend to be a fifth hardware pad or remap the real PAD 4.
-    if (deck == &rightDeck) {
+    // Per-deck FX Studio: four selectable DSP effects with a wet control.
+    // FX4 remains available as a dedicated quick toggle on the right deck.
+    {
+        auto *fxStudioButton = new QPushButton("FX STUDIO");
+        fxStudioButton->setObjectName(deck == &leftDeck ? "fxStudioA" : "fxStudioB");
+        fxStudioButton->setFixedSize(76, 32);
+        fxStudioButton->setToolTip("Abrir rack de efectos independiente para este deck");
+        fxStudioButton->setStyleSheet(
+            "QPushButton{background:#242038;color:#d9c8ff;border:1px solid #8068b5;"
+            "border-radius:5px;font-size:8px;font-weight:900;padding:2px;}"
+            "QPushButton:pressed{background:#8c62d5;color:white;}");
+        padModeRow->addWidget(fxStudioButton, 0, Qt::AlignVCenter);
         auto *fx4Button = new QPushButton("FX 4");
         fx4Button->setObjectName("softwareFx4");
         fx4Button->setCheckable(true);
         fx4Button->setFixedSize(52, 32);
-        fx4Button->setToolTip("FX 4 · ECHO 250 ms con realimentación. Control software adicional.");
+        fx4Button->setToolTip("FX 4 · Phaser DSP. Pulsa para activar/desactivar.");
         fx4Button->setStyleSheet(
             "QPushButton{background:#28203c;color:#d9c8ff;border:1px solid #8e73c4;"
             "border-radius:5px;font-size:9px;font-weight:900;padding:2px;}"
             "QPushButton:checked{background:#9c65e5;color:#fff;border:1px solid #f1d8ff;}");
-        padModeRow->addWidget(fx4Button, 0, Qt::AlignVCenter);
-        connect(fx4Button, &QPushButton::toggled, deck, [deck](bool enabled) {
-            deck->setEcho(enabled ? 0.58f : 0.0f);
+        if (deck == &rightDeck) padModeRow->addWidget(fx4Button, 0, Qt::AlignVCenter);
+        auto fxSelected = std::make_shared<int>(0);
+        auto fxWet = std::make_shared<float>(0.58f);
+        connect(fx4Button, &QPushButton::toggled, deck, [deck, fxSelected, fxWet](bool enabled) {
+            if (enabled) { *fxSelected = 4; deck->setFx(4, *fxWet); }
+            else { *fxSelected = 0; deck->setFx(0, 0.0f); }
         });
-        connect(deck, &Deck::trackLoaded, fx4Button, [deck, fx4Button](const QString &) {
+        connect(fxStudioButton, &QPushButton::clicked, this, [this, deck, fxSelected, fxWet, fx4Button] {
+            QDialog dialog(this);
+            dialog.setWindowTitle("ARECSON FX STUDIO");
+            dialog.setMinimumWidth(390);
+            auto *layout = new QVBoxLayout(&dialog);
+            auto *heading = new QLabel("RACK DE EFECTOS · " + QString(deck == &leftDeck ? "DECK A" : "DECK B"));
+            heading->setStyleSheet("color:#d9c8ff;font-weight:900;font-size:15px;");
+            layout->addWidget(heading);
+            auto *buttonsLayout = new QGridLayout;
+            auto *group = new QButtonGroup(&dialog);
+            group->setExclusive(true);
+            const QStringList names = {"OFF", "ECHO", "REVERB", "FLANGER", "PHASER"};
+            const QStringList descriptions = {
+                "Sin efecto", "Eco con realimentación", "Reverberación de varias reflexiones",
+                "Flanger con retardo modulado", "Phaser con filtro all-pass"
+            };
+            for (int i = 0; i < names.size(); ++i) {
+                auto *choice = new QPushButton(names.at(i));
+                choice->setCheckable(true);
+                choice->setMinimumHeight(38);
+                choice->setToolTip(descriptions.at(i));
+                choice->setStyleSheet(
+                    "QPushButton{background:#211d30;color:#cfc4e8;border:1px solid #594c75;border-radius:5px;font-weight:800;}"
+                    "QPushButton:checked{background:#8e62d5;color:white;border:1px solid #e0caff;}");
+                group->addButton(choice, i);
+                buttonsLayout->addWidget(choice, i / 3, i % 3);
+            }
+            if (auto *selected = group->button(*fxSelected)) selected->setChecked(true);
+            layout->addLayout(buttonsLayout);
+            auto *wetLabel = new QLabel(QString("DRY / WET · %1%").arg(qRound(*fxWet * 100.0f)));
+            layout->addWidget(wetLabel);
+            auto *wetSlider = new QSlider(Qt::Horizontal);
+            wetSlider->setRange(0, 100);
+            wetSlider->setValue(qRound(*fxWet * 100.0f));
+            layout->addWidget(wetSlider);
+            auto *close = new QPushButton("CERRAR");
+            layout->addWidget(close);
+            connect(group, &QButtonGroup::idClicked, &dialog, [deck, fxSelected, fxWet, fx4Button](int id) {
+                *fxSelected = id;
+                deck->setFx(id, id == 0 ? 0.0f : *fxWet);
+                if (fx4Button->isChecked() != (id == 4)) {
+                    const QSignalBlocker blocker(fx4Button);
+                    fx4Button->setChecked(id == 4);
+                }
+            });
+            connect(wetSlider, &QSlider::valueChanged, &dialog, [deck, fxSelected, fxWet, wetLabel](int value) {
+                *fxWet = static_cast<float>(value) / 100.0f;
+                wetLabel->setText(QString("DRY / WET · %1%").arg(value));
+                deck->setFx(*fxSelected, *fxSelected == 0 ? 0.0f : *fxWet);
+            });
+            connect(close, &QPushButton::clicked, &dialog, &QDialog::accept);
+            dialog.exec();
+        });
+        connect(deck, &Deck::trackLoaded, fx4Button, [deck, fx4Button, fxSelected](const QString &) {
             fx4Button->setChecked(false);
-            deck->setEcho(0.0f);
+            *fxSelected = 0;
+            deck->setFx(0, 0.0f);
         });
     }
     const QStringList modes = {"HOT CUE", "LOOP", "SAMPLE", "EFFECT"};
