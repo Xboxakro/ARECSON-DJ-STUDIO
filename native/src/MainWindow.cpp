@@ -2853,7 +2853,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
                 if (!engine.sampleLoaded(sampleSlot)) {
                     const QString samplePath = QFileDialog::getOpenFileName(
                         this, QString("Cargar SAMPLE %1").arg(i + 1), QDir::homePath(),
-                        "Audio (*.wav *.mp3 *.flac *.ogg *.aiff *.m4a);;Todos los archivos (*)");
+                        "Audio compatible (*.wav *.mp3 *.flac *.aiff);;Todos los archivos (*)");
                     if (samplePath.isEmpty()) { pad->setChecked(false); return; }
                     if (!engine.loadSample(sampleSlot, samplePath.toStdString())) {
                         statusBar()->showMessage("No se pudo cargar el sample. Comprueba el formato de audio.", 5000);
