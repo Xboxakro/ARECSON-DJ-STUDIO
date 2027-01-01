@@ -27,7 +27,7 @@ float renderSineRms(AudioMixerCore &mixer, double frequency, std::size_t frames)
         input[i * 2] = sample;
         input[i * 2 + 1] = sample;
     }
-    mixer->process(input.data(), other.data(), output.data(), frames);
+    mixer.process(input.data(), other.data(), output.data(), frames);
     // Ignore the initial transient and measure the remaining signal.
     double sum = 0.0;
     std::size_t count = 0;
