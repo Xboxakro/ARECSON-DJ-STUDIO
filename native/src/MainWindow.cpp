@@ -1243,7 +1243,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         QDial { background:qradialgradient(cx:0.35,cy:0.28,radius:0.85,fx:0.35,fy:0.28,stop:0 #59647e,stop:0.42 #30394f,stop:0.78 #171d2b,stop:1 #090d15); border:2px solid #65718d; border-radius:27px; }
         QComboBox:hover { border-color:#a99bff; }
         QSlider::handle:horizontal:hover, QSlider::handle:vertical:hover { background:#d0c7ff; border:1px solid #fff; }
-        QTabWidget::pane { border:1px solid #343d55; border-radius:10px; top:-1px; background:#10131b; }
+        QTabWidget::pane { border:0; border-radius:0; top:0; background:transparent; }
         QTabBar::tab { background:#1b2130; color:#8992aa; border:1px solid #343d55; padding:7px 14px; margin-right:4px; border-top-left-radius:5px; border-top-right-radius:5px; font-size:10px; font-weight:800; }
         QTabBar::tab:selected { background:#30304a; color:#e7e2ff; border-bottom:2px solid #a99bff; }
         QTabBar::tab:hover { color:#ffffff; background:#292f43; }
