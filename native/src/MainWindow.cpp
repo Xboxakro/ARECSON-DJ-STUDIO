@@ -221,32 +221,15 @@ protected:
             p.setPen(QPen(QColor("#9baac0"), 1));
             p.setBrush(hub);
             p.drawEllipse(platter.center(), d*.17, d*.17);
-            // Use ARECSON's own supplied logo in the platter hub. Its rotation
-            // follows the matching deck's actual playback state.
-            static const QPixmap arecsonHubLogo(":/branding/arecson-logo.jpg");
-            const QString rotationKey = child->objectName() == "jogPlatterA"
-                ? "jogRotationA" : "jogRotationB";
-            if (!arecsonHubLogo.isNull()) {
-                p.save();
-                p.translate(platter.center());
-                p.rotate(property(rotationKey.toLatin1().constData()).toDouble());
-                // Keep the complete ARECSON wordmark visible. The hub itself
-                // is circular, but the logo is a landscape wordmark: clipping
-                // it to the hub ellipse cuts the first and last letters.
-                const qreal logoWidth = d * .34;
-                const qreal logoHeight = logoWidth * arecsonHubLogo.height() /
-                                         qMax(1, arecsonHubLogo.width());
-                p.drawPixmap(QRectF(-logoWidth/2, -logoHeight/2, logoWidth, logoHeight),
-                             arecsonHubLogo, arecsonHubLogo.rect());
-                p.restore();
-            } else {
-                p.setPen(QColor("#dce6f4"));
-                QFont logo("Sans Serif", qMax(6, qRound(d*.035)), QFont::Black);
-                logo.setLetterSpacing(QFont::AbsoluteSpacing, 1.2);
-                p.setFont(logo);
-                p.drawText(QRectF(platter.center().x()-d*.13, platter.center().y()-d*.025,
-                                  d*.26, d*.05), Qt::AlignCenter, "ARECSON");
-            }
+            // A clean typographic hub mark avoids the rectangular logo
+            // bitmap being clipped or showing a black tile inside the platter.
+            p.setPen(QColor("#e7f6fb"));
+            QFont hubMark("Sans Serif", qMax(5, qRound(d * .035)), QFont::Black);
+            hubMark.setLetterSpacing(QFont::AbsoluteSpacing, .25);
+            p.setFont(hubMark);
+            p.drawText(QRectF(platter.center().x() - d*.16,
+                              platter.center().y() - d*.045,
+                              d*.32, d*.09), Qt::AlignCenter, "ARECSON");
             p.setPen(QPen(QColor("#6ce2d0"), 2.2));
             p.drawArc(platter.adjusted(d*.025,d*.025,-d*.025,-d*.025), 30*16, 95*16);
         }
