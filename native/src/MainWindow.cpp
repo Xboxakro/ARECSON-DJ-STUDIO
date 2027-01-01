@@ -709,15 +709,17 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *browseRow = new QHBoxLayout;
     browseRow->setSpacing(8);
     auto *loadDeckAButton = new QPushButton("LOAD 1");
-    auto *browseCaption = new QLabel("BROWSE");
+    auto *browseCaption = new QPushButton("BROWSE");
     auto *loadDeckBButton = new QPushButton("LOAD 2");
     loadDeckAButton->setObjectName("physicalLoadDeck1");
     loadDeckBButton->setObjectName("physicalLoadDeck2");
     browseCaption->setObjectName("physicalBrowseLegend");
     loadDeckAButton->setToolTip("Cargar una pista en el deck izquierdo");
     loadDeckBButton->setToolTip("Cargar una pista en el deck derecho");
-    browseCaption->setAlignment(Qt::AlignCenter);
-    browseCaption->setStyleSheet("color:#d7dce8;font-size:10px;font-weight:1000;letter-spacing:2px;");
+    browseCaption->setObjectName("physicalBrowseButton");
+    browseCaption->setMinimumSize(0, 30);
+    browseCaption->setToolTip("Abrir la biblioteca musical");
+    browseCaption->setStyleSheet("QPushButton{background:#202838;color:#d7dce8;border:1px solid #59647a;border-radius:5px;font-size:10px;font-weight:1000;letter-spacing:2px;padding:5px 7px;} QPushButton:hover{background:#344158;border-color:#aebbd2;} QPushButton:pressed{background:#151c29;}");
     for (auto *button : {loadDeckAButton, loadDeckBButton}) {
         button->setMinimumSize(0, 30);\n        button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         button->setStyleSheet("QPushButton{background:#202838;color:#edf0fa;border:1px solid #59647a;border-radius:5px;font-size:10px;font-weight:900;padding:5px 9px;} QPushButton:hover{background:#344158;border-color:#aebbd2;} QPushButton:pressed{background:#151c29;}");
@@ -726,6 +728,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     browseRow->addWidget(browseCaption, 1);
     browseRow->addWidget(loadDeckBButton, 1);
     mixLayout->addLayout(browseRow);
+    connect(browseCaption, &QPushButton::clicked, this, [multiView] { multiView->setCurrentIndex(3); });
     connect(loadDeckAButton, &QPushButton::clicked, this, [this] {
         if (leftWaveform) loadTrackIntoDeck(&leftDeck, leftWaveform);
     });
