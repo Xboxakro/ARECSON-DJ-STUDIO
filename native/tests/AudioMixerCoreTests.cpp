@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <memory>
 #include <vector>
 
 namespace {
@@ -187,19 +188,21 @@ int main()
     // FX rack smoke tests: each DSP mode must produce finite audio and
     // a non-dry response from an impulse without allocating in the callback.
     for (int effect = 1; effect <= 4; ++effect) {
-        AudioMixerCore fxMixer(48000.0);
-        fxMixer.setMasterGain(1.0f);
-        fxMixer.setCrossfader(0.0f);
+        // The mixer owns preallocated delay lines; keep this test instance on
+        // the heap so the Windows 1 MiB default stack is not exhausted.
+        auto fxMixer = std::make_unique<AudioMixerCore>(48000.0);
+        fxMixer->setMasterGain(1.0f);
+        fxMixer->setCrossfader(0.0f);
         AudioMixerCore::DeckControls fxControls;
         fxControls.fxType = effect;
         fxControls.fxWet = 0.85f;
-        fxMixer.setDeckControls(0, fxControls);
+        fxMixer->setDeckControls(0, fxControls);
         constexpr std::size_t fxFrames = 24000;
         std::vector<float> impulse(fxFrames * 2, 0.0f);
         std::vector<float> silence(fxFrames * 2, 0.0f);
         std::vector<float> fxOutput(fxFrames * 2, 0.0f);
         impulse[0] = impulse[1] = 0.8f;
-        fxMixer.process(impulse.data(), silence.data(), fxOutput.data(), fxFrames);
+        fxMixer->process(impulse.data(), silence.data(), fxOutput.data(), fxFrames);
         bool changed = false;
         for (float sample : fxOutput) {
             if (!std::isfinite(sample)) {
