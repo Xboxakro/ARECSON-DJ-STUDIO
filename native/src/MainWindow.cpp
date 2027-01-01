@@ -25,6 +25,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPixmap>
+#include <QImageReader>
 #include <QMouseEvent>
 #include <QPolygonF>
 #include <QMenuBar>
@@ -81,15 +82,10 @@ public:
     explicit ControllerPhotoFrame(QWidget *parent = nullptr) : QFrame(parent)
     {
         setFrameShape(QFrame::NoFrame);
-        photo_.load(":/branding/controller-photo.jpg");
-        if (!photo_.isNull()) {
-            const QPixmap rotated = photo_.transformed(QTransform().rotate(90), Qt::SmoothTransformation);
-            // The source is a portrait phone photo. Crop to the controller body,
-            // excluding the desk, laptop and loose cables around its edges.
-            const QRect bodyRect(qRound(rotated.width() * 0.158), 0,
-                                 qRound(rotated.width() * 0.673), rotated.height());
-            photo_ = rotated.copy(bodyRect);
-        }
+        QImageReader reader(":/branding/controller-photo.jpg");
+        reader.setAutoTransform(true); // Respect the camera's EXIF orientation.
+        const QImage source = reader.read();
+        if (!source.isNull()) photo_ = QPixmap::fromImage(source);
         setAttribute(Qt::WA_OpaquePaintEvent);
     }
 protected:
@@ -97,8 +93,13 @@ protected:
     {
         QPainter painter(this);
         painter.fillRect(rect(), QColor(8, 10, 18));
-        if (!photo_.isNull())
-            painter.drawPixmap(rect(), photo_);
+        if (!photo_.isNull()) {
+            const QPixmap fitted = photo_.scaled(size(), Qt::KeepAspectRatio,
+                                                  Qt::SmoothTransformation);
+            const QPoint origin((width() - fitted.width()) / 2,
+                                (height() - fitted.height()) / 2);
+            painter.drawPixmap(origin, fitted);
+        }
     }
 private:
     QPixmap photo_;
