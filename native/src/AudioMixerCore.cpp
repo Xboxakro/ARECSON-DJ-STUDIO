@@ -33,6 +33,7 @@ void AudioMixerCore::setDeckControls(int deck, const DeckControls &c)
     a.fxType.store(std::clamp(c.fxType, 0, 5), std::memory_order_relaxed);
     a.fxWet.store(clamp(c.fxWet, 0.0f, 1.0f), std::memory_order_relaxed);
     a.fxParameter.store(clamp(c.fxParameter, 0.0f, 1.0f), std::memory_order_relaxed);
+    a.rollQuarterBeatFrames.store(clamp(c.rollQuarterBeatFrames, 1.0f, 11999.0f), std::memory_order_relaxed);
     a.enabled.store(c.enabled, std::memory_order_relaxed);
 }
 
@@ -113,6 +114,7 @@ AudioMixerCore::DeckControls AudioMixerCore::readControls(const AtomicControls &
     c.fxType=a.fxType.load(std::memory_order_relaxed);
     c.fxWet=a.fxWet.load(std::memory_order_relaxed);
     c.fxParameter=a.fxParameter.load(std::memory_order_relaxed);
+    c.rollQuarterBeatFrames=a.rollQuarterBeatFrames.load(std::memory_order_relaxed);
     c.enabled=a.enabled.load(std::memory_order_relaxed);
     return c;
 }
@@ -180,11 +182,16 @@ float AudioMixerCore::processDeckSample(float x, DeckDsp &d, std::size_t channel
         }
         line[write] = x;
         x = x * (1.0f - wet) + phased * wet;
-    } else if (fx == 5) { // Quarter-beat roll: tempo-locked 1/4-beat repeat at 120 BPM.
-        constexpr std::size_t quarterBeatFrames = 6000;
-        const std::size_t tap = (write + DeckDsp::EchoDelayFrames - quarterBeatFrames) %
-                                DeckDsp::EchoDelayFrames;
-        const float repeated = line[tap];
+    } else if (fx == 5) { // Quarter-beat roll: per-deck BPM/pitch locked, smoothed to avoid clicks.
+        float &delayFrames = d.smoothedRollDelay[channel];
+        delayFrames += (c.rollQuarterBeatFrames - delayFrames) * 0.0025f;
+        const float boundedDelay = clamp(delayFrames, 1.0f, static_cast<float>(DeckDsp::EchoDelayFrames - 2));
+        const double readPosition = static_cast<double>(write) - static_cast<double>(boundedDelay);
+        const auto tap0 = static_cast<std::size_t>(static_cast<std::int64_t>(std::floor(readPosition)) +
+            static_cast<std::int64_t>(DeckDsp::EchoDelayFrames) * 2) % DeckDsp::EchoDelayFrames;
+        const auto tap1 = (tap0 + 1) % DeckDsp::EchoDelayFrames;
+        const float fraction = static_cast<float>(readPosition - std::floor(readPosition));
+        const float repeated = line[tap0] + (line[tap1] - line[tap0]) * fraction;
         line[write] = x + repeated * (0.72f + parameter * 0.20f);
         x = x * (1.0f - wet) + repeated * wet;
     } else {
