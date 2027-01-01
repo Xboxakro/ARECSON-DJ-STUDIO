@@ -42,11 +42,11 @@
  <rect x="150" y="650" width="76" height="68" rx="8" class="pad" fill="#7f2436"/><rect x="238" y="650" width="76" height="68" rx="8" class="pad" fill="#7f2436"/>
  <rect x="150" y="730" width="76" height="68" rx="8" class="pad" fill="#7f2436"/><rect x="238" y="730" width="76" height="68" rx="8" class="pad" fill="#7f2436"/>
  <text x="188" y="693" text-anchor="middle" class="label">1</text><text x="276" y="693" text-anchor="middle" class="label">2</text><text x="188" y="773" text-anchor="middle" class="label">3</text><text x="276" y="773" text-anchor="middle" class="label">4</text>
- <rect x="1695" y="650" width="76" height="68" rx="8" class="pad" fill="#7f2436"/><rect x="1783" y="650" width="76" height="68" rx="8" class="pad" fill="#7f2436"/>
- <rect x="1695" y="730" width="76" height="68" rx="8" class="pad" fill="#7f2436"/><rect x="1783" y="730" width="76" height="68" rx="8" class="pad" fill="#7f2436"/>
- <text x="1733" y="693" text-anchor="middle" class="label">1</text><text x="1821" y="693" text-anchor="middle" class="label">2</text><text x="1733" y="773" text-anchor="middle" class="label">3</text><text x="1821" y="773" text-anchor="middle" class="label">4</text>
- <rect x="159" y="810" width="62" height="34" rx="5" fill="#a11f32"/><text x="190" y="832" text-anchor="middle" class="tiny">MODE</text>
- <rect x="1784" y="810" width="62" height="34" rx="5" fill="#a11f32"/><text x="1815" y="832" text-anchor="middle" class="tiny">MODE</text>
+ <rect x="1500" y="650" width="76" height="68" rx="8" class="pad" fill="#7f2436"/><rect x="1588" y="650" width="76" height="68" rx="8" class="pad" fill="#7f2436"/>
+ <rect x="1500" y="730" width="76" height="68" rx="8" class="pad" fill="#7f2436"/><rect x="1588" y="730" width="76" height="68" rx="8" class="pad" fill="#7f2436"/>
+ <text x="1538" y="693" text-anchor="middle" class="label">1</text><text x="1626" y="693" text-anchor="middle" class="label">2</text><text x="1538" y="773" text-anchor="middle" class="label">3</text><text x="1626" y="773" text-anchor="middle" class="label">4</text>
+ <rect x="326" y="650" width="62" height="34" rx="5" fill="#a11f32"/><text x="357" y="672" text-anchor="middle" class="tiny">MODE</text>
+ <rect x="1676" y="650" width="62" height="34" rx="5" fill="#a11f32"/><text x="1707" y="672" text-anchor="middle" class="tiny">MODE</text>
 </g>
 <!-- Mirrored horizontal transport banks sit beside the pads on each lower deck edge. -->
 <g>
