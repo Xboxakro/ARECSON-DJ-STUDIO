@@ -77,3 +77,14 @@ Se han hecho visibles controles que ya existían en la interfaz Qt pero estaban 
 - Reducida ligeramente la altura máxima de cada visor de onda a 78 px, conservando su altura mínima y su procesamiento.
 - No se han cambiado la cuadrícula 2×2 de pads, los controles centrales ni la lógica de audio/MIDI.
 - Pendiente: ejecutar CI Windows/Linux y revisar una nueva captura real a 1920×1080 para confirmar que no hay recortes y que FX 4 queda separado del borde derecho.
+
+
+## Layout de tres columnas — 2027-01-01
+- Biblioteca separada en una columna izquierda compacta (objetivo 340 px; límite 360 px), mostrando directamente el panel de música.
+- Herramientas reubicadas a una columna derecha independiente (objetivo 340 px; límite 360 px), manteniendo las pestañas de LOOPS, PUERTOS, FX, SAMPLES y LUCES y añadiendo VOICE FX.
+- La zona central conserva el carril superior con ambas formas de onda y el área de controladora; objetivo aproximado de 64% del ancho útil a 1920×1080.
+- Añadido panel VOICE FX compacto con selección de entrada, estado, medidor real, MIC ON, nivel, echo, reverb y carácter CLEAN/RADIO/DISTORTION/ROBOT conectados a los parámetros existentes del motor.
+- Pitch/Formant y filtro vocal dedicado requieren ampliar el DSP del micrófono y quedan pendientes; no se muestran como controles ficticios.
+- Roll/Stutter continúa con periodo nominal de 1/4 beat a 120 BPM; sincronización dinámica al BPM real queda pendiente. Los controles de auto-loop existentes (1/4, 1/2, 1, 2, 4 y 8 beats) se conservan.
+- Sin cambios en pads 2×2, jog wheels, faders, FX 4, controles centrales ni rutas de salida de audio.
+- Pendiente de validación: CI Windows/Linux y captura nueva a 1920×1080 para confirmar proporciones y ausencia de recortes horizontales/verticales.
