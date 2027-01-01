@@ -159,10 +159,10 @@ Para trabajar, orientar primero la foto con la franja de altavoces arriba y la b
 | Centro del jog izquierdo | X≈29 %, Y≈45 % |
 | Centro del jog derecho | X≈77 %, Y≈45 % |
 | Eje del bloque mezclador | X≈53 % |
-| Pitch fader de cada deck | Borde interior, junto al mezclador; tramo vertical junto a la zona de pads |
-| Bloques de pads 2×2 | Zona inferior exterior de cada deck, debajo del jog |
-| Botón PAD MODE | Junto al lateral del banco de cuatro pads |
-| Transporte SYNC/CUE/PLAY | Fila horizontal inferior de cada deck, en ese orden de izquierda a derecha en ambos lados |
+| Pitch fader de cada deck | Borde interior, junto al mezclador; vertical al lado del banco de pads |
+| Bloques de pads 2×2 | Zona inferior de cada deck, debajo del jog y hacia el exterior |
+| Botón PAD MODE | En una columna lateral junto a los cuatro pads; su indicador cambia con el modo |
+| Transporte SYNC/CUE/PLAY | Fila horizontal inferior; mismo orden de izquierda a derecha en ambos decks |
 | Browse, LOAD y mandos master/cue | En la franja central superior del mezclador |
 | Channel faders y crossfader | En la zona central inferior, respetando la orientación real |
 
