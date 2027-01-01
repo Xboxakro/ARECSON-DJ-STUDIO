@@ -1646,6 +1646,11 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
 {
     auto *box = new QGroupBox(name == "DECK A" ? "PLATO A  /  DECK IZQUIERDO" : "PLATO B  /  DECK DERECHO");
     box->setObjectName(name == "DECK A" ? "deckA" : "deckB");
+    // The two decks are zones on one continuous physical face, not separate
+    // software cards. The outer controller shell owns the only perimeter.
+    box->setTitle(QString());
+    box->setStyleSheet(QString("QGroupBox#%1{background:transparent;border:0;margin:0;padding:0;}")
+                       .arg(box->objectName()));
     // Width is governed by the complete controller shell, not a standalone deck card.
     box->setMinimumWidth(0);
     box->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
