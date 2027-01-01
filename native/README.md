@@ -81,3 +81,12 @@ the post-mix master spectrum (bass, mids and highs). The scene is audio-reactive
 not a free-running colour animation. Use **APAGAR RGB** or close the window to
 return to the controller; closing it also resets the RGB switch. This is an
 on-screen visual mode and does not claim to control external physical LEDs.
+
+## Grabación de sesiones
+
+El menú **PROGRAMA** ofrece dos destinos para grabar la salida estéreo MASTER:
+
+- **WAV**: PCM estéreo, 48 kHz y 16 bits, sin compresión.
+- **MP3**: codificación a 320 kbps mediante FFmpeg y libmp3lame. La aplicación graba primero un WAV temporal y lo convierte al detener la sesión; el WAV temporal se elimina únicamente si la conversión termina correctamente.
+
+Para usar la opción MP3, FFmpeg debe estar instalado y disponible en el PATH del sistema. Si no está disponible o falla la conversión, el WAV temporal se conserva para no perder la sesión. La grabación incluye la mezcla procesada por el motor MASTER (ambos decks y su mezcla).
