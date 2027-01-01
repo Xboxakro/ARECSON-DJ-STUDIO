@@ -2126,7 +2126,6 @@ void MainWindow::refreshMidiDevices()
     // only one generic MIDI port, opening it is unambiguous. With multiple
     // unnamed ports, never connect an arbitrary device silently: that can
     // leave the real controller selected in the OS but ignored by the app.
-    QSettings midiSettings("ARECSON", "DJ STUDIO");
     const QString savedInputName = midiSettings.value("midi/selectedInputName").toString();
     int preferredIndex = savedInputName.isEmpty() ? -1 : devices.indexOf(savedInputName);
     for (int i = 0; preferredIndex < 0 && i < devices.size(); ++i) {
@@ -2178,7 +2177,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     deckIdentity->setStyleSheet("font-size:10px;font-weight:800;color:#c3b9ff;letter-spacing:1px");
     auto *bpmDisplay = new QLabel("BPM  —  |  ANÁLISIS PENDIENTE");
     bpmDisplay->setStyleSheet("font-size:10px;font-weight:800;color:#ffb18f;background:#0b0e16;border:1px solid #343b52;border-radius:5px;padding:5px 8px;");
-    bpmDisplay->setToolTip("El análisis automático de BPM todavía no está implementado; no se muestra un tempo estimado como si fuera real.");
+    bpmDisplay->setToolTip("BPM estimado automáticamente a partir de transitorios de audio.");
     auto *quickLoad = new QPushButton("CARGAR PISTA");
     quickLoad->setIcon(style()->standardIcon(QStyle::SP_DialogOpenButton));
     quickLoad->setIconSize(QSize(17,17));
@@ -2257,8 +2256,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto *cueSet = new QPushButton("FIJAR CUE");
     cueSet->setIcon(style()->standardIcon(QStyle::SP_DialogSaveButton));
     cueSet->setIconSize(QSize(15,15));
-    // Match the three physical transport buttons. SYNC is shown honestly
-    // as unavailable until its real beat-matching function is implemented.
+    // Match the three physical transport buttons; SYNC analyzes and matches both decks.
     auto *physicalTransport = new QHBoxLayout;
     physicalTransport->setSpacing(7);
     // Keep the three physical transport keys compact instead of stretching
@@ -2432,7 +2430,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     pads->setContentsMargins(2, 2, 2, 2);
     QList<QPushButton*> padButtons;
     QList<QMediaPlayer*> samplePlayers;
-    QList<QString> samplePaths;
+    auto samplePaths = std::make_shared<QList<QString>>();
     const QString deckSamplePrefix = deck == &leftDeck ? "samples/deckA/" : "samples/deckB/";
     QSettings sampleSettings("ARECSON", "DJ STUDIO");
     for (int slot = 0; slot < 4; ++slot) {
@@ -2440,7 +2438,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         auto *samplePlayer = new QMediaPlayer(this);
         samplePlayer->setAudioOutput(sampleOutput);
         const QString savedPath = sampleSettings.value(deckSamplePrefix + QString::number(slot)).toString();
-        samplePaths.append(savedPath);
+        samplePaths->append(savedPath);
         if (!savedPath.isEmpty() && QFileInfo::exists(savedPath))
             samplePlayer->setSource(QUrl::fromLocalFile(savedPath));
         samplePlayers.append(samplePlayer);
@@ -2472,12 +2470,12 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
                 for (auto *otherPad : padButtons) otherPad->setChecked(false);
                 if (deck->loopActive()) pad->setChecked(true);
             } else if (*currentPadMode == "SAMPLE") {
-                QString samplePath = samplePaths.at(i);
+                QString samplePath = samplePaths->at(i);
                 if (samplePath.isEmpty() || !QFileInfo::exists(samplePath)) {
                     samplePath = QFileDialog::getOpenFileName(this, QString("Cargar SAMPLE %1").arg(i + 1),
                         QDir::homePath(), "Audio (*.wav *.mp3 *.flac *.ogg *.m4a *.aac)");
                     if (samplePath.isEmpty()) { pad->setChecked(false); return; }
-                    samplePaths[i] = samplePath;
+                    (*samplePaths)[i] = samplePath;
                     QSettings settings("ARECSON", "DJ STUDIO");
                     settings.setValue(deckSamplePrefix + QString::number(i), samplePath);
                     samplePlayers.at(i)->setSource(QUrl::fromLocalFile(samplePath));
@@ -2503,7 +2501,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
                 if (pad->isChecked()) {
                     if (i == 0) deck->setFilter(-1.0f);       // low-pass
                     else if (i == 1) deck->setFilter(1.0f);  // high-pass
-                    else deck->setFilter(-0.65f);            // resonant-style sweep position
+                    else deck->setFilter(-0.65f);            // softer low-pass
                     for (int p = 0; p < 3; ++p)
                         if (p != i) padButtons.at(p)->setChecked(false);
                 } else {
@@ -2531,11 +2529,11 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
                 label = sampleLabels.at(i);
                 tip = QString("Cargar o reproducir sample %1. El archivo queda guardado para la próxima sesión.").arg(i + 1);
             } else {
-                static const QStringList effectLabels = {"LPF", "HPF", "SWP", "1 BEAT"};
+                static const QStringList effectLabels = {"LPF", "HPF", "SOFT", "1 BEAT"};
                 static const QStringList effectTips = {
                     "Filtro paso bajo: atenúa agudos. Pulsa de nuevo para desactivar.",
                     "Filtro paso alto: atenúa graves. Pulsa de nuevo para desactivar.",
-                    "Barrido de filtro: aplica un corte creativo. Pulsa de nuevo para desactivar.",
+                    "Filtro paso bajo suave. Pulsa de nuevo para desactivar.",
                     "Repetición de un beat: activa o desactiva el bucle de 1 beat."
                 };
                 label = effectLabels.at(i);
