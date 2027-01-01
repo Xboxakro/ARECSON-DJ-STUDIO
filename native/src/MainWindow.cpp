@@ -3908,8 +3908,12 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     padBank->addLayout(padModeRow, 0);
     padBank->addLayout(loopRow);
     jog->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-    jog->setMinimumSize(180, 180);
-    jog->setMaximumSize(250, 250);
+    // The full faceplate is only 325 mm tall at the on-screen hardware ratio.
+    // Reserve room beside each platter for its stereo meter and BPM badge.
+    // A 180 px minimum forced the deck columns beyond their available width,
+    // causing the controls and legends to overlap in the real 1920x1080 capture.
+    jog->setMinimumSize(118, 118);
+    jog->setMaximumSize(150, 150);
 
     // Keep each platter laterally aligned with the outside edge of its own deck:
     // left deck -> left side; right deck -> right side. Do not center the jog
