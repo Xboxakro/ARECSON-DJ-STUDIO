@@ -750,6 +750,23 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         stripCaption->setStyleSheet("color:#aeb6ca;font-size:9px;font-weight:900;letter-spacing:1px;background:transparent;border:0;");
         stripLayout->addWidget(stripCaption);
 
+        // The headphone/PFL monitor belongs to each physical mixer channel,
+        // not to the deck transport bank. Reuse the existing connected button
+        // so mouse, MIDI input and monitor state remain synchronized.
+        auto *pflButton = midiButtons.value(suffix == "_A" ? "CUE_A" : "CUE_B", nullptr);
+        if (pflButton) {
+            pflButton->setText("PFL");
+            pflButton->setToolTip("Preescucha (PFL) del canal en auriculares");
+            pflButton->setMinimumSize(34, 24);
+            pflButton->setMaximumHeight(28);
+            pflButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+            pflButton->setStyleSheet(
+                "QPushButton{background:#241522;color:#ff8cbd;border:1px solid #8e3b68;border-radius:4px;font-size:9px;font-weight:900;}"
+                "QPushButton:checked{background:#ed4b91;color:#190711;border:2px solid #ffb5d5;}");
+            stripLayout->addWidget(pflButton);
+            pflButton->show();
+        }
+
         // Four rotary controls, stacked in the channel strip:
         // LEVEL, HIGH EQ, LOW EQ and FILTER. No MID control is present.
         auto *eqRow = new QVBoxLayout;
