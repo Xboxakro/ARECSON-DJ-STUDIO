@@ -1119,6 +1119,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     libraryDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
     libraryDock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
     libraryDock->setMinimumWidth(240);
+    // Cap the dock at roughly 28% of a 1920px workspace so the mixer and both decks retain breathing room.
+    libraryDock->setMaximumWidth(540);
     multiView->setObjectName("multifunctionPanel");
     multiView->setMinimumHeight(100);
     multiView->setMaximumHeight(120);
@@ -2483,7 +2485,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *waveformRail = new QWidget(root);
     waveformRail->setObjectName("professionalWaveformRail");
     auto *waveformRailLayout = new QVBoxLayout(waveformRail);
-    waveformRailLayout->setContentsMargins(0, 1, 0, 1);
+    waveformRailLayout->setContentsMargins(0, 6, 0, 6);
+    // Reserve enough vertical room for the brand and both waveform lanes; avoid clipping Deck A at the top edge.
+    waveformRail->setMinimumHeight(226);
     waveformRailLayout->setSpacing(4);
     auto *waveformBrand = new QLabel("ARECSON");
     waveformBrand->setObjectName("waveformBrand");
@@ -2521,7 +2525,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             }
             waveform->setParent(lane);
             waveform->setMinimumHeight(68);
-            waveform->setMaximumHeight(82);
+            waveform->setMaximumHeight(78);
             waveform->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
             waveform->setToolTip("Forma de onda completa · posición de reproducción en tiempo real");
             waveform->show();
@@ -2673,7 +2677,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     lightsLayout->addStretch(1);
     leftTabs->addTab(lightsPage, "LUCES");
     libraryDock->setWindowTitle("ARECSON · BIBLIOTECA Y PERFORMANCE");
-    resizeDocks({libraryDock}, {330}, Qt::Horizontal);
+    resizeDocks({libraryDock}, {500}, Qt::Horizontal);
     auto persistLibrary = [trackLibrary] {
         QStringList paths;
         for (int i = 0; i < trackLibrary->count(); ++i)
