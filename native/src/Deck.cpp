@@ -160,6 +160,10 @@ bool Deck::hasHotCue(int slot) const noexcept
     return slot >= 0 && slot < 4 &&
            hotCues_[static_cast<std::size_t>(slot)] >= 0;
 }
+qint64 Deck::hotCuePosition(int slot) const noexcept
+{
+    return slot >= 0 && slot < 4 ? hotCues_[static_cast<std::size_t>(slot)] : -1;
+}
 void Deck::triggerHotCue(int slot)
 {
     if (slot < 0 || slot >= 4) return;
@@ -234,6 +238,8 @@ void Deck::toggleLoop()
 }
 
 bool Deck::loopActive() const noexcept { return loopActive_; }
+qint64 Deck::loopStart() const noexcept { return loopStartMs_; }
+qint64 Deck::loopEnd() const noexcept { return loopEndMs_; }
 
 float Deck::bpm() const noexcept
 {
