@@ -34,14 +34,14 @@ void AudioMixerCore::setDeckControls(int deck, const DeckControls &c)
     a.fxType.store(std::clamp(c.fxType, 0, 5), std::memory_order_relaxed);
     a.fxWet.store(clamp(c.fxWet, 0.0f, 1.0f), std::memory_order_relaxed);
     a.fxParameter.store(clamp(c.fxParameter, 0.0f, 1.0f), std::memory_order_relaxed);
-    a.rollQuarterBeatFrames.store(clamp(c.rollQuarterBeatFrames, 1.0f, 11999.0f), std::memory_order_relaxed);
+    a.rollQuarterBeatFrames.store(clamp(c.rollQuarterBeatFrames, 1.0f, static_cast<float>(DeckDsp::EchoDelayFrames - 2)), std::memory_order_relaxed);
     a.enabled.store(c.enabled, std::memory_order_relaxed);
 }
 
 void AudioMixerCore::setDeckRollQuarterBeatFrames(int deck, float frames) noexcept
 {
     if (deck < 0 || deck > 1 || !std::isfinite(frames)) return;
-    controls_[deck].rollQuarterBeatFrames.store(clamp(frames, 1.0f, 11999.0f), std::memory_order_relaxed);
+    controls_[deck].rollQuarterBeatFrames.store(clamp(frames, 1.0f, static_cast<float>(DeckDsp::EchoDelayFrames - 2)), std::memory_order_relaxed);
 }
 
 void AudioMixerCore::setMasterGain(float gain)
