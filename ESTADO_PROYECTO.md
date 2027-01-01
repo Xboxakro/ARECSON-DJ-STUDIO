@@ -110,3 +110,11 @@ Se han hecho visibles controles que ya existían en la interfaz Qt pero estaban 
 - Monitor MIDI: historial sin límite artificial de 500 bloques; botón COPIAR LOG MIDI copia todos los mensajes actualmente visibles al portapapeles; LIMPIAR MONITOR vacía el registro para iniciar una captura nueva.
 - La captura depende de la entrada MIDI seleccionada. No se ha fabricado ni supuesto ningún evento: la prueba real de botones, faders, jogs y pads queda para cuando el usuario conecte y manipule la Numark Party Mix Live.
 - Pendiente: CI Windows/Linux de esta revisión y verificación de compilación limpia. Después, conectar la controladora, seleccionar su entrada MIDI, pulsar y mover todos los controles, copiar el log y compartirlo para fijar el mapa real.
+
+
+## Captura de micrófono independiente y corrección de FX Echo — 2027-01-01
+- VOICE FX permite elegir un dispositivo de captura independiente del dispositivo Master de reproducción; se mantiene la salida principal (por ejemplo, Numark Party Mix Live) sin cambiar su ruta.
+- Captura estéreo de dos canales desde la interfaz seleccionada y selector de reducción mono: In 1, In 2 o mezcla 1+2.
+- El callback convierte la selección a mono y actualiza el medidor de pico de entrada en tiempo real antes de activar MIC ON; la monitorización no depende de activar los efectos.
+- FX 1 (Echo) usa una toma de retardo de 250 ms en vez de leer la misma posición del buffer circular, que no producía eco audible dentro de la ventana habitual de prueba. Se garantiza un Wet mínimo del 50% al activar Echo.
+- El test DSP mantiene una mezcla Wet explícita y compara energía de diferencia contra la señal seca. Pendiente de CI Windows/Linux y prueba física con micrófono conectado a In 1 e In 2 de Komplete Audio 6.
