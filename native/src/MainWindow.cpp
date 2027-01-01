@@ -99,6 +99,8 @@ public:
         });
     }
     QSize sizeHint() const override { return QSize(258, 258); }
+    bool hasHeightForWidth() const override { return true; }
+    int heightForWidth(int width) const override { return width; }
     void setTouchCallback(std::function<void(bool)> callback) { touchCallback_ = std::move(callback); }
     void setMoveCallback(std::function<void(float)> callback) { moveCallback_ = std::move(callback); }
     void setPlaying(bool playing) {
