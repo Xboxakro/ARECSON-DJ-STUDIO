@@ -30,7 +30,7 @@ void AudioMixerCore::setDeckControls(int deck, const DeckControls &c)
     a.highDb.store(clamp(c.highDb, -24.0f, 12.0f), std::memory_order_relaxed);
     a.filter.store(clamp(c.filter, -1.0f, 1.0f), std::memory_order_relaxed);
     a.echo.store(clamp(c.echo, 0.0f, 1.0f), std::memory_order_relaxed);
-    a.fxType.store(std::clamp(c.fxType, 0, 4), std::memory_order_relaxed);
+    a.fxType.store(std::clamp(c.fxType, 0, 5), std::memory_order_relaxed);
     a.fxWet.store(clamp(c.fxWet, 0.0f, 1.0f), std::memory_order_relaxed);
     a.fxParameter.store(clamp(c.fxParameter, 0.0f, 1.0f), std::memory_order_relaxed);
     a.enabled.store(c.enabled, std::memory_order_relaxed);
@@ -180,6 +180,13 @@ float AudioMixerCore::processDeckSample(float x, DeckDsp &d, std::size_t channel
         }
         line[write] = x;
         x = x * (1.0f - wet) + phased * wet;
+    } else if (fx == 5) { // Quarter-beat roll: tempo-locked 1/4-beat repeat at 120 BPM.
+        constexpr std::size_t quarterBeatFrames = 6000;
+        const std::size_t tap = (write + DeckDsp::EchoDelayFrames - quarterBeatFrames) %
+                                DeckDsp::EchoDelayFrames;
+        const float repeated = line[tap];
+        line[write] = x + repeated * (0.72f + parameter * 0.20f);
+        x = x * (1.0f - wet) + repeated * wet;
     } else {
         line[write] = 0.0f;
     }
