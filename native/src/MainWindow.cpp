@@ -1573,8 +1573,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     midiLayout->addWidget(midiActivity);
     auto *learnRow = new QGridLayout;
     const QList<QPair<QString, QString>> learnItems = {
-        {"PLAY_A", "Aprender PLAY A"}, {"CUE_A", "Aprender CUE A"}, {"SYNC_A", "Aprender SYNC A"},
-        {"PLAY_B", "Aprender PLAY B"}, {"CUE_B", "Aprender CUE B"}, {"SYNC_B", "Aprender SYNC B"},
+        {"PLAY_A", "Aprender PLAY A"}, {"CUE_A", "Aprender CUE A"},
+        {"PLAY_B", "Aprender PLAY B"}, {"CUE_B", "Aprender CUE B"},
         {"CROSSFADER", "Aprender CROSSFADER"},
         {"VOLUME_A", "Aprender VOLUMEN A"}, {"VOLUME_B", "Aprender VOLUMEN B"},
         {"PITCH_A", "Aprender PITCH A"}, {"PITCH_B", "Aprender PITCH B"},
@@ -2269,8 +2269,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     returnCue->setToolTip("Detiene el deck y vuelve al punto CUE guardado");
     auto *sync = new QPushButton("SYNC");
     sync->setObjectName("physicalSync");
-    sync->setEnabled(true);
-    sync->setToolTip("Analiza el BPM de ambas pistas y sincroniza tempo y fase de beat (rango pitch ±8%).");
+    sync->setEnabled(false);
+    sync->setToolTip("SYNC pendiente: no se activará hasta disponer de detección BPM y alineación de beats fiables.");
     sync->setMinimumSize(66, 48);
     sync->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     sync->setStyleSheet("QPushButton{background:transparent;color:transparent;border:0;padding:0;} QPushButton:disabled{background:transparent;color:transparent;border:0;}");
@@ -2283,18 +2283,6 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     physicalTransport->setSpacing(7);
     // Keep the three physical transport keys compact instead of stretching
     // them across the full deck width. Their spacing mirrors real hardware keys.
-    midiButtons.insert(deck == &leftDeck ? "SYNC_A" : "SYNC_B", sync);
-    connect(sync, &QPushButton::clicked, this, [this, deck, sync] {
-        Deck *master = deck == &leftDeck ? &rightDeck : &leftDeck;
-        if (!deck->syncTo(*master)) {
-            statusBar()->showMessage("SYNC no aplicado: carga ambas pistas, espera al análisis BPM y comprueba que la diferencia cabe en ±8%.", 5000);
-            return;
-        }
-        QSlider *pitchControl = deck == &leftDeck ? leftPitch : rightPitch;
-        if (pitchControl) pitchControl->setValue(qRound(deck->pitch()));
-        statusBar()->showMessage(QString("SYNC aplicado · DECK %1 a %2 BPM")
-            .arg(deck == &leftDeck ? "A" : "B").arg(master->bpm(), 0, 'f', 1), 4000);
-    });
     const QList<QPushButton*> transportOrder{sync, returnCue, play};
     for (auto *control : transportOrder) {
         control->setFixedSize(76, 42);
@@ -2755,10 +2743,7 @@ void MainWindow::activateMidiAction(const QString &action, int value)
             button->setDown(pressed);
         }
     }
-    if ((action == "SYNC_A" || action == "SYNC_B") && pressed) {
-        if (QPushButton *button = midiButtons.value(action)) button->click();
-    }
-    else if (action == "PLAY_A" && pressed) leftDeck.play();
+    if (action == "PLAY_A" && pressed) leftDeck.play();
     else if (action == "CUE_A" && pressed) {
         if (QPushButton *button = midiButtons.value(action)) button->setChecked(!button->isChecked());
     }
