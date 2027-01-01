@@ -177,8 +177,9 @@ protected:
         // hit targets and the drawn platters remain exactly registered.
         const auto jogs = findChildren<QWidget*>();
         for (QWidget *child : jogs) {
-            if (child->objectName() != "jogPlatterA" &&
-                child->objectName() != "jogPlatterB") continue;
+            if (!child->isVisible() ||
+                (child->objectName() != "jogPlatterA" &&
+                 child->objectName() != "jogPlatterB")) continue;
             const QPoint origin = child->mapTo(this, QPoint(0, 0));
             QRectF r(origin.x(), origin.y(), child->width(), child->height());
             const qreal d = qMin(r.width(), r.height()) * .91;
@@ -246,18 +247,14 @@ protected:
             p.setPen(QPen(QColor("#31465c"), 1));
             p.setBrush(QColor(3, 10, 18, 220));
             p.drawRoundedRect(window, 5, 5);
-            p.setPen(QPen(side == 0 ? QColor("#62d9c8") : QColor("#ff9b72"), 1));
-            p.drawLine(window.left() + 8, window.bottom() - 7,
-                       window.right() - 8, window.bottom() - 7);
-            p.setPen(QColor("#788aa3"));
-            p.setFont(compactFont);
-            p.drawText(QRectF(window.left()+8,window.top()+3,window.width()-16,12),
-                       Qt::AlignLeft|Qt::AlignVCenter, side == 0 ? "A  /  SPECTRUM" : "B  /  SPECTRUM");
+            // Keep the glass windows clean: no floating A/B glyphs or
+            // orange divider at the boundary between the two frequency scales.
         }
 
         // Draw the controls as part of the faceplate while leaving the real
         // Qt widgets above them as transparent, fully interactive hit zones.
         for (QDial *dial : findChildren<QDial*>()) {
+            if (!dial->isVisible()) continue;
             const QPoint origin = dial->mapTo(this, QPoint(0, 0));
             const qreal side = qMin(dial->width(), dial->height()) * .88;
             QRectF r(origin.x() + (dial->width()-side)/2,
@@ -324,6 +321,7 @@ protected:
         }
 
         for (QSlider *slider : findChildren<QSlider*>()) {
+            if (!slider->isVisible()) continue;
             const QString name = slider->objectName();
             if (name != "pitchFader" && name != "physicalChannelFaderA" &&
                 name != "physicalChannelFaderB" && name != "physicalCrossfader") continue;
@@ -386,6 +384,7 @@ protected:
         }
 
         for (QPushButton *button : findChildren<QPushButton*>()) {
+            if (!button->isVisible()) continue;
             const QString object = button->objectName();
             if (!object.startsWith("physicalPad_") &&
                 object != "physicalPadMode" && object != "play" &&
