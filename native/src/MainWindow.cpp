@@ -3160,12 +3160,17 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             statusBar()->showMessage("SYNC: diferencia superior al rango de pitch ±8%. Ajusta el pitch manualmente.", 5500);
             return;
         }
-        const double referenceBeatMs = 60000.0 / referenceTempo;
+        // Beat phase is measured in each track's media timeline. Pitch changes
+        // the wall-clock tempo, but it does not change where beats sit in the
+        // decoded source file; using referenceTempo here would skew phase whenever
+        // the reference deck already has pitch applied.
+        const double referenceBeatMs = 60000.0 / referenceBpm;
         const double targetBeatMs = 60000.0 / targetBpm;
         const double referencePosition = std::max(0.0, static_cast<double>(reference->position()));
         const double targetPosition = std::max(0.0, static_cast<double>(deck->position()));
-        const double referencePhase = std::fmod(
-            std::max(0.0, referencePosition - referenceOffset), referenceBeatMs) / referenceBeatMs;
+        double referencePhaseMs = std::fmod(referencePosition - referenceOffset, referenceBeatMs);
+        if (referencePhaseMs < 0.0) referencePhaseMs += referenceBeatMs;
+        const double referencePhase = referencePhaseMs / referenceBeatMs;
         const double targetBeatNumber = std::round(
             (targetPosition - targetOffset) / targetBeatMs - referencePhase);
         const double alignedMediaPosition = targetOffset +
