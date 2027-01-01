@@ -211,7 +211,18 @@ class FrequencyLinesWidget final : public QWidget
 {
 public:
     explicit FrequencyLinesWidget(std::function<float(int)> source, QWidget *parent = nullptr)
-        : QWidget(parent), source_(std::move(source)) { setMinimumHeight(64); setMaximumHeight(76); auto *timer = new QTimer(this); connect(timer, &QTimer::timeout, this, qOverload<>(&FrequencyLinesWidget::update)); timer->start(33); }
+        : QWidget(parent), source_(std::move(source))
+    {
+        setAttribute(Qt::WA_TranslucentBackground);
+        setAttribute(Qt::WA_NoSystemBackground);
+        setAutoFillBackground(false);
+        setStyleSheet("background:transparent;border:0;");
+        setMinimumHeight(64);
+        setMaximumHeight(76);
+        auto *timer = new QTimer(this);
+        connect(timer, &QTimer::timeout, this, qOverload<>(&FrequencyLinesWidget::update));
+        timer->start(33);
+    }
 protected:
     void paintEvent(QPaintEvent *) override
     {
