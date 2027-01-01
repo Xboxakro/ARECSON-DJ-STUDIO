@@ -735,11 +735,19 @@ protected:
             if (barHeight > 1.0) p.drawRoundedRect(bar, 2, 2);
         }
 
+        // Keep the three frequency captions in independent thirds. Drawing
+        // all three into the same full-width rectangle caused the labels to
+        // collide and produced the stray-looking glyph/line on compact decks.
         p.setPen(QColor("#8992aa"));
         p.setFont(QFont("Sans Serif", 8, QFont::DemiBold));
-        p.drawText(QRectF(8, height() - 16, width() - 16, 13), Qt::AlignLeft, "55 Hz");
-        p.drawText(QRectF(8, height() - 16, width() - 16, 13), Qt::AlignHCenter, "440 Hz");
-        p.drawText(QRectF(8, height() - 16, width() - 16, 13), Qt::AlignRight, "7 kHz");
+        const QRectF captions(8, height() - 16, width() - 16, 13);
+        const qreal third = captions.width() / 3.0;
+        p.drawText(QRectF(captions.left(), captions.top(), third, captions.height()),
+                   Qt::AlignLeft | Qt::AlignVCenter, "55 Hz");
+        p.drawText(QRectF(captions.left() + third, captions.top(), third, captions.height()),
+                   Qt::AlignHCenter | Qt::AlignVCenter, "440 Hz");
+        p.drawText(QRectF(captions.left() + 2.0 * third, captions.top(), third, captions.height()),
+                   Qt::AlignRight | Qt::AlignVCenter, "7 kHz");
     }
 private:
     std::function<float(int)> source_;
@@ -1957,8 +1965,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     midiLayout->addWidget(midiActivity);
     auto *learnRow = new QGridLayout;
     const QList<QPair<QString, QString>> learnItems = {
-        {"PLAY_A", "Aprender PLAY A"}, {"CUE_A", "Aprender CUE A"},
-        {"PLAY_B", "Aprender PLAY B"}, {"CUE_B", "Aprender CUE B"},
+        {"PLAY_A", "Aprender PLAY A"}, {"CUE_A", "Aprender CUE A"}, {"SYNC_A", "Aprender SYNC A"},
+        {"PLAY_B", "Aprender PLAY B"}, {"CUE_B", "Aprender CUE B"}, {"SYNC_B", "Aprender SYNC B"},
         {"CROSSFADER", "Aprender CROSSFADER"},
         {"VOLUME_A", "Aprender VOLUMEN A"}, {"VOLUME_B", "Aprender VOLUMEN B"},
         {"PITCH_A", "Aprender PITCH A"}, {"PITCH_B", "Aprender PITCH B"},
@@ -2310,7 +2318,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     });
     positionTimer->start(40);
     QSettings settings("ARECSON", "DJ STUDIO");
-    const QStringList actionKeys = {"PLAY_A","CUE_A","PLAY_B","CUE_B","PAD_MODE_A","PAD_MODE_B","CROSSFADER","VOLUME_A","VOLUME_B","PITCH_A","PITCH_B","JOG_A","JOG_B","JOG_TOUCH_A","JOG_TOUCH_B","HOTCUE_A1","HOTCUE_A2","HOTCUE_A3","HOTCUE_A4","HOTCUE_B1","HOTCUE_B2","HOTCUE_B3","HOTCUE_B4","LEVEL_A","LEVEL_B","LOW_A","HIGH_A","FILTER_A","LOW_B","HIGH_B","FILTER_B","MASTER","CUE_MIX","CUE_VOLUME"};
+    const QStringList actionKeys = {"PLAY_A","CUE_A","PLAY_B","CUE_B","SYNC_A","SYNC_B","PAD_MODE_A","PAD_MODE_B","CROSSFADER","VOLUME_A","VOLUME_B","PITCH_A","PITCH_B","JOG_A","JOG_B","JOG_TOUCH_A","JOG_TOUCH_B","HOTCUE_A1","HOTCUE_A2","HOTCUE_A3","HOTCUE_A4","HOTCUE_B1","HOTCUE_B2","HOTCUE_B3","HOTCUE_B4","LEVEL_A","LEVEL_B","LOW_A","HIGH_A","FILTER_A","LOW_B","HIGH_B","FILTER_B","MASTER","CUE_MIX","CUE_VOLUME"};
     for (const QString &key : actionKeys) midiMap.insert(key, settings.value("midi/" + key).toString());
 
     // One-time cleanup of the guessed Party Mix profile shipped by earlier
@@ -2653,8 +2661,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     returnCue->setToolTip("Detiene el deck y vuelve al punto CUE guardado");
     auto *sync = new QPushButton("SYNC");
     sync->setObjectName("physicalSync");
-    sync->setEnabled(false);
-    sync->setToolTip("SYNC pendiente: no se activará hasta disponer de detección BPM y alineación de beats fiables.");
+    sync->setEnabled(true);
+    sync->setToolTip("Sincronización básica por BPM estimado y fase aproximada. Requiere dos pistas analizadas.");
     sync->setMinimumSize(66, 48);
     sync->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     sync->setStyleSheet("QPushButton{background:transparent;color:transparent;border:0;padding:0;} QPushButton:disabled{background:transparent;color:transparent;border:0;}");
@@ -2703,6 +2711,44 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     connect(pause,&QPushButton::clicked,deck,&Deck::pause);
     connect(cue,&QPushButton::toggled,deck,[deck](bool enabled){ deck->setCueMonitor(enabled); });
     connect(returnCue,&QPushButton::clicked,deck,&Deck::returnToCue);
+    connect(sync, &QPushButton::clicked, this, [this, deck] {
+        Deck *reference = deck == &leftDeck ? &rightDeck : &leftDeck;
+        if (!deck->isLoaded() || !reference->isLoaded()) {
+            statusBar()->showMessage("SYNC: carga una pista en ambos decks.", 4000);
+            return;
+        }
+        const double referenceBpm = reference->bpm();
+        const double targetBpm = deck->bpm();
+        if (referenceBpm < 60.0 || referenceBpm > 200.0 ||
+            targetBpm < 60.0 || targetBpm > 200.0) {
+            statusBar()->showMessage("SYNC: espera a que termine el análisis BPM de ambas pistas.", 5000);
+            return;
+        }
+        const double referenceTempo = referenceBpm * (1.0 + reference->pitch() / 100.0);
+        const double requiredPitch = (referenceTempo / targetBpm - 1.0) * 100.0;
+        if (requiredPitch < -8.0 || requiredPitch > 8.0) {
+            statusBar()->showMessage("SYNC: la diferencia de tempo supera el rango de pitch de ±8%.", 5000);
+            return;
+        }
+        deck->setPitch(static_cast<float>(requiredPitch));
+        QSlider *pitchControl = deck == &leftDeck ? leftPitch : rightPitch;
+        if (pitchControl) pitchControl->setValue(qRound(requiredPitch));
+
+        // Align the nearest beat using each track's start as the estimated
+        // beat-grid origin. This is a basic phase estimate, not a detected
+        // musical downbeat; it must still be validated against real tracks.
+        const double beatMs = 60000.0 / referenceTempo;
+        const double referencePhase = std::fmod(
+            std::max(0.0, static_cast<double>(reference->position())), beatMs) / beatMs;
+        const double targetPosition = std::max(0.0, static_cast<double>(deck->position()));
+        const double beatNumber = std::round(targetPosition / beatMs - referencePhase);
+        const qint64 alignedPosition = qBound<qint64>(
+            0, qRound64((beatNumber + referencePhase) * beatMs), deck->duration());
+        deck->seek(alignedPosition);
+        statusBar()->showMessage(QString("SYNC aplicado: %1 BPM · pitch %2% · fase aproximada")
+            .arg(referenceTempo, 0, 'f', 1).arg(requiredPitch, 0, 'f', 1), 5000);
+    });
+    midiButtons.insert(deck == &leftDeck ? "SYNC_A" : "SYNC_B", sync);
     midiButtons.insert(deck == &leftDeck ? "PLAY_A" : "PLAY_B", play);
     midiButtons.insert(deck == &leftDeck ? "CUE_A" : "CUE_B", cue);
     connect(stop,&QPushButton::clicked,deck,&Deck::stop);
@@ -3119,6 +3165,9 @@ void MainWindow::activateMidiAction(const QString &action, int value)
         if (QPushButton *button = midiButtons.value(action)) button->setChecked(!button->isChecked());
     }
     else if (action == "PLAY_B" && pressed) rightDeck.play();
+    else if ((action == "SYNC_A" || action == "SYNC_B") && pressed) {
+        if (QPushButton *button = midiButtons.value(action)) button->click();
+    }
     else if (action == "CUE_B" && pressed) {
         if (QPushButton *button = midiButtons.value(action)) button->setChecked(!button->isChecked());
     }
