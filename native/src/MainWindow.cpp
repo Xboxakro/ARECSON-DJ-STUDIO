@@ -33,6 +33,7 @@
 #include <QPainter>
 #include <QPixmap>
 #include <QPainterPath>
+#include <QTransform>
 #include <QMouseEvent>
 #include <QPolygonF>
 #include <QMenuBar>
@@ -97,421 +98,174 @@ public:
         setAutoFillBackground(false);
     }
 protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        // Keep real Qt controls fully interactive while suppressing their
+        // synthetic skins. The photograph is the only physical surface.
+        if (event->type() == QEvent::Paint &&
+            watched->property("photoOverlayTransparent").toBool())
+            return true;
+        return QFrame::eventFilter(watched, event);
+    }
+
     void paintEvent(QPaintEvent *) override
     {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
-        p.setRenderHint(QPainter::TextAntialiasing);
-        const QRectF face = QRectF(rect()).adjusted(1.5, 1.5, -1.5, -1.5);
-        const qreal w = face.width(), h = face.height();
+        p.setRenderHint(QPainter::SmoothPixmapTransform);
+        p.fillRect(rect(), QColor("#050607"));
 
-        // ARECSON's own continuous faceplate: no photograph, printed branding,
-        // speaker grilles or borrowed hardware artwork.
-        QLinearGradient body(face.topLeft(), face.bottomRight());
-        body.setColorAt(0.0, QColor("#292d32"));
-        body.setColorAt(0.18, QColor("#171a1e"));
-        body.setColorAt(0.52, QColor("#090b0e"));
-        body.setColorAt(0.82, QColor("#111418"));
-        body.setColorAt(1.0, QColor("#25292d"));
-        p.setPen(QPen(QColor("#687386"), 1.4));
-        p.setBrush(body);
-        p.drawRoundedRect(face, 17, 17);
-
-        QRadialGradient brushed(face.width() * .48, face.height() * .46,
-                                qMax(face.width(), face.height()) * .82);
-        brushed.setColorAt(0.0, QColor("#25292d"));
-        brushed.setColorAt(.55, QColor("#111417"));
-        brushed.setColorAt(1.0, QColor("#050607"));
-        QLinearGradient inset(face.topLeft(), face.bottomLeft());
-        inset.setColorAt(0.0, QColor("#202428"));
-        inset.setColorAt(0.12, QColor("#101316"));
-        inset.setColorAt(1.0, QColor("#07090b"));
-        QRectF inner = face.adjusted(7, 7, -7, -7);
-        p.setPen(QPen(QColor("#05080e"), 2));
-        p.setBrush(inset);
-        p.drawRoundedRect(inner, 12, 12);
-        p.save();
-        QPainterPath textureClip;
-        textureClip.addRoundedRect(inner.adjusted(1,1,-1,-1), 11, 11);
-        p.setClipPath(textureClip);
-        p.setPen(Qt::NoPen);
-        p.setBrush(brushed);
-        p.drawRoundedRect(inner, 12, 12);
-        p.setPen(QPen(QColor(220, 230, 240, 8), .55));
-        for (qreal y = inner.top() + 2; y < inner.bottom(); y += 3.2)
-            p.drawLine(QPointF(inner.left(), y), QPointF(inner.right(), y));
-        p.restore();
-
-        // Fine anodised-metal edge and restrained technical engraving.
-        p.setBrush(Qt::NoBrush);
-        p.setPen(QPen(QColor(177, 193, 214, 36), 1));
-        p.drawRoundedRect(inner.adjusted(2, 2, -2, -2), 10, 10);
-        for (int i = 0; i < 34; ++i) {
-            const qreal x = inner.left() + 18 + i * (inner.width() - 36) / 33.0;
-            p.setPen(QPen(QColor(205, 218, 235, 13), 1));
-            p.drawLine(QPointF(x, inner.top() + 7), QPointF(x, inner.top() + 13));
+        // The real Party Mix Live photograph is the controller surface.
+        // Keep its complete aspect ratio, like object-fit:contain in the mockup.
+        static const QPixmap sourcePhoto(":/branding/controller-photo.jpg");
+        QPixmap photo = sourcePhoto;
+        if (!photo.isNull()) {
+            if (photo.height() > photo.width())
+                photo = photo.transformed(QTransform().rotate(90), Qt::SmoothTransformation);
+            const QRectF imageArea = QRectF(rect()).adjusted(8, 8, -8, -8);
+            QSize fitted = photo.size();
+            fitted.scale(imageArea.size().toSize(), Qt::KeepAspectRatio);
+            const QRectF photoRect(imageArea.center().x() - fitted.width() / 2.0,
+                                   imageArea.center().y() - fitted.height() / 2.0,
+                                   fitted.width(), fitted.height());
+            p.drawPixmap(photoRect, photo, photo.rect());
+            p.setBrush(Qt::NoBrush);
+            p.setPen(QPen(QColor(210, 225, 235, 65), 1.0));
+            p.drawRoundedRect(photoRect, 8, 8);
+        } else {
+            p.setPen(QColor("#ff6262"));
+            p.drawText(rect(), Qt::AlignCenter,
+                       "No se pudo cargar la fotografía de Numark");
         }
 
-        const qreal railH = h * 0.145;
-        QRectF rail(inner.left() + 12, inner.top() + 10, inner.width() - 24, railH - 12);
-        QLinearGradient glass(rail.topLeft(), rail.bottomLeft());
-        glass.setColorAt(0, QColor("#111c2a"));
-        glass.setColorAt(0.5, QColor("#080f19"));
-        glass.setColorAt(1, QColor("#151d2b"));
-        p.setPen(QPen(QColor("#46556b"), 1));
-        p.setBrush(glass);
-        p.drawRoundedRect(rail, 7, 7);
-
-        const qreal consoleTop = inner.top() + railH + 8;
-        const qreal consoleBottom = inner.bottom() - 12;
-        const qreal consoleH = consoleBottom - consoleTop;
-        const qreal gap = 7;
-        const qreal deckW = (inner.width() - 24 - 2 * gap) * 9.0 / 21.0;
-        const qreal mixW = (inner.width() - 24 - 2 * gap) * 3.0 / 21.0;
-        QRectF deckA(inner.left() + 12, consoleTop, deckW, consoleH);
-        QRectF mixer(deckA.right() + gap, consoleTop, mixW, consoleH);
-        QRectF deckB(mixer.right() + gap, consoleTop, deckW, consoleH);
-        auto panel = [&](const QRectF &r, const QString &name, const QString &accent) {
-            QLinearGradient g(r.topLeft(), r.bottomRight());
-            g.setColorAt(0, QColor("#202a39"));
-            g.setColorAt(0.45, QColor("#111925"));
-            g.setColorAt(1, QColor("#0b111a"));
-            p.setPen(QPen(QColor("#39475b"), 1));
-            p.setBrush(g);
-            p.drawRoundedRect(r, 10, 10);
-            p.setPen(QPen(QColor(accent), 2));
-            p.drawLine(QPointF(r.left() + 12, r.top() + 9),
-                       QPointF(r.left() + 54, r.top() + 9));
-            // Keep the engraved panel clean at compact controller sizes.
-            // Deck identity is already shown by the waveform lanes above;
-            // painting long titles here caused them to collide with the
-            // miniature physical controls at 1920x1080.
+        // Real controls remain as transparent hit targets. Their MIDI, mouse
+        // and keyboard signals are untouched; only their painted skins vanish.
+        auto makeTransparent = [this](QWidget *control) {
+            if (!control || control->property("photoOverlayTransparent").toBool())
+                return;
+            control->setAttribute(Qt::WA_TranslucentBackground);
+            control->setAttribute(Qt::WA_NoSystemBackground);
+            control->setAutoFillBackground(false);
+            control->setProperty("photoOverlayTransparent", true);
+            control->installEventFilter(this);
         };
-        panel(deckA, "ARECSON  /  DECK A", "#62d9c8");
-        panel(mixer, "MIX", "#b99aff");
-        panel(deckB, "ARECSON  /  DECK B", "#ff9b72");
-
-        // No floating mixer captions: keep the centre strip uncluttered.
-
-        // The jog artwork follows the real layout geometry, so the transparent
-        // hit targets and the drawn platters remain exactly registered.
-        const auto jogs = findChildren<QWidget*>();
-        for (QWidget *child : jogs) {
-            if (!child->isVisible() ||
-                (child->objectName() != "jogPlatterA" &&
-                 child->objectName() != "jogPlatterB")) continue;
-            const QPoint origin = child->mapTo(this, QPoint(0, 0));
-            QRectF r(origin.x(), origin.y(), child->width(), child->height());
-            const qreal d = qMin(r.width(), r.height()) * .91;
-            QRectF platter(r.center().x() - d/2, r.center().y() - d/2, d, d);
-            // Rotate the complete platter artwork (vinyl, machining marks and
-            // ARECSON medallion) as one physical disc while its deck is playing.
-            const QString deckKey = child->objectName() == "jogPlatterA" ? "A" : "B";
-            const qreal rotation = property(("jogRotation" + deckKey).toLatin1().constData()).toDouble();
-            p.save();
-            p.translate(platter.center());
-            p.rotate(rotation);
-            p.translate(-platter.center());
-            QRadialGradient metal(platter.center(), d * .52);
-            metal.setColorAt(0, QColor("#344155"));
-            metal.setColorAt(.42, QColor("#172333"));
-            metal.setColorAt(.78, QColor("#0a111c"));
-            metal.setColorAt(.94, QColor("#34465c"));
-            metal.setColorAt(1, QColor("#080d15"));
-            p.setPen(QPen(QColor("#8191a8"), 1.6));
-            p.setBrush(metal);
-            p.drawEllipse(platter);
-            p.setPen(QPen(QColor("#56667d"), 1));
-            p.setBrush(Qt::NoBrush);
-            p.drawEllipse(platter.adjusted(d*.055, d*.055, -d*.055, -d*.055));
-            // Fine vinyl-like concentric machining rings make the jog read as
-            // a real platter surface rather than a flat decorative dial.
-            for (int groove = 0; groove < 28; ++groove) {
-                const qreal inset = d * (.095 + groove * .0092);
-                const int alpha = 18 + (groove % 3) * 7;
-                p.setPen(QPen(QColor(184, 197, 211, alpha), groove % 4 == 0 ? .9 : .48));
-                p.drawEllipse(platter.adjusted(inset, inset, -inset, -inset));
-            }
-            QConicalGradient vinylSheen(platter.center(), 218.0);
-            vinylSheen.setColorAt(0.00, QColor(255,255,255,0));
-            vinylSheen.setColorAt(0.12, QColor(224,238,255,42));
-            vinylSheen.setColorAt(0.19, QColor(255,255,255,5));
-            vinylSheen.setColorAt(0.48, QColor(255,255,255,0));
-            vinylSheen.setColorAt(0.72, QColor(158,190,218,25));
-            vinylSheen.setColorAt(1.00, QColor(255,255,255,0));
-            p.setPen(Qt::NoPen);
-            p.setBrush(vinylSheen);
-            p.drawEllipse(platter.adjusted(d*.075,d*.075,-d*.075,-d*.075));
-            // Serrated machined outer rim.
-            for (int tooth=0; tooth<120; ++tooth) {
-                const qreal a=tooth*3.141592653589793/60.0;
-                const qreal ri=d*.468, ro=d*(tooth%2==0?.493:.482);
-                const QPointF c=platter.center();
-                p.setPen(QPen(QColor(tooth%2==0? "#9aa9b9":"#303a45"), tooth%2==0?1.15:.8));
-                p.drawLine(QPointF(c.x()+std::cos(a)*ri,c.y()+std::sin(a)*ri),
-                           QPointF(c.x()+std::cos(a)*ro,c.y()+std::sin(a)*ro));
-            }
-            p.setPen(QPen(QColor("#74869e"), .8));
-            for (int tick = 0; tick < 60; ++tick) {
-                const qreal a = tick * 6.0 * 3.141592653589793 / 180.0;
-                const qreal r1 = d * .405, r2 = d * (tick % 5 == 0 ? .455 : .435);
-                QPointF c = platter.center();
-                p.drawLine(QPointF(c.x()+std::cos(a)*r1,c.y()+std::sin(a)*r1),
-                           QPointF(c.x()+std::cos(a)*r2,c.y()+std::sin(a)*r2));
-            }
-            QRadialGradient hub(platter.center(), d*.19);
-            hub.setColorAt(0, QColor("#697a91"));
-            hub.setColorAt(.35, QColor("#273548"));
-            hub.setColorAt(1, QColor("#080d15"));
-            p.setPen(QPen(QColor("#9baac0"), 1));
-            p.setBrush(hub);
-            p.drawEllipse(platter.center(), d*.17, d*.17);
-            // Visible ARECSON brand medallion: a custom A emblem plus wordmark.
-            // Drawn as vector strokes/text so it scales cleanly with either platter.
-            const QPointF hubCentre = platter.center();
-            const qreal logoScale = d * .17;
-            p.setRenderHint(QPainter::Antialiasing, true);
-            p.setPen(QPen(QColor("#70ead7"), qMax(1.6, d * .009),
-                          Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-            p.setBrush(Qt::NoBrush);
-            QPolygonF emblem;
-            emblem << QPointF(hubCentre.x() - logoScale*.48, hubCentre.y() - logoScale*.10)
-                    << QPointF(hubCentre.x(), hubCentre.y() - logoScale*.88)
-                    << QPointF(hubCentre.x() + logoScale*.48, hubCentre.y() - logoScale*.10);
-            p.drawPolyline(emblem);
-            p.drawLine(QPointF(hubCentre.x() - logoScale*.27, hubCentre.y() - logoScale*.39),
-                       QPointF(hubCentre.x() + logoScale*.27, hubCentre.y() - logoScale*.39));
-            p.setPen(QColor("#f1fbff"));
-            QFont brandFont("Sans Serif", qMax(6, qRound(d * .034)), QFont::Black);
-            brandFont.setLetterSpacing(QFont::AbsoluteSpacing, .55);
-            p.setFont(brandFont);
-            p.drawText(QRectF(hubCentre.x() - d*.145, hubCentre.y() + d*.005,
-                              d*.29, d*.075), Qt::AlignCenter, "ARECSON");
-            p.setPen(QPen(QColor("#6ce2d0"), 2.2));
-            p.drawArc(platter.adjusted(d*.025,d*.025,-d*.025,-d*.025), 30*16, 95*16);
-            p.restore();
+        for (QDial *dial : findChildren<QDial*>()) makeTransparent(dial);
+        for (QSlider *slider : findChildren<QSlider*>()) {
+            const QString name = slider->objectName();
+            if (name == "pitchFader" || name == "physicalChannelFaderA" ||
+                name == "physicalChannelFaderB" || name == "physicalCrossfader")
+                makeTransparent(slider);
+        }
+        for (QPushButton *button : findChildren<QPushButton*>()) {
+            const QString name = button->objectName();
+            if (name.startsWith("physicalPad_") || name == "physicalPadMode" ||
+                name == "play" || name == "physicalSync" ||
+                name == "physicalCueReturn" || name == "physicalCueMonitorA" ||
+                name == "physicalCueMonitorB")
+                makeTransparent(button);
         }
 
-        // Two independent glass spectrum windows in the former speaker zone.
-        const qreal half = (rail.width() - 18) / 2.0;
-        for (int side = 0; side < 2; ++side) {
-            QRectF window(rail.left() + 8 + side * (half + 2), rail.top() + 7,
-                          half - 4, rail.height() - 14);
-            p.setPen(QPen(QColor("#31465c"), 1));
-            p.setBrush(QColor(3, 10, 18, 220));
-            p.drawRoundedRect(window, 5, 5);
-            // Keep the glass windows clean: no floating A/B glyphs or
-            // orange divider at the boundary between the two frequency scales.
+        p.save();
+        p.setCompositionMode(QPainter::CompositionMode_Screen);
+
+        // Jog wheels: only a transparent neon ring and a rotating light arc.
+        // The photograph supplies the actual vinyl, label and physical details.
+        for (QWidget *jog : findChildren<QWidget*>()) {
+            const QString object = jog->objectName();
+            if (object != "jogPlatterA" && object != "jogPlatterB") continue;
+            const QPoint origin = jog->mapTo(this, QPoint(0, 0));
+            const qreal side = qMin(jog->width(), jog->height());
+            const qreal diameter = side * .91;
+            const QRectF ring(origin.x() + (jog->width() - diameter) / 2.0,
+                              origin.y() + (jog->height() - diameter) / 2.0,
+                              diameter, diameter);
+            const bool left = object == "jogPlatterA";
+            const QColor led = left ? QColor("#00dfff") : QColor("#ff8a32");
+            const QString suffix = left ? "A" : "B";
+            const qreal rotation = property(("jogRotation" + suffix).toLatin1().constData()).toDouble();
+            const bool touched = property(("jogTouched" + suffix).toLatin1().constData()).toBool();
+            for (const auto &stroke : {QPair<qreal,int>(11.0, 22),
+                                       QPair<qreal,int>(6.0, 72),
+                                       QPair<qreal,int>(2.0, 220)}) {
+                QColor glow = touched ? QColor("#ffffff") : led;
+                glow.setAlpha(stroke.second);
+                p.setPen(QPen(glow, stroke.first, Qt::SolidLine, Qt::RoundCap));
+                p.setBrush(Qt::NoBrush);
+                p.drawEllipse(ring.adjusted(stroke.first, stroke.first,
+                                            -stroke.first, -stroke.first));
+            }
+            const int startAngle = qRound((90.0 - rotation) * 16.0);
+            p.setPen(QPen(touched ? QColor("#ffffff") : led, 3.2,
+                          Qt::SolidLine, Qt::RoundCap));
+            p.drawArc(ring.adjusted(5, 5, -5, -5), startAngle, 78 * 16);
         }
 
-        // Draw the controls as part of the faceplate while leaving the real
-        // Qt widgets above them as transparent, fully interactive hit zones.
+        // Potentiometers are not redrawn: a short neon arc marks the real
+        // photographed control only while a MIDI/mouse value is changing.
         for (QDial *dial : findChildren<QDial*>()) {
-            if (!dial->isVisible()) continue;
+            const QString name = dial->objectName();
+            if (!dial->isVisible() || !dial->property("neonActive").toBool()) continue;
             const QPoint origin = dial->mapTo(this, QPoint(0, 0));
-            const qreal side = qMin(dial->width(), dial->height()) * .88;
-            QRectF r(origin.x() + (dial->width()-side)/2,
-                     origin.y() + (dial->height()-side)/2, side, side);
-            // Deep cast shadow, machined retaining ring and raised metal cap.
-            p.setPen(Qt::NoPen);
-            p.setBrush(QColor(0,0,0,190));
-            p.drawEllipse(r.translated(0, side*.075).adjusted(-side*.025,-side*.015,side*.025,side*.025));
-            QRadialGradient bezel(r.center(), side*.66, r.center()-QPointF(side*.18,side*.22));
-            bezel.setColorAt(0,QColor("#aeb8c2"));
-            bezel.setColorAt(.28,QColor("#525b65"));
-            bezel.setColorAt(.72,QColor("#171c21"));
-            bezel.setColorAt(1,QColor("#050607"));
-            p.setPen(QPen(QColor("#bac3cc"),1.0));
-            p.setBrush(bezel);
-            p.drawEllipse(r.adjusted(-side*.025,-side*.025,side*.025,side*.025));
-            QRadialGradient knob(r.center()-QPointF(side*.10,side*.14), side*.72);
-            knob.setColorAt(0,QColor("#626b73"));
-            knob.setColorAt(.20,QColor("#3a424a"));
-            knob.setColorAt(.58,QColor("#20262c"));
-            knob.setColorAt(.88,QColor("#0c1014"));
-            knob.setColorAt(1,QColor("#050709"));
-            p.setPen(QPen(QColor("#89939c"),1.0));
-            p.setBrush(knob);
-            p.drawEllipse(r);
-            p.setPen(QPen(QColor(220,230,240,65),.8));
-            p.setBrush(Qt::NoBrush);
-            p.drawArc(r.adjusted(side*.07,side*.07,-side*.07,-side*.07),35*16,105*16);
-            p.setPen(QPen(QColor("#090c10"),1.0));
-            p.drawEllipse(r.adjusted(side*.15,side*.15,-side*.15,-side*.15));
+            const qreal side = qMin(dial->width(), dial->height()) * .78;
+            const QRectF r(origin.x() + (dial->width()-side)/2,
+                           origin.y() + (dial->height()-side)/2, side, side);
             const qreal fraction = dial->maximum() > dial->minimum()
                 ? qreal(dial->value()-dial->minimum()) / (dial->maximum()-dial->minimum()) : .5;
-            const qreal angleDegrees = 135.0 + fraction * 270.0;
-            const qreal angle = angleDegrees * 3.141592653589793 / 180.0;
-            const QPointF c = r.center();
-
-            // Ten clear scale marks make the rotary position readable at a glance.
-            for (int mark = 0; mark <= 10; ++mark) {
-                const qreal a = (135.0 + mark * 27.0) * 3.141592653589793 / 180.0;
-                const qreal outer = side * .49;
-                const qreal innerMark = side * (mark % 5 == 0 ? .405 : .435);
-                p.setPen(QPen(mark % 5 == 0 ? QColor("#dce5f2") : QColor("#8796aa"),
-                              mark % 5 == 0 ? 1.5 : 1.0, Qt::SolidLine, Qt::RoundCap));
-                p.drawLine(QPointF(c.x()+std::cos(a)*innerMark, c.y()+std::sin(a)*innerMark),
-                           QPointF(c.x()+std::cos(a)*outer, c.y()+std::sin(a)*outer));
-            }
-
-            // Bright white engraved index with a restrained internal glow.
-            const QPointF pointer(c.x()+std::cos(angle)*side*.34,
-                                 c.y()+std::sin(angle)*side*.34);
-            p.setPen(QPen(QColor(235,247,255,55), 8.0, Qt::SolidLine, Qt::RoundCap));
-            p.drawLine(c, pointer);
-            p.setPen(QPen(QColor("#f4fbff"), 2.5, Qt::SolidLine, Qt::RoundCap));
-            p.drawLine(c, pointer);
-            p.setPen(Qt::NoPen);
-            p.setBrush(QColor("#ffffff"));
-            p.drawEllipse(pointer, qMax<qreal>(1.8, side*.026), qMax<qreal>(1.8, side*.026));
-
-            QString dialLabel;
-            const QString dialName = dial->objectName();
-            if (dialName.contains("LEVEL")) dialLabel = "LEVEL";
-            else if (dialName.contains("HIGH")) dialLabel = "HIGH";
-            else if (dialName.contains("LOW")) dialLabel = "LOW";
-            else if (dialName.contains("FILTER")) dialLabel = "FILTER";
-            else if (dialName == "physicalMasterGain") dialLabel = "MASTER";
-            else if (dialName == "physicalCueGain") dialLabel = "CUE GAIN";
-            else if (dialName == "physicalBrowseDial") dialLabel = "BROWSE";
-            // Dial names remain available as tooltips. Painting a caption
-            // beneath every tiny knob made adjacent channel strips collide.
+            p.setPen(QPen(QColor(0, 225, 255, 65), 8, Qt::SolidLine, Qt::RoundCap));
+            p.drawArc(r, 135 * 16, qRound(fraction * 270 * 16));
+            p.setPen(QPen(QColor("#70f4ff"), 2.0, Qt::SolidLine, Qt::RoundCap));
+            p.drawArc(r, 135 * 16, qRound(fraction * 270 * 16));
         }
 
+        // Faders: the photograph remains visible; only the moving cap location
+        // receives a brief neon halo when changed by MIDI or by hand.
         for (QSlider *slider : findChildren<QSlider*>()) {
-            if (!slider->isVisible()) continue;
-            const QString name = slider->objectName();
-            if (name != "pitchFader" && name != "physicalChannelFaderA" &&
-                name != "physicalChannelFaderB" && name != "physicalCrossfader") continue;
+            if (!slider->isVisible() ||
+                !slider->property("photoOverlayTransparent").toBool() ||
+                !slider->property("neonActive").toBool()) continue;
             const QPoint origin = slider->mapTo(this, QPoint(0, 0));
-            QRectF r(origin.x(), origin.y(), slider->width(), slider->height());
+            const QRectF r(origin.x(), origin.y(), slider->width(), slider->height());
+            const qreal fraction = slider->maximum() > slider->minimum()
+                ? qreal(slider->value()-slider->minimum()) /
+                  (slider->maximum()-slider->minimum()) : .5;
+            QRectF cap;
             if (slider->orientation() == Qt::Vertical) {
-                const qreal cx = r.center().x();
-                p.setPen(QPen(QColor("#050a11"), 7, Qt::SolidLine, Qt::RoundCap));
-                p.drawLine(QPointF(cx,r.top()+7), QPointF(cx,r.bottom()-7));
-                p.setPen(QPen(QColor("#71839a"), 1.2));
-                p.drawLine(QPointF(cx,r.top()+7), QPointF(cx,r.bottom()-7));
-                if (name == "pitchFader") {
-                    for (int mark = -8; mark <= 8; mark += 2) {
-                        const qreal markY = r.bottom()-7-
-                            qreal(mark-slider->minimum())/(slider->maximum()-slider->minimum())*(r.height()-14);
-                        const bool centreMark = mark == 0;
-                        p.setPen(QPen(centreMark ? QColor("#6ce2d0") : QColor("#8494aa"),
-                                      centreMark ? 2.0 : 1.0));
-                        p.drawLine(QPointF(cx-(centreMark ? 10 : 6), markY),
-                                   QPointF(cx+(centreMark ? 10 : 6), markY));
-                    }
-                }
-                const qreal f = slider->maximum() > slider->minimum()
-                    ? qreal(slider->value()-slider->minimum())/(slider->maximum()-slider->minimum()) : .5;
-                const qreal y = r.bottom()-7-f*(r.height()-14);
-                QLinearGradient cap(r.left()+3,y-9,r.right()-3,y+9);
-                cap.setColorAt(0,QColor("#d5deeb"));
-                cap.setColorAt(.45,QColor("#596a80"));
-                cap.setColorAt(1,QColor("#263449"));
-                p.setPen(QPen(QColor("#aab8ca"),1));
-                p.setBrush(cap);
-                p.drawRoundedRect(QRectF(cx-11,y-8,22,16),4,4);
-                // The waveform/deck headers identify this channel; omit
-                // tiny floating labels that overlap neighbouring controls.
+                const qreal y = r.bottom() - 7 - fraction * (r.height() - 14);
+                cap = QRectF(r.center().x()-11, y-8, 22, 16);
             } else {
-                const qreal cy = r.center().y();
-                p.setPen(QPen(QColor("#050a11"), 7, Qt::SolidLine, Qt::RoundCap));
-                p.drawLine(QPointF(r.left()+7,cy), QPointF(r.right()-7,cy));
-                p.setPen(QPen(QColor("#71839a"), 1.2));
-                p.drawLine(QPointF(r.left()+7,cy), QPointF(r.right()-7,cy));
-                const qreal f = slider->maximum() > slider->minimum()
-                    ? qreal(slider->value()-slider->minimum())/(slider->maximum()-slider->minimum()) : .5;
-                const qreal x = r.left()+7+f*(r.width()-14);
-                QLinearGradient cap(x-9,r.top()+3,x+9,r.bottom()-3);
-                cap.setColorAt(0,QColor("#d5deeb"));
-                cap.setColorAt(.45,QColor("#596a80"));
-                cap.setColorAt(1,QColor("#263449"));
-                p.setPen(QPen(QColor("#aab8ca"),1));
-                p.setBrush(cap);
-                p.drawRoundedRect(QRectF(x-8,cy-11,16,22),4,4);
-                // Crossfader identity is available from its tooltip.
+                const qreal x = r.left() + 7 + fraction * (r.width()-14);
+                cap = QRectF(x-8, r.center().y()-11, 16, 22);
             }
-        }
-
-        for (QPushButton *button : findChildren<QPushButton*>()) {
-            if (!button->isVisible()) continue;
-            const QString object = button->objectName();
-            if (!object.startsWith("physicalPad_") &&
-                object != "physicalPadMode" && object != "play" &&
-                object != "physicalSync" && object != "physicalCueReturn" &&
-                object != "physicalCueMonitorA" && object != "physicalCueMonitorB") continue;
-            const QPoint origin = button->mapTo(this, QPoint(0, 0));
-            QRectF r(origin.x(), origin.y(), button->width(), button->height());
-            const bool active = button->isChecked();
-            QLinearGradient key(r.topLeft(), r.bottomRight());
-            const bool cueMonitor = object == "physicalCueMonitorA" || object == "physicalCueMonitorB";
-            const bool transport = object == "physicalSync" || object == "physicalCueReturn";
-            const bool modeKey = object == "physicalPadMode";
-            const bool disabled = !button->isEnabled();
-            QColor accent = cueMonitor ? QColor("#ff62a5") :
-                (object == "physicalCueReturn" ? QColor("#ffb176") : QColor("#62d9c8"));
-            if (modeKey) {
-                const QString mode = button->property("padMode").toString();
-                if (mode == "HOT CUE") accent = QColor("#ff526c");
-                else if (mode == "LOOP") accent = QColor("#ffbd5b");
-                else if (mode == "SAMPLE") accent = QColor("#63b7ff");
-                else accent = QColor("#b99aff");
-            }
-            key.setColorAt(0, active ? (cueMonitor ? QColor("#b62d70") : QColor("#57d9c8")) : (disabled ? QColor("#394252") : ((transport || modeKey) ? accent.darker(175) : QColor("#45536a"))));
-            key.setColorAt(.12, active ? (cueMonitor ? QColor("#6c1b42") : QColor("#245e61")) : (disabled ? QColor("#222a37") : ((transport || modeKey) ? accent.darker(250) : QColor("#29374a"))));
-            key.setColorAt(1, QColor("#101925"));
-            const qreal keyRadius = cueMonitor ? r.width() * 0.5 : (object == "play" ? 7 : 5);
-            // Soft underglow and translucent rubber cap with a lit inner edge.
-            if (active && !disabled) {
-                QColor glow=accent; glow.setAlpha(48);
-                p.setPen(QPen(glow,5.0));
-                p.setBrush(Qt::NoBrush);
-                p.drawRoundedRect(r.adjusted(-1,-1,1,1),keyRadius+2,keyRadius+2);
-            }
-            p.setPen(QPen(QColor(0,0,0,210),2.6));
-            p.setBrush(QColor("#050709"));
-            p.drawRoundedRect(r.adjusted(0,2,0,3),keyRadius,keyRadius);
-            p.setPen(QPen(disabled ? QColor("#566174") : ((transport || modeKey) ? accent : (active ? QColor("#8bfff0") : QColor("#71839a"))), 1.2));
-            p.setBrush(key);
-            p.drawRoundedRect(r.adjusted(1,1,-1,-1), keyRadius, keyRadius);
-            p.setPen(QPen(active ? accent.lighter(155) : QColor(230,240,250,42),.8));
+            p.setPen(QPen(QColor(0, 225, 255, 75), 8, Qt::SolidLine, Qt::RoundCap));
             p.setBrush(Qt::NoBrush);
-            p.drawRoundedRect(r.adjusted(3,3,-3,-3),qMax<qreal>(2,keyRadius-2),qMax<qreal>(2,keyRadius-2));
-            p.setPen(active ? (cueMonitor ? QColor("#fff0f7") : QColor("#eafffb")) : QColor("#c2cede"));
-            QFont keyFont("Sans Serif", qMax(7,qRound(r.height()*.28)), QFont::Bold);
-            p.setFont(keyFont);
-            const QString label = object == "play" ? "▶" :
-                object == "physicalPadMode" ? "▦" :
-                object == "physicalSync" ? "SYNC" :
-                (object == "physicalCueReturn" || cueMonitor) ? "CUE" : button->text();
-            p.drawText(r, Qt::AlignCenter, label);
-
-            // Four red mode LEDs: exactly one follows the selected pad bank.
-            // They are drawn as a moving indicator, never as four fixed lights.
-            if (modeKey) {
-                const int activeMode = qBound(0, button->property("padModeIndex").toInt(), 3);
-                const qreal ledY = r.bottom() - 5.0;
-                const qreal ledSpacing = 7.0;
-                const qreal ledStart = r.center().x() - 1.5 * ledSpacing;
-                for (int led = 0; led < 4; ++led) {
-                    const QPointF centre(ledStart + led * ledSpacing, ledY);
-                    p.setPen(Qt::NoPen);
-                    p.setBrush(led == activeMode ? QColor("#ff263f") : QColor("#57202a"));
-                    p.drawEllipse(centre, led == activeMode ? 2.2 : 1.35,
-                                  led == activeMode ? 2.2 : 1.35);
-                }
-            }
+            p.drawRoundedRect(cap.adjusted(-2,-2,2,2), 5, 5);
+            p.setPen(QPen(QColor("#8cfaff"), 2.0));
+            p.drawRoundedRect(cap, 4, 4);
         }
 
-        // ARECSON signature engraved into the lower centre lip.
-        p.setPen(QColor("#9cabc0"));
-        QFont signature("Sans Serif", qMax(7, qRound(h * .013)), QFont::Bold);
-        signature.setLetterSpacing(QFont::AbsoluteSpacing, 3.0);
-        p.setFont(signature);
-        p.drawText(QRectF(mixer.left(), inner.bottom()-10, mixer.width(), 9),
-                   Qt::AlignCenter, "ARECSON");
+        // Pads and transport keys: no synthetic buttons, labels or fills.
+        // Only a screen-blended LED halo appears while a key is active.
+        for (QPushButton *button : findChildren<QPushButton*>()) {
+            if (!button->isVisible() ||
+                !button->property("photoOverlayTransparent").toBool()) continue;
+            const bool active = button->isDown() || button->isChecked() ||
+                                button->property("neonActive").toBool();
+            if (!active) continue;
+            const QPoint origin = button->mapTo(this, QPoint(0, 0));
+            const QRectF r(origin.x(), origin.y(), button->width(), button->height());
+            const QString name = button->objectName();
+            const QColor led = name.contains("Cue") ? QColor("#ff5ab8") :
+                               name == "play" ? QColor("#00ff91") :
+                               name == "physicalSync" ? QColor("#00dfff") :
+                               QColor("#a66cff");
+            p.setPen(QPen(QColor(led.red(), led.green(), led.blue(), 55),
+                          12, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            p.setBrush(Qt::NoBrush);
+            p.drawRoundedRect(r.adjusted(1,1,-1,-1), 5, 5);
+            p.setPen(QPen(led, 2.2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            p.drawRoundedRect(r.adjusted(2,2,-2,-2), 4, 4);
+        }
+        p.restore();
     }
 };
 
