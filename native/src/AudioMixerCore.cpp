@@ -169,13 +169,17 @@ float AudioMixerCore::processDeckSample(float x, DeckDsp &d, std::size_t channel
         const float delayed = line[(write + DeckDsp::EchoDelayFrames - delay) % DeckDsp::EchoDelayFrames];
         line[write] = x + delayed * (0.08f + parameter * 0.25f);
         x += delayed * wet * 0.7f;
-    } else if (fx == 4) { // Phaser: cascaded first-order all-pass colour
-        const float state = d.phaserState[channel];
+    } else if (fx == 4) { // Phaser: four cascaded all-pass stages
         const float coefficient = 0.25f + parameter * 0.65f;
-        const float allPass = -coefficient * x + state;
-        d.phaserState[channel] = x + coefficient * allPass;
+        float phased = x;
+        auto &states = d.phaserState[channel];
+        for (std::size_t stage = 0; stage < states.size(); ++stage) {
+            const float allPass = -coefficient * phased + states[stage];
+            states[stage] = phased + coefficient * allPass;
+            phased = allPass;
+        }
         line[write] = x;
-        x = x * (1.0f - wet) + allPass * wet;
+        x = x * (1.0f - wet) + phased * wet;
     } else {
         line[write] = 0.0f;
     }
