@@ -185,5 +185,5 @@ void WaveformWidget::paintEvent(QPaintEvent *)
                      QString("ZOOM %1×  ·  %2 BPM%3")
                          .arg(zoom_, 0, 'f', 1)
                          .arg(bpm_ > 0.0f ? QString::number(bpm_, 'f', 1) : QString("—"))
-                         .arg(bpm_ > 0.0f ? " · GUÍA DE COMPÁS" : ""));
+                         .arg(bpm_ > 0.0f ? " · REFERENCIA BPM (ORIGEN 0)" : ""));
 }
