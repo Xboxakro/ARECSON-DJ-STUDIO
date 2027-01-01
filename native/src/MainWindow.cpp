@@ -2313,7 +2313,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *targetDeck = new QComboBox(libraryPanel);
     targetDeck->addItems({"DECK A","DECK B"});
     auto *loadSelected = new QPushButton("CARGAR SELECCIÓN");
-    for (QWidget *w : {static_cast<QWidget*>(addTracks),addFiles,removeTracks,clearTracks,sortMode,sectionFilter,targetDeck,loadSelected}) {
+    const QList<QWidget*> libraryControls{addTracks,addFiles,removeTracks,clearTracks,sortMode,sectionFilter,targetDeck,loadSelected};
+    for (QWidget *w : libraryControls) {
         w->setMinimumWidth(0);
         if (auto *button=qobject_cast<QPushButton*>(w)) button->setMinimumHeight(28);
     }
