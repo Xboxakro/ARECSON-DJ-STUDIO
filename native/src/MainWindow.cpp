@@ -2302,7 +2302,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         if (trackLibrary->currentRow() >= 0)
             browseDial->setValue(trackLibrary->currentRow());
     };
-    connect(browseDial, &QDial::valueChanged, this, [multiView, trackLibrary](int row) {
+    connect(browseDial, &QDial::valueChanged, this, [libraryDock, trackLibrary](int row) {
         if (row < 0 || row >= trackLibrary->count()) return;
         trackLibrary->setCurrentRow(row);
         libraryDock->show();
