@@ -3297,9 +3297,11 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
             (targetBeatNumber + referencePhase) * targetBeatMs;
         const qint64 alignedPosition = qBound<qint64>(
             0, qRound64(alignedMediaPosition), deck->duration());
-        deck->setPitch(static_cast<float>(requiredPitch));
+        // Pitch faders use hundredths of a percent so SYNC is not rounded
+        // to whole percentages when the target tempo needs a fine correction.
         QSlider *pitchControl = deck == &leftDeck ? leftPitch : rightPitch;
-        if (pitchControl) pitchControl->setValue(qRound(requiredPitch));
+        if (pitchControl) pitchControl->setValue(qRound(requiredPitch * 100.0));
+        deck->setPitch(static_cast<float>(requiredPitch));
         deck->seek(alignedPosition);
         statusBar()->showMessage(QString("SYNC aplicado · %1 → %2 BPM · pitch %3% · fase detectada")
             .arg(targetBpm, 0, 'f', 1).arg(referenceTempo, 0, 'f', 1)
@@ -3344,10 +3346,10 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     QSlider *pitch = new QSlider(Qt::Vertical);
     pitch->setObjectName("pitchFader");
     pitch->setStyleSheet("QSlider{background:transparent;} QSlider::groove:vertical{background:transparent;border:0;width:12px;} QSlider::handle:vertical{background:transparent;border:0;width:20px;height:24px;margin:0 -4px;}");
-    pitch->setRange(-8, 8);
+    pitch->setRange(-800, 800);
     pitch->setValue(0);
     pitch->setTickPosition(QSlider::TicksBelow);
-    pitch->setTickInterval(2);
+    pitch->setTickInterval(200);
     pitch->setToolTip("Ajuste de velocidad de reproducción: −8 % a +8 %");
     pitch->setMinimumHeight(150);
     pitch->setTickPosition(QSlider::TicksBothSides);
@@ -3369,9 +3371,11 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // element on the controller face. Keep its updates wired but hide it.
     pitchValue->hide();
     if (deck == &leftDeck) leftPitch = pitch; else rightPitch = pitch;
-    connect(pitch, &QSlider::valueChanged, deck, [deck](int value){ deck->setPitch(value); });
+    connect(pitch, &QSlider::valueChanged, deck, [deck](int value){ deck->setPitch(value / 100.0f); });
     connect(pitch, &QSlider::valueChanged, pitchValue, [pitchValue](int value) {
-        pitchValue->setText(QString("%1%2 %").arg(value > 0 ? "+" : "").arg(value));
+        const double percent = value / 100.0;
+        pitchValue->setText(QString("%1%2 %").arg(percent > 0 ? "+" : "")
+                            .arg(percent, 0, 'f', 2));
     });
     // The hardware has one PAD MODE key with an indicator, not three
     // separate mode buttons. Each press advances the active pad mode.
@@ -3900,8 +3904,8 @@ void MainWindow::activateMidiAction(const QString &action, int value)
     else if (action == "CUE_VOLUME") cueVolume->setValue(qBound(0, value * 100 / 127, 100));
     else if (action == "VOLUME_A") leftVolume->setValue(value * 100 / 127);
     else if (action == "VOLUME_B") rightVolume->setValue(value * 100 / 127);
-    else if (action == "PITCH_A") leftPitch->setValue(qBound(-8, (value-64)*8/63, 8));
-    else if (action == "PITCH_B") rightPitch->setValue(qBound(-8, (value-64)*8/63, 8));
+    else if (action == "PITCH_A") leftPitch->setValue(qBound(-800, (value-64)*800/63, 800));
+    else if (action == "PITCH_B") rightPitch->setValue(qBound(-800, (value-64)*800/63, 800));
     else if (midiDials.contains(action)) {
         const int dialValue = qBound(0, (value * 10 + 63) / 127, 10);
         midiDials.value(action)->setValue(dialValue);
