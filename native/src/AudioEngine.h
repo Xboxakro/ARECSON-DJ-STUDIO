@@ -34,6 +34,7 @@ public:
     void setMicrophoneEnabled(bool enabled) noexcept;
     void setMicrophoneGain(float gain) noexcept;
     void setMicrophoneEcho(float amount) noexcept;
+    void setMicrophoneEffect(int effect) noexcept;
     std::vector<OutputDevice> outputDevices() const;
     bool hasIndependentCueOutput() const noexcept;
     bool startRecording(const std::string& path);
@@ -134,6 +135,11 @@ private:
     std::atomic<bool> microphoneEnabled_{false};
     std::atomic<float> microphoneGain_{0.8f};
     std::atomic<float> microphoneEcho_{0.0f};
+    std::atomic<int> microphoneEffect_{0};
+    float microphoneLowpassState_ = 0.0f;
+    float microphoneHighpassInput_ = 0.0f;
+    float microphoneHighpassOutput_ = 0.0f;
+    float microphoneLfoPhase_ = 0.0f;
     std::array<float, 24000> microphoneDelay_{};
     std::size_t microphoneDelayPosition_ = 0;
     std::array<Stream, 2> streams_;
