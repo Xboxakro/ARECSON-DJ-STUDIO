@@ -1339,7 +1339,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     libraryDock->setObjectName("musicLibraryDock");
     libraryDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
     libraryDock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
-    libraryDock->setMinimumWidth(300);
+    libraryDock->setMinimumWidth(240);
     multiView->setObjectName("multifunctionPanel");
     multiView->setMinimumHeight(100);
     multiView->setMaximumHeight(120);
@@ -2740,11 +2740,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     layout->addWidget(workspace, 1);
 
     setCentralWidget(root);
-    // Keep the music browser permanently available on the left and the
-    // secondary tools (loops) on the right, leaving the compact controller
-    // in the central work area.
+    // Keep the left library/tools dock deliberately narrow so the controller
+    // receives most of the horizontal workspace.
     addDockWidget(Qt::LeftDockWidgetArea, libraryDock);
-    resizeDocks({libraryDock}, {380}, Qt::Horizontal);
+    resizeDocks({libraryDock}, {270}, Qt::Horizontal);
     // Unified right-side performance workspace: the Numark controller itself
     // remains untouched. The dock only adds software tools around it.
     // All performance tools share the library's left-hand tab column.
