@@ -1899,7 +1899,35 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *audioOutState = makePortStatus(leftPortsLayout, "AUDIO OUT", "Comprobando…");
     leftPortsLayout->addStretch(1);
 
-    auto [rightPortsPanel, rightPortsLayout] = makePortPanel("ARECSON RGB");
+    auto [rightPortsPanel, rightPortsLayout] = makePortPanel("ARECSON FX STUDIO");
+    auto *fxPanelHint = new QLabel("RACK DE EFECTOS");
+    fxPanelHint->setAlignment(Qt::AlignCenter);
+    fxPanelHint->setStyleSheet("color:#bda7ed;font-size:9px;font-weight:900;border:0;");
+    rightPortsLayout->addWidget(fxPanelHint);
+    auto makeFxLaunchButton = [rightPortsPanel, rightPortsLayout](const QString &caption,
+                                                                  const QString &objectName) {
+        auto *button = new QPushButton(caption, rightPortsPanel);
+        button->setObjectName(objectName);
+        button->setCursor(Qt::PointingHandCursor);
+        button->setMinimumHeight(34);
+        button->setStyleSheet(
+            "QPushButton{background:#211b32;color:#e3d7ff;border:1px solid #8068b5;"
+            "border-radius:6px;font-size:10px;font-weight:900;}"
+            "QPushButton:hover{background:#49346c;border-color:#c5a5ff;}"
+            "QPushButton:pressed{background:#8c62d5;color:white;}");
+        rightPortsLayout->addWidget(button);
+        return button;
+    };
+    auto *fxDeckAButton = makeFxLaunchButton("FX  ·  DECK A", "rightFxDeckA");
+    auto *fxDeckBButton = makeFxLaunchButton("FX  ·  DECK B", "rightFxDeckB");
+    auto *fxPanelDivider = new QFrame(rightPortsPanel);
+    fxPanelDivider->setFrameShape(QFrame::HLine);
+    fxPanelDivider->setStyleSheet("color:#334258;background:#334258;max-height:1px;");
+    rightPortsLayout->addWidget(fxPanelDivider);
+    auto *rgbHeading = new QLabel("ARECSON RGB");
+    rgbHeading->setAlignment(Qt::AlignCenter);
+    rgbHeading->setStyleSheet("color:#b8c8dc;font-size:9px;font-weight:900;letter-spacing:1px;");
+    rightPortsLayout->addWidget(rgbHeading);
     auto *rgbPreview = new QLabel("●  RGB PREVIEW");
     rgbPreview->setAlignment(Qt::AlignCenter);
     rgbPreview->setStyleSheet("color:#8e9bb0;font-size:9px;font-weight:900;border:0;");
@@ -1919,6 +1947,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     rgbNote->setStyleSheet("color:#77859a;font-size:8px;border:0;");
     rightPortsLayout->addWidget(rgbNote);
     rightPortsLayout->addStretch(1);
+    // Launch the existing per-deck FX rack so PAD MODE and this side panel
+    // always operate on the same live effect state.
+    connect(fxDeckAButton, &QPushButton::clicked, this, [this] {
+        if (auto *button = findChild<QPushButton*>("fxStudioA")) button->click();
+    });
+    connect(fxDeckBButton, &QPushButton::clicked, this, [this] {
+        if (auto *button = findChild<QPushButton*>("fxStudioB")) button->click();
+    });
     auto *rgbTimer = new QTimer(this);
     auto rgbHue = std::make_shared<int>(0);
     connect(rgbToggle, &QPushButton::toggled, this, [rgbToggle, rgbPreview, rgbColorBar, rgbTimer](bool on) {
@@ -3033,7 +3069,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         auto *fx4Button = new QPushButton("FX 4");
         fx4Button->setObjectName("softwareFx4");
         fx4Button->setCheckable(true);
-        fx4Button->setFixedSize(52, 32);
+        fx4Button->setFixedSize(42, 30);
         fx4Button->setToolTip("FX 4 · Phaser DSP. Pulsa para activar/desactivar.");
         fx4Button->setStyleSheet(
             "QPushButton{background:#28203c;color:#d9c8ff;border:1px solid #8e73c4;"
