@@ -359,6 +359,12 @@ float AudioEngine::deckPeak(int deck) const noexcept
     return deck >= 0 && deck < 2 ? deckPeak_[static_cast<std::size_t>(deck)].load(std::memory_order_relaxed) : 0.0f;
 }
 
+float AudioEngine::deckChannelPeak(int deck, int channel) const noexcept
+{
+    if (deck < 0 || deck > 1 || channel < 0 || channel > 1) return 0.0f;
+    return deckChannelPeak_[static_cast<std::size_t>(deck)][static_cast<std::size_t>(channel)].load(std::memory_order_relaxed);
+}
+
 float AudioEngine::masterPeak() const noexcept
 {
     return masterPeak_.load(std::memory_order_relaxed);
@@ -544,12 +550,21 @@ void AudioEngine::render(float* output, ma_uint32 frames) noexcept
         if (gotA < count) std::fill(a.begin() + static_cast<std::ptrdiff_t>(gotA * 2), a.begin() + static_cast<std::ptrdiff_t>(count * 2), 0.0f);
         if (gotB < count) std::fill(b.begin() + static_cast<std::ptrdiff_t>(gotB * 2), b.begin() + static_cast<std::ptrdiff_t>(count * 2), 0.0f);
         float peakA = 0.0f, peakB = 0.0f;
-        for (std::size_t i = 0; i < count * 2; ++i) {
-            peakA = std::max(peakA, std::abs(a[i]));
-            peakB = std::max(peakB, std::abs(b[i]));
+        float peakAL = 0.0f, peakAR = 0.0f, peakBL = 0.0f, peakBR = 0.0f;
+        for (std::size_t i = 0; i < count; ++i) {
+            peakAL = std::max(peakAL, std::abs(a[i * 2]));
+            peakAR = std::max(peakAR, std::abs(a[i * 2 + 1]));
+            peakBL = std::max(peakBL, std::abs(b[i * 2]));
+            peakBR = std::max(peakBR, std::abs(b[i * 2 + 1]));
         }
+        peakA = std::max(peakAL, peakAR);
+        peakB = std::max(peakBL, peakBR);
         deckPeak_[0].store(peakA, std::memory_order_relaxed);
         deckPeak_[1].store(peakB, std::memory_order_relaxed);
+        deckChannelPeak_[0][0].store(peakAL, std::memory_order_relaxed);
+        deckChannelPeak_[0][1].store(peakAR, std::memory_order_relaxed);
+        deckChannelPeak_[1][0].store(peakBL, std::memory_order_relaxed);
+        deckChannelPeak_[1][1].store(peakBR, std::memory_order_relaxed);
         frequencyBands_[0][0].store(goertzelMagnitude(a.data(), count, 55.0f), std::memory_order_relaxed);
         frequencyBands_[1][0].store(goertzelMagnitude(b.data(), count, 55.0f), std::memory_order_relaxed);
         frequencyBands_[0][1].store(goertzelMagnitude(a.data(), count, 110.0f), std::memory_order_relaxed);
