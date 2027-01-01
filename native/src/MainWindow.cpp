@@ -1158,10 +1158,23 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         dialog.setMinimumWidth(440);
         auto *layout = new QVBoxLayout(&dialog);
         auto *status = new QLabel(engine.microphoneAvailable()
-            ? "Entrada de micrófono detectada. Se utiliza la entrada predeterminada del sistema."
-            : "No se ha podido abrir el micrófono. Comprueba los permisos y la entrada predeterminada del sistema.", &dialog);
+            ? "Entrada de micrófono abierta."
+            : "No se ha podido abrir el micrófono. Comprueba los permisos del sistema.", &dialog);
         status->setWordWrap(true);
         layout->addWidget(status);
+        auto *inputDevice = new QComboBox(&dialog);
+        inputDevice->setObjectName("voiceFxInputDevice");
+        inputDevice->addItem("Entrada predeterminada del sistema");
+        const auto availableInputs = engine.inputDevices();
+        int defaultInputIndex = -1;
+        for (std::size_t i = 0; i < availableInputs.size(); ++i) {
+            inputDevice->addItem(QString::fromStdString(availableInputs[i].name));
+            if (availableInputs[i].isDefault) defaultInputIndex = static_cast<int>(i);
+        }
+        inputDevice->setCurrentIndex(defaultInputIndex >= 0 ? defaultInputIndex + 1 : 0);
+        inputDevice->setToolTip("Selecciona la entrada física de micrófono; las salidas de audio no se modifican.");
+        layout->addWidget(new QLabel("ENTRADA DE MICRÓFONO", &dialog));
+        layout->addWidget(inputDevice);
         auto *enabled = new QCheckBox("MIC ON / OFF", &dialog);
         enabled->setEnabled(engine.microphoneAvailable());
         layout->addWidget(enabled);
@@ -1184,6 +1197,18 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         layout->addWidget(hint);
         auto *close = new QPushButton("CERRAR", &dialog);
         layout->addWidget(close);
+        connect(inputDevice, qOverload<int>(&QComboBox::currentIndexChanged), &dialog,
+                [this, inputDevice, status, enabled, gain, echo](int index) {
+            const bool opened = engine.startMicrophone(index == 0 ? -1 : index - 1);
+            status->setText(opened
+                ? QString("Micrófono activo: %1").arg(inputDevice->currentText())
+                : QString("No se pudo abrir %1. Comprueba permisos o conexión.")
+                    .arg(inputDevice->currentText()));
+            enabled->setEnabled(opened);
+            gain->setEnabled(opened);
+            echo->setEnabled(opened);
+            if (!opened) enabled->setChecked(false);
+        });
         connect(enabled, &QCheckBox::toggled, this, [this](bool on) { engine.setMicrophoneEnabled(on); });
         connect(gain, &QSlider::valueChanged, this, [this](int value) { engine.setMicrophoneGain(value / 100.0f); });
         connect(echo, &QSlider::valueChanged, this, [this](int value) { engine.setMicrophoneEcho(value / 100.0f); });
