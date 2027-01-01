@@ -379,6 +379,22 @@ protected:
                 object == "physicalSync" ? "SYNC" :
                 (object == "physicalCueReturn" || cueMonitor) ? "CUE" : button->text();
             p.drawText(r, Qt::AlignCenter, label);
+
+            // Four red mode LEDs: exactly one follows the selected pad bank.
+            // They are drawn as a moving indicator, never as four fixed lights.
+            if (modeKey) {
+                const int activeMode = qBound(0, button->property("padModeIndex").toInt(), 3);
+                const qreal ledY = r.bottom() - 5.0;
+                const qreal ledSpacing = 7.0;
+                const qreal ledStart = r.center().x() - 1.5 * ledSpacing;
+                for (int led = 0; led < 4; ++led) {
+                    const QPointF centre(ledStart + led * ledSpacing, ledY);
+                    p.setPen(Qt::NoPen);
+                    p.setBrush(led == activeMode ? QColor("#ff263f") : QColor("#57202a"));
+                    p.drawEllipse(centre, led == activeMode ? 2.2 : 1.35,
+                                  led == activeMode ? 2.2 : 1.35);
+                }
+            }
         }
 
         // ARECSON signature engraved into the lower centre lip.
@@ -2408,20 +2424,15 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     auto currentPadMode = std::make_shared<QString>("HOT CUE");
     auto refreshPadLabels = std::make_shared<std::function<void()>>();
     // The PAD MODE indicator changes with the active pad bank mode.
-    auto refreshPadModeIndicator = [currentPadMode, padModeButton] {
-        QString background, foreground, border;
-        if (*currentPadMode == "HOT CUE") {
-            background = "#5a101b"; foreground = "#ff9aa7"; border = "#ff3048";
-        } else if (*currentPadMode == "LOOP") {
-            background = "#50350f"; foreground = "#ffd48a"; border = "#f0a52e";
-        } else if (*currentPadMode == "SAMPLE") {
-            background = "#102f50"; foreground = "#9bd5ff"; border = "#45aaff";
-        } else {
-            background = "#30204e"; foreground = "#d8c2ff"; border = "#a98bff";
-        }
+    auto refreshPadModeIndicator = [currentPadMode, padModeButton, modes] {
+        const int activeMode = qBound(0, modes.indexOf(*currentPadMode), 3);
         padModeButton->setStyleSheet("QPushButton{background:transparent;color:transparent;border:0;padding:0;} QPushButton:pressed{background:transparent;color:transparent;border:0;}");
         padModeButton->setProperty("padMode", *currentPadMode);
-        padModeButton->setToolTip("Modo de pads activo: " + *currentPadMode + ". Pulsa para cambiar.");
+        padModeButton->setProperty("padModeIndex", activeMode);
+        padModeButton->setToolTip("Modo de pads activo: " + *currentPadMode + ". LED rojo " +
+                                  QString::number(activeMode + 1) + " de 4. Pulsa para cambiar.");
+        padModeButton->update();
+        if (controllerShell) controllerShell->update();
     };
     connect(padModeButton, &QPushButton::clicked, this,
             [deck, currentPadMode, modes, refreshPadLabels, refreshPadModeIndicator] {
