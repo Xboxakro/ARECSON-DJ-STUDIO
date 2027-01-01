@@ -261,6 +261,23 @@ protected:
             p.setPen(QPen(QColor("#6ce2d0"), 2.4, Qt::SolidLine, Qt::RoundCap));
             p.drawLine(c, QPointF(c.x()+std::cos(angle)*side*.34,
                                   c.y()+std::sin(angle)*side*.34));
+            QString dialLabel;
+            const QString dialName = dial->objectName();
+            if (dialName.contains("LEVEL")) dialLabel = "LEVEL";
+            else if (dialName.contains("HIGH")) dialLabel = "HIGH";
+            else if (dialName.contains("LOW")) dialLabel = "LOW";
+            else if (dialName.contains("FILTER")) dialLabel = "FILTER";
+            else if (dialName == "physicalMasterGain") dialLabel = "MASTER";
+            else if (dialName == "physicalCueGain") dialLabel = "CUE";
+            else if (dialName == "physicalBrowseDial") dialLabel = "BROWSE";
+            if (!dialLabel.isEmpty()) {
+                p.setPen(QColor("#9aaac0"));
+                QFont dialCaption("Sans Serif", qMax(5, qRound(h * .008)), QFont::DemiBold);
+                dialCaption.setLetterSpacing(QFont::AbsoluteSpacing, .7);
+                p.setFont(dialCaption);
+                p.drawText(QRectF(r.left()-4, r.bottom()+1, r.width()+8, 9),
+                           Qt::AlignCenter, dialLabel);
+            }
         }
 
         for (QSlider *slider : findChildren<QSlider*>()) {
@@ -301,6 +318,11 @@ protected:
                 p.setPen(QPen(QColor("#aab8ca"),1));
                 p.setBrush(cap);
                 p.drawRoundedRect(QRectF(x-8,cy-11,16,22),4,4);
+                p.setPen(QColor("#9aaac0"));
+                QFont faderCaption("Sans Serif", qMax(5, qRound(h * .008)), QFont::DemiBold);
+                p.setFont(faderCaption);
+                p.drawText(QRectF(r.left(), r.bottom()+1, r.width(), 9),
+                           Qt::AlignCenter, "CROSSFADER");
             }
         }
 
