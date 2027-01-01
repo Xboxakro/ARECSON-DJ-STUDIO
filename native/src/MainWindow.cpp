@@ -1282,7 +1282,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     libraryDock->setObjectName("musicLibraryDock");
     libraryDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
     libraryDock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
-    libraryDock->setMinimumWidth(205);
+    libraryDock->setMinimumWidth(300);
     multiView->setObjectName("multifunctionPanel");
     multiView->setMinimumHeight(100);
     multiView->setMaximumHeight(120);
@@ -2334,6 +2334,18 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     libraryToolbar->addWidget(targetDeck, 2, 1);
     libraryToolbar->addWidget(loadSelected, 2, 2, 1, 2);
     libraryLayout->addLayout(libraryToolbar);
+    auto *libraryEmptyState = new QLabel(
+        "TU BIBLIOTECA ESTÁ VACÍA\\n\\nPulsa AÑADIR para importar tus canciones.\\nLos BPM se analizarán automáticamente y aparecerán\\ncon su color para ordenar y preparar cada mezcla.",
+        libraryPanel);
+    libraryEmptyState->setObjectName("libraryEmptyState");
+    libraryEmptyState->setAlignment(Qt::AlignCenter);
+    libraryEmptyState->setWordWrap(true);
+    libraryEmptyState->setMinimumHeight(120);
+    libraryEmptyState->setStyleSheet(
+        "QLabel#libraryEmptyState{color:#9eacc2;background:#101827;"
+        "border:1px dashed #465873;border-radius:8px;padding:18px;"
+        "font-size:11px;font-weight:800;line-height:1.5;}");
+    libraryLayout->addWidget(libraryEmptyState, 1);
     auto *trackLibrary = new TrackLibraryWidget(libraryPanel);
     // Whole-library BPM analysis runs off the GUI thread. Results are matched
     // by canonical path so removing/reordering an item cannot leave a dangling pointer.
@@ -2388,11 +2400,19 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     });
     trackLibrary->setMinimumHeight(0);
     trackLibrary->setMaximumHeight(410); // Unas diez filas visibles; el resto se recorre con la rueda.
+    trackLibrary->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    libraryEmptyState->setVisible(trackLibrary->count() == 0);
     trackLibrary->setUniformItemSizes(true);
     trackLibrary->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     trackLibrary->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     trackLibrary->setStyleSheet("QListWidget{background:#0b0e16;border:1px solid #343b52;border-radius:7px;color:#edf0fa;padding:4px;} QListWidget::item{padding:7px;border-bottom:1px solid #202638; min-height:26px;} QListWidget::item:selected{background:#493d70;color:white;}");
     libraryLayout->addWidget(trackLibrary, 1);
+    connect(trackLibrary->model(), &QAbstractItemModel::rowsInserted, libraryEmptyState,
+            [trackLibrary, libraryEmptyState] { libraryEmptyState->setVisible(trackLibrary->count() == 0); });
+    connect(trackLibrary->model(), &QAbstractItemModel::rowsRemoved, libraryEmptyState,
+            [trackLibrary, libraryEmptyState] { libraryEmptyState->setVisible(trackLibrary->count() == 0); });
+    connect(trackLibrary->model(), &QAbstractItemModel::modelReset, libraryEmptyState,
+            [trackLibrary, libraryEmptyState] { libraryEmptyState->setVisible(trackLibrary->count() == 0); });
     auto *leftTabs = new QTabWidget(libraryDock);
     leftTabs->setObjectName("arecsonLeftWorkspaceTabs");
     leftTabs->setDocumentMode(true);
@@ -2657,7 +2677,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     // secondary tools (loops) on the right, leaving the compact controller
     // in the central work area.
     addDockWidget(Qt::LeftDockWidgetArea, libraryDock);
-    resizeDocks({libraryDock}, {330}, Qt::Horizontal);
+    resizeDocks({libraryDock}, {380}, Qt::Horizontal);
     // Unified right-side performance workspace: the Numark controller itself
     // remains untouched. The dock only adds software tools around it.
     // All performance tools share the library's left-hand tab column.
