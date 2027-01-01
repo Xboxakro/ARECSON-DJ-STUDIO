@@ -380,6 +380,69 @@ protected:
     }
 };
 
+class VerticalStereoMeterWidget final : public QWidget
+{
+public:
+    explicit VerticalStereoMeterWidget(std::function<float()> source, QWidget *parent = nullptr)
+        : QWidget(parent), source_(std::move(source))
+    {
+        setAttribute(Qt::WA_TranslucentBackground);
+        setAttribute(Qt::WA_NoSystemBackground);
+        setAutoFillBackground(false);
+        setMinimumWidth(28);
+        setMaximumWidth(32);
+        setMinimumHeight(200);
+        setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
+        timer_ = new QTimer(this);
+        timer_->setInterval(33);
+        connect(timer_, &QTimer::timeout, this, [this] {
+            const float peak = source_ ? qBound(0.0f, source_(), 1.0f) : 0.0f;
+            level_ = peak >= level_ ? peak : level_ * 0.82f;
+            update();
+        });
+        timer_->start();
+    }
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        const QRectF frame = QRectF(rect()).adjusted(2, 5, -2, -5);
+        p.setPen(QPen(QColor("#40516a"), 1));
+        p.setBrush(QColor(5, 11, 19, 235));
+        p.drawRoundedRect(frame, 5, 5);
+        const qreal gap = 3.0;
+        const qreal barW = (frame.width() - 10.0 - gap) / 2.0;
+        const qreal top = frame.top() + 8;
+        const qreal bottom = frame.bottom() - 8;
+        constexpr int segments = 24;
+        const qreal segmentGap = 2.0;
+        const qreal segmentH = (bottom - top - (segments - 1) * segmentGap) / segments;
+        const int active = qBound(0, qRound(level_ * segments), segments);
+        for (int channel = 0; channel < 2; ++channel) {
+            const qreal x = frame.left() + 5 + channel * (barW + gap);
+            for (int i = 0; i < segments; ++i) {
+                const int fromBottom = segments - 1 - i;
+                QRectF segment(x, top + i * (segmentH + segmentGap), barW, segmentH);
+                QColor color = i < 2 ? QColor("#258bff") : QColor("#ff263f");
+                if (fromBottom >= active) color = QColor("#263243");
+                p.setPen(Qt::NoPen);
+                p.setBrush(color);
+                p.drawRoundedRect(segment, 1.2, 1.2);
+            }
+        }
+        p.setPen(QColor("#aebbd0"));
+        QFont label("Sans Serif", 6, QFont::Bold);
+        p.setFont(label);
+        p.drawText(QRectF(frame.left(), frame.bottom()-7, frame.width(), 7),
+                   Qt::AlignCenter, "L  R");
+    }
+private:
+    std::function<float()> source_;
+    QTimer *timer_ = nullptr;
+    float level_ = 0.0f;
+};
+
 class PhotoDial final : public QDial
 {
 public:
@@ -2410,13 +2473,20 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // inside the full deck area or drift it toward the central mixer.
     auto *platterRow = new QHBoxLayout;
     platterRow->setContentsMargins(0, 0, 0, 0);
-    platterRow->setSpacing(0);
+    platterRow->setSpacing(5);
+    const int meterDeck = deck == &leftDeck ? 0 : 1;
+    auto *sideMeter = new VerticalStereoMeterWidget([this, meterDeck] {
+        return engine.deckPeak(meterDeck);
+    });
+    sideMeter->setObjectName(deck == &leftDeck ? "deckAVerticalMeter" : "deckBVerticalMeter");
+    sideMeter->setToolTip(deck == &leftDeck ? "VU estéreo en tiempo real · DECK A" :
+                                                "VU estéreo en tiempo real · DECK B");
     if (deck == &leftDeck) {
-        platterRow->addWidget(jog, 0, Qt::AlignLeft | Qt::AlignVCenter);
-        platterRow->addStretch(1);
+        platterRow->addWidget(jog, 1, Qt::AlignLeft | Qt::AlignVCenter);
+        platterRow->addWidget(sideMeter, 0, Qt::AlignVCenter);
     } else {
-        platterRow->addStretch(1);
-        platterRow->addWidget(jog, 0, Qt::AlignRight | Qt::AlignVCenter);
+        platterRow->addWidget(sideMeter, 0, Qt::AlignVCenter);
+        platterRow->addWidget(jog, 1, Qt::AlignRight | Qt::AlignVCenter);
     }
     deckSurfaceLayout->addLayout(platterRow, 3);
 
