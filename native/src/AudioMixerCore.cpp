@@ -37,6 +37,12 @@ void AudioMixerCore::setDeckControls(int deck, const DeckControls &c)
     a.enabled.store(c.enabled, std::memory_order_relaxed);
 }
 
+void AudioMixerCore::setDeckRollQuarterBeatFrames(int deck, float frames) noexcept
+{
+    if (deck < 0 || deck > 1 || !std::isfinite(frames)) return;
+    controls_[deck].rollQuarterBeatFrames.store(clamp(frames, 1.0f, 11999.0f), std::memory_order_relaxed);
+}
+
 void AudioMixerCore::setMasterGain(float gain)
 {
     masterGain_.store(clamp(gain, 0.0f, 1.5f), std::memory_order_relaxed);
