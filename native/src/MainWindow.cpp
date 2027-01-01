@@ -2418,7 +2418,8 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
         padModeButton->setToolTip("Modo de pads activo: " + *currentPadMode + ". Pulsa para cambiar.");
     };
     connect(padModeButton, &QPushButton::clicked, this,
-            [currentPadMode, modes, refreshPadLabels, refreshPadModeIndicator] {
+            [deck, currentPadMode, modes, refreshPadLabels, refreshPadModeIndicator] {
+        if (*currentPadMode == "EFFECT") deck->setFilter(0.0f);
         const int currentIndex = modes.indexOf(*currentPadMode);
         *currentPadMode = modes.at((currentIndex + 1) % modes.size());
         refreshPadModeIndicator();
