@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   linux:
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Install Qt and MIDI dependencies
@@ -21,7 +21,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential cmake qt6-base-dev qt6-multimedia-dev librtmidi-dev xvfb imagemagick x11-utils xdotool
       - name: Configure
-        run: cmake -S native -B build -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S native -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-march=x86-64 -mtune=generic -mno-avx -mno-avx2"
       - name: Build
         run: cmake --build build --parallel 2
       - name: Test DSP core
