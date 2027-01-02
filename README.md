@@ -1,60 +1,62 @@
 # ARECSON DJ STUDIO
 
-**Software DJ de escritorio nativo para Windows 10/11 y Linux de 64 bits.**
+Aplicación DJ nativa de dos decks para Windows 10/11 y Linux x86_64, desarrollada en C++20 y Qt 6. El hardware objetivo es la Numark Party Mix Live.
 
-ARECSON DJ STUDIO es un proyecto de software DJ de dos decks, desarrollado en C++20 y Qt 6. Está pensado para mezclar archivos de audio locales y aprender/controlar funciones mediante MIDI, con especial atención a la Numark Party Mix Live.
+## Funciones presentes en el desarrollo
 
-> **Descargas disponibles:** hay paquetes de prueba para Windows x64 y Linux x86_64 generados automáticamente. Consulta la sección [Descargar e instalar](#descargar-e-instalar).
+- Dos decks de audio independientes y carga de archivos locales.
+- Menú CANCIONES, biblioteca musical persistente y selección de deck.
+- Reproducción, pausa, parada, CUE, búsqueda y visualización de forma de onda.
+- Volumen por canal, volumen master y crossfader.
+- Pitch por deck, ecualización LOW/MID/HIGH y filtro.
+- Hot Cues y loops básicos (1, 2, 4 y 8 beats).
+- ARECSON FX STUDIO por deck: cuatro algoritmos DSP seleccionables (Echo, Reverb, Flanger y Phaser), controles Dry/Wet y Feedback/Rate/Depth. El banco PAD MODE → EFFECT selecciona los cuatro efectos con los pads; FX4 ofrece además un acceso rápido al Phaser en el espacio adicional del deck derecho. Requiere validación auditiva con música real.
+- Análisis automático de BPM por deck en segundo plano; el resultado se calcula sobre el audio cargado y puede tardar unos segundos.
+- Ocho slots de samples one-shot (cuatro por deck): WAV/MP3/FLAC/AIFF, hasta 30 segundos por slot, disparo one-shot en la primera pulsación y ruteo por el canal de deck correspondiente (ganancia y crossfader).
+- Entrada MIDI mediante RtMidi en Linux y WinMM en Windows.
+- MIDI USB nativo: RtMidi cuando está disponible y WinMM en Windows como backend del sistema. El perfil JSON Party Mix Live/Party Mix II se carga al detectar el nombre del dispositivo, conserva los mapeos aprendidos y traduce PLAY, CUE, SYNC, jog, pitch, faders, EQ, PFL y pads. El perfil se basa en el mapping comunitario de Mixxx para Party Mix MK2 y su hilo vinculado a Party Mix Live; requiere validación con la revisión física concreta antes de dar por confirmados todos los controles.
+- Selección de dispositivo MIDI, monitor de eventos y MIDI Learn con asignaciones persistentes; los cuatro mensajes de estado PAD MODE se interpretan por deck.
+- Selección automática de la salida de audio Party Mix cuando el sistema la expone y no hay otra salida guardada.
+- Base de motor de audio para jog con velocidad positiva/negativa y detección de toque.
+- Guía de aprendizaje en español integrada.
+- PARTY MODE a pantalla completa con tres haces de luz y modos CLUB, AMBIENT y STROBE; el visualizador usa el espectro calculado después del crossfader sobre la mezcla maestra.
+- Paneles laterales de conexiones con sondeo de dispositivos MIDI y audio; la detección de auriculares depende de que el sistema operativo publique un nombre de dispositivo reconocible.
+- Interruptor de vista previa RGB en pantalla. No controla tiras LED físicas: para ello hace falta un controlador RGB compatible.
+- Logotipo propio ARECSON en el centro de ambos platos, con giro visual mientras reproduce cada deck.
 
-## Qué puedes hacer
+## Referencia funcional
 
-- Cargar una canción local en cada uno de los dos decks.
-- Reproducir, pausar y detener cada deck de forma independiente.
-- Marcar y recuperar el punto CUE, y buscar dentro de la pista.
-- Ajustar el pitch de cada deck (±8 %).
-- Controlar volumen de cada canal, volumen master y crossfader.
-- Ajustar ecualización de graves, medios y agudos, y filtro por deck.
-- Asignar controles MIDI mediante MIDI Learn y conservar las asignaciones.
-- Usar cuatro hot cues por deck (ocho en total).
-- Seleccionar el dispositivo de salida de audio disponible.
-- Usar la preescucha CUE por auriculares cuando el sistema y la interfaz de audio ofrecen una salida multicanal adecuada.
+Serato DJ se utiliza como referencia de experiencia y flujo de trabajo, junto con la documentación pública de DJ. ARECSON implementa su propio código y diseño; no incorpora código propietario de Serato.
 
-## Descargar e instalar
+Las áreas de referencia para desarrollo son biblioteca, análisis de BPM, beatgrids, Hot Cues, loops, efectos, grabación de sesiones y representación de formas de onda.
 
-Abre la página de [GitHub Actions — compilaciones](https://github.com/Xboxakro/ARECSON-DJ-STUDIO/actions/workflows/native-build.yml) y entra en la última ejecución completada correctamente. Baja hasta **Artifacts**:
+## Estado de validación
 
-| Paquete | Para quién | Qué contiene |
-|---|---|---|
-| `arecson-dj-studio-windows-x64` | Windows 10/11 de 64 bits | ZIP con la aplicación `arecson-dj.exe` y las bibliotecas Qt necesarias. |
-| `arecson-dj-studio-linux-x86_64` | Linux de 64 bits, como Linux Mint | Paquete DEB instalable y archivo TAR.GZ con la aplicación. |
+El éxito de compilación no certifica que el programa esté terminado. El proyecto sigue en desarrollo y requiere:
 
-### Windows 10/11
+- Confirmar compilación, despliegue de Qt y arranque de la aplicación Windows en CI.
+- Verificar estabilidad y reproducción de audio real en Windows.
+- Probar con una Numark Party Mix Live física cada botón, pad, potenciómetro, fader, encoder y sensor de toque.
+- Ajustar scratching audible hacia delante y atrás, latencia y recuperación al soltar el jog.
+- Verificar el MIDI OUT y LEDs si el hardware ofrece un protocolo compatible; MIDI OUT aún no está implementado.
+- Verificar preescucha CUE independiente con una salida multicanal adecuada.
+- Comparar la interfaz con la controladora física para certificar la correspondencia visual 1:1; la calcomanía fotográfica fiel sigue pendiente y la interfaz actual aún usa una cara vectorial.
+- SYNC básico ya aplica ajuste de BPM y una fase aproximada basada en el inicio de cada archivo. No equivale todavía a un beatgrid/downbeat detectado: validar con música real y mejorar la alineación antes de considerarlo definitivo.
 
-1. Descarga `arecson-dj-studio-windows-x64`.
-2. Extrae el ZIP en una carpeta.
-3. Ejecuta `arecson-dj.exe`.
+Las pruebas DSP cubren el núcleo de mezcla y comprueban que los cuatro algoritmos FX procesan audio finito; no sustituyen las pruebas de hardware ni las escuchas reales.
 
-### Linux Mint / Debian / Ubuntu
+## Instalador de Windows
 
-1. Descarga `arecson-dj-studio-linux-x86_64`.
-2. Extrae el archivo descargado.
-3. Instala el archivo `.deb` incluido, por ejemplo con doble clic o con `sudo apt install ./nombre-del-paquete.deb`.
+Se está preparando un instalador con Inno Setup. El destino previsto es `C:\\Program Files\\ARECSON DJ STUDIO`, con accesos directos y desinstalador de Windows. No se considera listo hasta superar las pruebas de arranque y empaquetado.
 
-**Aviso sobre los artefactos:** GitHub Actions conserva estos paquetes durante 30 días. Son compilaciones de prueba, no instaladores firmados ni versiones estables. Si el enlace de una ejecución ha caducado, descarga el artefacto de la ejecución correcta más reciente.
+## Manual
 
-## Compatibilidad y estado
+La guía en español está integrada en el menú **GUÍA PARA APRENDER**. Su fuente es `docs/party-mix-live-guide.html`.
 
-- Windows x64 y Linux x86_64: compilación automatizada y pruebas del núcleo DSP superadas en CI.
-- Numark Party Mix Live: objetivo de compatibilidad, pero todavía falta validar el mapeo y el comportamiento con la controladora física.
-- Scratch auténtico con el jog, feedback LED y sincronización automática por BPM: no deben considerarse funciones terminadas.
-- La preescucha independiente depende de que el sistema operativo y la interfaz de audio expongan salidas suficientes; en estéreo convencional no hay CUE independiente.
+## Compilación
 
-Una compilación correcta no sustituye las pruebas con hardware real. Este proyecto está en desarrollo y se agradecen informes de errores y contribuciones.
+Consulta `native/README.md` para los requisitos y pasos de compilación en Windows y Linux Mint.
 
-## Código fuente
+## Estado del proyecto
 
-La versión nativa C++/Qt está en la rama [audio-engine](https://github.com/Xboxakro/ARECSON-DJ-STUDIO/tree/audio-engine). La rama principal conserva una primera maqueta web/Electron histórica; para probar la aplicación nativa, descarga los artefactos de la compilación indicada arriba.
-
-## Licencia
-
-La licencia del proyecto todavía no se ha especificado. Consulta los avisos de cada dependencia antes de redistribuir compilaciones.
+Desarrollo activo. No es todavía una versión estable ni una réplica 1:1 certificada de la Numark Party Mix Live.
