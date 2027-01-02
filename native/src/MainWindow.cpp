@@ -3450,6 +3450,7 @@ void MainWindow::refreshMidiDevices()
             {"LOW_A","176:25"},{"LOW_B","177:25"},
             {"FILTER_A","176:26"},{"FILTER_B","177:26"},
             {"CUE_MONITOR_A","144:27"},{"CUE_MONITOR_B","145:27"},
+            {"PAD_MODE_A","148:11"},{"PAD_MODE_B","149:11"},
             {"HOTCUE_A1","148:20"},{"HOTCUE_A2","148:21"},
             {"HOTCUE_A3","148:22"},{"HOTCUE_A4","148:23"},
             {"HOTCUE_B1","149:20"},{"HOTCUE_B2","149:21"},
