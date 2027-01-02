@@ -65,7 +65,7 @@ class AudioEngine(private val context: Context) {
 
     fun startRecording():Boolean=synchronized(lock) {
         if(rec!=null) return false
-        val f=File(context.cacheDir,"arecson-master-\${System.currentTimeMillis()}.tmp")
+        val f=File(context.cacheDir,"arecson-master-${System.currentTimeMillis()}.tmp")
         val r=RandomAccessFile(f,"rw"); r.write(ByteArray(44)); rec=r; recFile=f; recBytes=0; true
     }
 
@@ -77,7 +77,7 @@ class AudioEngine(private val context: Context) {
             wavHeader(r,recBytes); r.close(); rec=null; recFile=null
         }
         val values=ContentValues().apply {
-            put(MediaStore.Audio.Media.DISPLAY_NAME,"ARECSON_\${System.currentTimeMillis()}.wav")
+            put(MediaStore.Audio.Media.DISPLAY_NAME,"ARECSON_${System.currentTimeMillis()}.wav")
             put(MediaStore.Audio.Media.MIME_TYPE,"audio/wav")
             if(Build.VERSION.SDK_INT>=29) { put(MediaStore.Audio.Media.RELATIVE_PATH,"Music/ArecsonDJ"); put(MediaStore.Audio.Media.IS_PENDING,1) }
         }
