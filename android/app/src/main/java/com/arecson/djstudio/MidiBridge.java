@@ -14,7 +14,9 @@ import android.webkit.WebView;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 public final class MidiBridge {
     private final WebView web;
@@ -23,25 +25,24 @@ public final class MidiBridge {
     private final Map<Integer, MidiDevice> opened = new HashMap<>();
     private final Map<Integer, MidiOutputPort> outputs = new HashMap<>();
     private final Map<Integer, MidiInputPort> inputs = new HashMap<>();
-    private final Map<Integer, String> names = new HashMap<>();
+    private final Set<Integer> opening = new HashSet<>();
     private final MidiManager.DeviceCallback callback;
 
     MidiBridge(Context context, WebView web) {
         this.web = web;
         manager = (MidiManager) context.getSystemService(Context.MIDI_SERVICE);
         callback = new MidiManager.DeviceCallback() {
-            @Override public void onDeviceAdded(MidiDeviceInfo info) { open(info); scan(); }
+            @Override public void onDeviceAdded(MidiDeviceInfo info) { openAll(info); scan(); }
             @Override public void onDeviceRemoved(MidiDeviceInfo info) { closeDevice(info.getId()); scan(); }
         };
         if (manager != null) {
             manager.registerDeviceCallback(callback, main);
-            for (MidiDeviceInfo info : manager.getDevices()) open(info);
+            scan();
         }
     }
 
     @JavascriptInterface public void scanDevices() { main.post(this::scan); }
 
-    // Web -> controller MIDI output (for supported LED/feedback messages).
     @JavascriptInterface public void sendMidi(int[] bytes) {
         if (bytes == null || bytes.length == 0 || bytes.length > 1024) return;
         byte[] data = new byte[bytes.length];
@@ -55,34 +56,35 @@ public final class MidiBridge {
 
     private void scan() {
         if (manager == null) {
-            js("window.onNativeMidiStatus && window.onNativeMidiStatus('MIDI API NO DISPONIBLE')");
+            js("window.onNativeMidiStatus&&window.onNativeMidiStatus('MIDI API NO DISPONIBLE',0)");
             return;
         }
-        StringBuilder namesText = new StringBuilder();
-        for (MidiDeviceInfo info : manager.getDevices()) {
+        MidiDeviceInfo[] devices = manager.getDevices();
+        StringBuilder labels = new StringBuilder();
+        for (MidiDeviceInfo info : devices) {
             CharSequence name = info.getProperties().getString(MidiDeviceInfo.PROPERTY_NAME);
-            String label = name == null ? "USB MIDI" : name.toString();
-            if (namesText.length() > 0) namesText.append(", ");
-            namesText.append(label);
-            names.put(info.getId(), label);
-            open(info);
+            if (labels.length() > 0) labels.append(" · ");
+            labels.append(name == null ? "USB MIDI" : name);
+            openAll(info);
         }
-        String result = namesText.length() == 0 ? "NO HAY CONTROLADORA MIDI" : namesText.toString();
-        js("window.onNativeMidiStatus && window.onNativeMidiStatus(" + quote(result) + ")");
+        String status = devices.length == 0 ? "SIN DISPOSITIVOS MIDI" : labels.toString();
+        js("window.onNativeMidiStatus&&window.onNativeMidiStatus(" +
+                quote(status) + "," + devices.length + ")");
     }
 
-    private void open(MidiDeviceInfo info) {
-        if (manager == null || opened.containsKey(info.getId())) return;
+    // Open every advertised port on every MIDI device; do not filter by product name.
+    private void openAll(MidiDeviceInfo info) {
+        if (manager == null || opened.containsKey(info.getId()) || !opening.add(info.getId())) return;
         manager.openDevice(info, device -> {
+            opening.remove(info.getId());
             if (device == null) {
-                js("window.onNativeMidiStatus && window.onNativeMidiStatus('ERROR ABRIENDO MIDI')");
+                js("window.onNativeMidiStatus&&window.onNativeMidiStatus('ERROR ABRIENDO DISPOSITIVO MIDI',0)");
                 return;
             }
             opened.put(info.getId(), device);
-            names.put(info.getId(), String.valueOf(info.getProperties().get(MidiDeviceInfo.PROPERTY_NAME)));
             for (MidiDeviceInfo.PortInfo port : info.getPorts()) {
+                int key = info.getId() * 1000 + port.getPortNumber();
                 if (port.getType() == MidiDeviceInfo.PortInfo.TYPE_OUTPUT) {
-                    // A device OUTPUT is data sent by the controller to Android.
                     MidiOutputPort output = device.openOutputPort(port.getPortNumber());
                     if (output != null) {
                         output.connect(new MidiReceiver() {
@@ -90,16 +92,15 @@ public final class MidiBridge {
                                 if (count <= 0) return;
                                 int[] packet = new int[count];
                                 for (int i = 0; i < count; i++) packet[i] = data[offset + i] & 0xff;
-                                String payload = Arrays.toString(packet);
-                                js("window.onNativeMidiMessage && window.onNativeMidiMessage(" + payload + "," + timestamp + ")");
+                                js("window.onNativeMidiMessage&&window.onNativeMidiMessage(" +
+                                        Arrays.toString(packet) + "," + timestamp + ")");
                             }
                         });
-                        outputs.put(info.getId() * 1000 + port.getPortNumber(), output);
+                        outputs.put(key, output);
                     }
                 } else if (port.getType() == MidiDeviceInfo.PortInfo.TYPE_INPUT) {
-                    // A device INPUT accepts MIDI sent from Android to the controller.
                     MidiInputPort input = device.openInputPort(port.getPortNumber());
-                    if (input != null) inputs.put(info.getId() * 1000 + port.getPortNumber(), input);
+                    if (input != null) inputs.put(key, input);
                 }
             }
             scan();
@@ -107,6 +108,7 @@ public final class MidiBridge {
     }
 
     private void closeDevice(int id) {
+        opening.remove(id);
         for (Integer key : outputs.keySet().toArray(new Integer[0])) {
             if (key / 1000 == id) {
                 MidiOutputPort port = outputs.remove(key);
@@ -119,17 +121,16 @@ public final class MidiBridge {
                 if (port != null) try { port.close(); } catch (IOException ignored) {}
             }
         }
-        MidiDevice dev = opened.remove(id);
-        names.remove(id);
-        if (dev != null) try { dev.close(); } catch (IOException ignored) {}
+        MidiDevice device = opened.remove(id);
+        if (device != null) try { device.close(); } catch (IOException ignored) {}
     }
 
     private void js(String script) {
         main.post(() -> { if (web != null) web.evaluateJavascript(script, null); });
     }
 
-    private static String quote(String s) {
-        return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ") + "\"";
+    private static String quote(String value) {
+        return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ") + "\"";
     }
 
     void close() {

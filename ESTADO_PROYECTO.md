@@ -71,3 +71,15 @@ La validación física debe hacerse con la Numark, un móvil/tablet compatible c
 **Límite técnico aún abierto:** `AudioManager.setCommunicationDevice()` no garantiza que el audio multimedia del WebView siga esa ruta en todos los fabricantes. Tampoco crea buses independientes. Por tanto no se declara terminado el ruteo Master 1-2 / Cue 3-4: para ello hace falta un motor PCM nativo con dos salidas/buses y un dispositivo USB que anuncie y acepte esos canales. No se debe mostrar “Cue 3-4 operativo” sin validación real en la Party Mix Live.
 
 **Prueba pendiente en Red Magic:** conectar por OTG, aceptar el diálogo de permiso, comprobar que aparecen AUDIO USB y MIDI USB, abrir el MIDI y escuchar físicamente la salida Master de la Numark. La salida de auriculares/Cue requiere prueba independiente.
+
+
+## Correcciones USB OTG, MIDI, audio y safe area — 2 de enero de 2027
+
+En la rama `android-development` se han aplicado cambios dirigidos a la prueba con Red Magic + Numark Party Mix Live:
+
+- Permiso USB: se enumeran los dispositivos conectados, se solicita permiso explícito al detectar dispositivos sin permiso y se usa `PendingIntent.FLAG_MUTABLE` en Android 12+ para que el resultado de `UsbManager` incluya el dispositivo y la concesión. Se reintenta el escaneo al volver a la actividad.
+- MIDI: el puente enumera `MidiManager.getDevices()` y abre todos los puertos de entrada/salida anunciados sin filtrar por nombre de producto; gestiona conexión y desconexión.
+- Audio: se enumeran salidas `TYPE_USB_DEVICE` y `TYPE_USB_HEADSET`; se intenta seleccionar la salida como dispositivo de comunicación cuando Android la ofrece y, desde WebView, usar `AudioContext.setSinkId()` si el motor lo expone. Android/WebView puede no permitir forzar audio multimedia por `setCommunicationDevice()`; el sonido por la Numark debe confirmarse físicamente y la interfaz no declara el ruteo como garantizado si `setSinkId` no está disponible.
+- Safe area: se mantienen los insets nativos `WindowInsets` y se añade `viewport-fit=cover` con márgenes CSS superior e inferior para la cabecera y la navegación.
+
+**Verificación pendiente:** compilación del APK en el workflow Android de esta rama y prueba física de MIDI y audio en el Red Magic con la Party Mix Live. La compilación correcta no demuestra por sí sola el funcionamiento de los puertos ni el ruteo de audio.

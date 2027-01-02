@@ -85,6 +85,13 @@ public class MainActivity extends Activity {
         webView.loadUrl("file:///android_asset/www/index.html");
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        if (usbPermissionBridge != null) usbPermissionBridge.scan();
+        if (midiBridge != null) midiBridge.scanDevices();
+        if (audioRouter != null) audioRouter.scan();
+    }
+
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == FILE_CHOOSER && fileCallback != null) {

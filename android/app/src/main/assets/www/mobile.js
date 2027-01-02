@@ -32,9 +32,42 @@ function browse(v){const items=[...$('library').querySelectorAll('.trackitem')];
 function parseMidi(bytes){let i=0;while(i<bytes.length){let s=bytes[i]&255;if(s&128){midiRunningStatus=s;i++}else s=midiRunningStatus;if(!s)break;if(s>=0xf0){if(s===0xf0){while(i<bytes.length&&bytes[i]<0xf8)i++}else i++;continue}const type=s&0xf0,len=(type===0xc0||type===0xd0)?1:2;if(i+len>bytes.length)break;const a=bytes[i++]&127,b=len===2?(bytes[i++]&127):0;const ch=(s&15)+1,type=s&240,kind=type===0x90?'NOTE':type===0x80?'OFF':type===0xb0?'CC':type===0xe0?'PITCH':'MIDI';$('midiLast').textContent='MIDI IN: CH'+ch+' '+kind+' 0x'+a.toString(16).padStart(2,'0').toUpperCase()+' VAL '+b;midiAction(s,a,b)}}
 window.onNativeMidiStatus=(s,n=0)=>{$('midiStatus').textContent=n>0?'MIDI: '+n+' DEV':'MIDI: '+s};
 window.onNativeUsbPermission=s=>{$('usbPermission').textContent='USB: '+s};
-window.onNativeAudioStatus=(s,count=0,channels=0)=>{ $('audioStatus').textContent=s+(channels>=4?' · MASTER 1-2 / CUE 3-4 DISP.':''); if(window.ArecsonAudio){const list=JSON.parse(ArecsonAudio.getOutputs()||'[]'),sel=$('audioOutput'),old=sel.value;sel.innerHTML='<option value="">Salida automática</option>';list.forEach(d=>{const o=document.createElement('option');o.value=d.id;o.textContent=d.name+' ('+(d.channels||[]).join('/')+' ch)';sel.append(o)});if([...sel.options].some(o=>o.value===old))sel.value=old;} };
+let nativeUsbOutputs=[];
+async function routeUsbSink(preferredName=''){
+ if(!audioCtx||typeof audioCtx.setSinkId!=='function'||!navigator.mediaDevices?.enumerateDevices)return false;
+ try{
+  const devices=await navigator.mediaDevices.enumerateDevices();
+  const outs=devices.filter(d=>d.kind==='audiooutput');
+  const norm=s=>(s||'').toLowerCase();
+  const match=outs.find(d=>preferredName&&norm(d.label).includes(norm(preferredName)))||
+    outs.find(d=>/usb|numark|party mix/i.test(d.label));
+  if(!match)return false;
+  await audioCtx.setSinkId(match.deviceId);
+  $('audioStatus').textContent='AUDIO USB: '+(match.label||preferredName)+' · WEBVIEW';
+  return true;
+ }catch(e){return false}
+}
+window.onNativeAudioStatus=(s,count=0,channels=0,selectedId=-1)=>{
+ $('audioStatus').textContent=s;
+ if(window.ArecsonAudio){
+  nativeUsbOutputs=JSON.parse(ArecsonAudio.getOutputs()||'[]');
+  const sel=$('audioOutput'),old=String(selectedId>=0?selectedId:sel.value);
+  sel.innerHTML='<option value="">Salida automática</option>';
+  nativeUsbOutputs.forEach(d=>{const o=document.createElement('option');o.value=d.id;o.textContent=d.name+' ('+(d.channels||[]).join('/')+' ch)';sel.append(o)});
+  if([...sel.options].some(o=>o.value===old))sel.value=old;
+  if(count>0&&!sel.value){sel.value=String(nativeUsbOutputs[0].id);ArecsonAudio.selectUsb(Number(sel.value));routeUsbSink(nativeUsbOutputs[0].name);}
+ }
+};
 window.onNativeAudioRoute=s=>{$('audioStatus').textContent='AUDIO: '+s};
-$('audioOutput').onchange=async()=>{const id=$('audioOutput').value;if(id&&window.ArecsonAudio)ArecsonAudio.selectUsb(Number(id));const ctx=audioCtx;if(ctx&&typeof ctx.setSinkId==='function'&&navigator.mediaDevices?.enumerateDevices){try{const ds=await navigator.mediaDevices.enumerateDevices();const usb=ds.find(d=>d.kind==='audiooutput'&&(/usb|numark|party mix/i.test(d.label)));if(usb)await ctx.setSinkId(usb.deviceId);else $('audioStatus').textContent='AUDIO: USB DETECTADO · WEBVIEW NO EXPONE DESTINO';}catch(e){$('audioStatus').textContent='AUDIO: ANDROID GESTIONA LA SALIDA USB';}}};
+$('audioOutput').onchange=async()=>{
+ const id=Number($('audioOutput').value);
+ const chosen=nativeUsbOutputs.find(d=>d.id===id);
+ if(chosen&&window.ArecsonAudio)ArecsonAudio.selectUsb(id);
+ if(chosen){
+  const ok=await routeUsbSink(chosen.name);
+  if(!ok)$('audioStatus').textContent='USB DETECTADO · WEBVIEW SIN setSinkId; RUTA MULTIMEDIA NO CONFIRMADA';
+ }
+};
 
 window.onNativeMidiMessage=(data,timestamp)=>{if(!Array.isArray(data))return;parseMidi(data.map(x=>x&255))};
 window.startMidiLearn=action=>{learnAction=action;$('midiLast').textContent='MIDI LEARN: pulsa '+action};
