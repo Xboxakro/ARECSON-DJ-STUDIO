@@ -1,12 +1,63 @@
 {
-  "name":"arecson-dj-studio","version":"0.3.0","description":"Arecson DJ Studio desktop application","author":"ARECSON","license":"MIT","main":"electron/main.js",
-  "scripts":{"start":"electron .","dist:win":"electron-builder --win nsis","dist:linux":"electron-builder --linux AppImage deb"},
-  "devDependencies":{"electron":"^39.0.0","electron-builder":"^26.0.12"},
-  "build":{"appId":"com.arecson.djstudio","productName":"ARECSON DJ STUDIO","directories":{"output":"dist"},
-    "files":["index.html","styles.css","app.js","electron/**/*","package.json","README.md"],"asar":true,
-    "win":{"target":[{"target":"nsis","arch":["x64"]}]},
-    "nsis":{"oneClick":false,"allowToChangeInstallationDirectory":true,"createDesktopShortcut":true,"createStartMenuShortcut":true},
-    "linux":{"category":"AudioVideo","target":[{"target":"AppImage","arch":["x64"]},{"target":"deb","arch":["x64"]}]},
-    "deb":{"depends":["libgtk-3-0","libnss3"]}
+  "name": "arecson-dj-studio",
+  "version": "0.3.0",
+  "description": "Arecson DJ Studio desktop application",
+  "author": "ARECSON <soporte@arecson.local>",
+  "license": "MIT",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis --publish never",
+    "dist:linux": "electron-builder --linux AppImage deb --publish never"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.arecson.djstudio",
+    "productName": "ARECSON DJ STUDIO",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "styles.css",
+      "app.js",
+      "electron/**/*",
+      "package.json",
+      "README.md"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "linux": {
+      "category": "AudioVideo",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": ["x64"]
+        },
+        {
+          "target": "deb",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "deb": {
+      "depends": ["libgtk-3-0", "libnss3"]
+    }
   }
 }
