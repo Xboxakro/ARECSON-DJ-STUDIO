@@ -19,13 +19,28 @@ jobs:
       - name: Install Qt and MIDI dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake qt6-base-dev qt6-multimedia-dev librtmidi-dev xvfb imagemagick x11-utils xdotool
+          sudo apt-get install -y build-essential cmake qt6-base-dev qt6-multimedia-dev librtmidi-dev xvfb imagemagick x11-utils xdotool qemu-user
       - name: Configure
         run: cmake -S native -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-march=x86-64 -mtune=generic -mno-avx -mno-avx2"
       - name: Build
         run: cmake --build build --parallel 2
       - name: Test DSP core
         run: ctest --test-dir build --output-on-failure
+      - name: Test startup with Sandy Bridge CPU emulation
+        run: |
+          set +e
+          timeout 8s qemu-x86_64 -cpu SandyBridge -L / /usr/bin/env QT_QPA_PLATFORM=offscreen ./build/arecson-dj > build/sandy-bridge.stdout.log 2> build/sandy-bridge.stderr.log
+          status=$?
+          set -e
+          if [ "$status" -ne 124 ] && [ "$status" -ne 0 ]; then
+            cat build/sandy-bridge.stdout.log
+            cat build/sandy-bridge.stderr.log
+            exit "$status"
+          fi
+          if grep -Eqi "CPU ISA level is lower than required|Illegal instruction" build/sandy-bridge.stderr.log; then
+            cat build/sandy-bridge.stderr.log
+            exit 1
+          fi
       - name: Capture real application window at 1920x1080
         run: |
           mkdir -p build/screenshots
