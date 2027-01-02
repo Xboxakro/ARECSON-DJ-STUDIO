@@ -38,11 +38,11 @@ Workflow independiente: `.github/workflows/android.yml`
 
 ## Estado de verificación Android
 
-**APK debug compilado correctamente por GitHub Actions.** La ejecución #8 terminó con resultado `success` y publicó el artefacto `arecson-dj-studio-android-debug`. La instalación y las pruebas de hardware reales siguen pendientes.
+**APK debug compilado correctamente por GitHub Actions en la ejecución #8** (histórico). La nueva revisión del puente MIDI y safe area está en proceso de compilación en la ejecución #15; no marcarla como compilada hasta que el workflow finalice y publique el APK.
 
 No considerar todavía verificados:
 - compilación real del APK hasta que GitHub Actions termine correctamente;
-- detección y mapeo completo de Numark Party Mix Live por USB-C OTG;
+- validación física del nuevo puente MIDI y del mapeo completo de Numark Party Mix Live por USB-C OTG (la lectura dinámica y las asignaciones iniciales están implementadas, pero aún no se han contrastado con todos los controles reales);
 - baja latencia y selección de salida USB en cada dispositivo Android;
 - BPM automático real de la biblioteca (la lista inicial usa BPM provisional);
 - grabación de mezcla final con todos los controles y fuentes;
