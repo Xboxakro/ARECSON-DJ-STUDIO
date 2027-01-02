@@ -138,3 +138,13 @@ Se han hecho visibles controles que ya existían en la interfaz Qt pero estaban 
 - El buscador usa la API pública avanzada de Internet Archive y el endpoint de metadatos. La descarga directa no abre navegador; solo admite elementos cuya metadata declare dominio público o licencias CC BY/CC BY-SA, selecciona formatos MP3/WAV/FLAC/OGG y limita el archivo a 150 MB. Los datos se guardan bajo Music/Descargas_IA y se incorporan a esa sección.
 - Las peticiones HTTP son asíncronas con QNetworkAccessManager y la escritura final se delega a QThreadPool. La nueva dependencia Qt6::Network queda enlazada en CMake. El procesamiento de audio en tiempo real no usa red, disco, JSON, locks de biblioteca ni espera de workers.
 - Validación: pendiente de GitHub Actions Windows/Linux. No considerar implementado/terminado hasta compilar y pasar los tests existentes. La comprobación de latencia requiere además prueba de reproducción/mezcla prolongada en hardware real.
+
+
+## Corrección Windows Electron — Party Mix Live y altura adaptable (2027-01-02)
+- Rama aislada: windows-party-mix-fix-2027-01-02; no se modifican las ramas Android ni Linux.
+- Electron: permisos de sesión explícitos para midi y midiSysex (se acepta también el alias midi-sysex).
+- Web MIDI: conexión automática al iniciar, apertura explícita de cada puerto de entrada, reconexión ante cambios USB y mensajes de error visibles si el puerto no puede abrirse (incluido posible uso por otra aplicación).
+- Se conserva el mapa base que ya existía en el historial Electron: Note 0/1 = PLAY A/B, Note 2/3 = CUE A/B, CC 10/11 = volumen A/B y CC 12 = crossfader.
+- Límite conocido: el HTML Electron actual solo contiene dos decks básicos, volumen, EQ, filtro, pitch, loops y crossfader. No contiene jogs, SYNC, pads 2×2, faders de canal separados ni controles Browse/Load físicos completos. Tampoco existe una captura MIDI física reciente que confirme los números de nota/CC de esos controles. No se inventan asignaciones: el mapa completo de la Party Mix requiere ampliar esa interfaz Electron y validar los mensajes reales de la unidad.
+- Layout: altura dinámica basada en 100dvh, márgenes superiores compactados y reglas por altura de ventana para reducir el recorte inferior en Windows con barra de tareas y escalado DPI.
+- Validación pendiente: ejecutar CI Windows y Linux, revisar captura real del ejecutable en varias alturas/escalados y probar la Party Mix conectada. Esta revisión de código no equivale a prueba física.
