@@ -1233,8 +1233,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
                 // Keep the normal deck-information strip compact, but expand
                 // the BPM / COLOR workspace when that dedicated view is selected.
                 const bool bpmWorkspace = i == 3;
-                multiView->setMinimumHeight(bpmWorkspace ? 250 : 100);
-                multiView->setMaximumHeight(bpmWorkspace ? 380 : 120);
+                const bool compactLayout = height() < 1500 || width() < 1500;
+                multiView->setMinimumHeight(bpmWorkspace ? (compactLayout ? 190 : 250) : (compactLayout ? 76 : 100));
+                multiView->setMaximumHeight(bpmWorkspace ? (compactLayout ? 260 : 380) : (compactLayout ? 94 : 120));
                 multiView->setCurrentIndex(bpmWorkspace ? 2 : i);
             }
         });
@@ -1736,7 +1737,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     controllerShell = new ControllerFaceplate(performancePage);
     controllerShell->setObjectName("arecsonControllerShell");
     controllerShell->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    controllerShell->setMinimumSize(900, 0);
+    controllerShell->setMinimumSize(0, 0);
     controllerShell->setMaximumHeight(610);
     controllerShell->setStyleSheet("background:transparent;border:0;border-radius:12px;");
     auto *shellLayout = new QVBoxLayout(controllerShell);
@@ -4570,10 +4571,62 @@ void MainWindow::loadTrackIntoDeck(Deck *deck, WaveformWidget *waveform)
 void MainWindow::resizeEvent(QResizeEvent *event)
 {
     QMainWindow::resizeEvent(event);
-    // The software workspace is wider than the physical controller silhouette.
-    // Keep the faceplate responsive to the available desktop width; do not
-    // lock its width to the hardware's aspect ratio or leave unused side space.
+
+    // Laptop mode: reclaim space from the side docks and waveform header so
+    // the complete Party Mix Live surface remains visible on 1366x768-class
+    // displays. The audio engine, MIDI routing and control geometry are untouched.
+    const bool compactLayout = width() < 1500 || height() < 850;
+    const bool wasCompact = property("compactLaptopLayout").toBool();
+    if (compactLayout != wasCompact) {
+        setProperty("compactLaptopLayout", compactLayout);
+
+        auto *libraryDock = findChild<QDockWidget *>("musicLibraryDock");
+        auto *rightDock = findChild<QDockWidget *>("arecsonRightToolsDock");
+        if (libraryDock && rightDock) {
+            if (compactLayout) {
+                libraryDock->setMinimumWidth(205);
+                libraryDock->setMaximumWidth(245);
+                rightDock->setMinimumWidth(205);
+                rightDock->setMaximumWidth(245);
+                resizeDocks({libraryDock, rightDock}, {220, 220}, Qt::Horizontal);
+            } else {
+                libraryDock->setMinimumWidth(320);
+                libraryDock->setMaximumWidth(360);
+                rightDock->setMinimumWidth(320);
+                rightDock->setMaximumWidth(360);
+                resizeDocks({libraryDock, rightDock}, {340, 340}, Qt::Horizontal);
+            }
+        }
+
+        if (auto *waveformRail = findChild<QWidget *>("professionalWaveformRail"))
+            waveformRail->setMinimumHeight(compactLayout ? 142 : 226);
+        if (leftWaveform) {
+            leftWaveform->setMinimumHeight(compactLayout ? 42 : 68);
+            leftWaveform->setMaximumHeight(compactLayout ? 50 : 78);
+        }
+        if (rightWaveform) {
+            rightWaveform->setMinimumHeight(compactLayout ? 42 : 68);
+            rightWaveform->setMaximumHeight(compactLayout ? 50 : 78);
+        }
+        if (auto *multiView = findChild<QStackedWidget *>("multifunctionPanel")) {
+            multiView->setMinimumHeight(compactLayout ? 76 : 100);
+            multiView->setMaximumHeight(compactLayout ? 94 : 120);
+        }
+        for (JogPlatterWidget *jog : {leftJogWidget, rightJogWidget}) {
+            if (!jog) continue;
+            jog->setMinimumSize(compactLayout ? QSize(120, 120) : QSize(190, 190));
+            jog->setMaximumSize(compactLayout ? QSize(220, 220) : QSize(350, 350));
+        }
+        for (const QString &name : {QString("physicalChannelFaderA"),
+                                    QString("physicalChannelFaderB")}) {
+            if (auto *fader = findChild<QSlider *>(name))
+                fader->setMinimumHeight(compactLayout ? 86 : 120);
+        }
+    }
+
     if (controllerShell) {
+        controllerShell->setMinimumWidth(compactLayout ? 0 : 900);
+        controllerShell->setMaximumHeight(compactLayout ? 500 : 610);
         controllerShell->setMaximumWidth(QWIDGETSIZE_MAX);
         controllerShell->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     }
