@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
 const decks={A:{audio:new Audio(),cue:0,volume:.8,track:null,bpm:128,hot:[],eqHigh:0,eqLow:0,filter:127},B:{audio:new Audio(),cue:0,volume:.8,track:null,bpm:128,hot:[],eqHigh:0,eqLow:0,filter:127}};
-let pickerTarget='A',library=[],mediaRecorder=null,recordChunks=[],recordDestination=null,acidTimer=null,acidStep=0,audioCtx=null,lastStatus=0,learnAction=null;
+let pickerTarget='A',library=[],mediaRecorder=null,recordChunks=[],recordDestination=null,acidTimer=null,acidStep=0,audioCtx=null,lastStatus=0,learnAction=null,midiRunningStatus=0;
 function ensureCtx(){return audioCtx||(audioCtx=new(window.AudioContext||window.webkitAudioContext)())}
 function ensureDeckGraph(k){const d=decks[k];if(!d.source){const ctx=ensureCtx();d.source=ctx.createMediaElementSource(d.audio);d.high=ctx.createBiquadFilter();d.high.type='highshelf';d.high.frequency.value=5000;d.low=ctx.createBiquadFilter();d.low.type='lowshelf';d.low.frequency.value=180;d.filter=ctx.createBiquadFilter();d.filter.type='lowpass';d.gain=ctx.createGain();d.source.connect(d.low);d.low.connect(d.high);d.high.connect(d.filter);d.filter.connect(d.gain);d.gain.connect(ctx.destination);updateMix()}return d.gain}
 function updateMix(){const x=+$('cross').value/100,m=+$('master').value;['A','B'].forEach(k=>{const d=decks[k];if(d.gain)d.gain.gain.setTargetAtTime(d.volume*(k==='A'?Math.cos(x*Math.PI/2):Math.sin(x*Math.PI/2))*m,ensureCtx().currentTime,.015)})}
@@ -29,7 +29,7 @@ if(kind===0xe0&&(ch===0||ch===1)){const raw=(v<<7)|n;setPitch(deck,((raw-8192)/8
 }
 const djJogTouch={A:false,B:false};
 function browse(v){const items=[...$('library').querySelectorAll('.trackitem')];if(!items.length)return;const idx=Math.max(0,Math.min(items.length-1,Math.round(v/127*(items.length-1))));items[idx].scrollIntoView({block:'nearest'})}
-function parseMidi(bytes){let running=0,i=0;while(i<bytes.length){let s=bytes[i]&255;if(s&128){running=s;i++}else s=running;if(!s)break;if(s>=0xf0){if(s===0xf0){while(i<bytes.length&&bytes[i]<0xf8)i++}else i++;continue}const type=s&0xf0,len=(type===0xc0||type===0xd0)?1:2;if(i+len>bytes.length)break;const a=bytes[i++]&127,b=len===2?(bytes[i++]&127):0;const ch=(s&15)+1,type=s&240,kind=type===0x90?'NOTE':type===0x80?'OFF':type===0xb0?'CC':type===0xe0?'PITCH':'MIDI';$('midiLast').textContent='MIDI IN: CH'+ch+' '+kind+' 0x'+a.toString(16).padStart(2,'0').toUpperCase()+' VAL '+b;midiAction(s,a,b)}}
+function parseMidi(bytes){let i=0;while(i<bytes.length){let s=bytes[i]&255;if(s&128){midiRunningStatus=s;i++}else s=midiRunningStatus;if(!s)break;if(s>=0xf0){if(s===0xf0){while(i<bytes.length&&bytes[i]<0xf8)i++}else i++;continue}const type=s&0xf0,len=(type===0xc0||type===0xd0)?1:2;if(i+len>bytes.length)break;const a=bytes[i++]&127,b=len===2?(bytes[i++]&127):0;const ch=(s&15)+1,type=s&240,kind=type===0x90?'NOTE':type===0x80?'OFF':type===0xb0?'CC':type===0xe0?'PITCH':'MIDI';$('midiLast').textContent='MIDI IN: CH'+ch+' '+kind+' 0x'+a.toString(16).padStart(2,'0').toUpperCase()+' VAL '+b;midiAction(s,a,b)}}
 window.onNativeMidiStatus=s=>{$('midiStatus').textContent=s};
 window.onNativeMidiMessage=(data,timestamp)=>{if(!Array.isArray(data))return;parseMidi(data.map(x=>x&255))};
 window.startMidiLearn=action=>{learnAction=action;$('midiLast').textContent='MIDI LEARN: pulsa '+action};
