@@ -1225,7 +1225,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         button->setStyleSheet("QPushButton{background:#1b2130;color:#aeb6ca;border:1px solid #414968;border-radius:5px;padding:6px 12px;font-size:10px;font-weight:900;} QPushButton:checked{background:#493d70;color:#fff;border:1px solid #b8aaff;}");
         multiButtons->addButton(button, i);
         header->addWidget(button);
-        connect(button, &QPushButton::clicked, this, [multiView, libraryDock, i] {
+        connect(button, &QPushButton::clicked, this, [this, multiView, libraryDock, i] {
             if (i == 2) {
                 libraryDock->show();
                 libraryDock->raise();
@@ -1233,7 +1233,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
                 // Keep the normal deck-information strip compact, but expand
                 // the BPM / COLOR workspace when that dedicated view is selected.
                 const bool bpmWorkspace = i == 3;
-                const bool compactLayout = height() < 1500 || width() < 1500;
+                const bool compactLayout = height() < 850 || width() < 1500;
                 multiView->setMinimumHeight(bpmWorkspace ? (compactLayout ? 190 : 250) : (compactLayout ? 76 : 100));
                 multiView->setMaximumHeight(bpmWorkspace ? (compactLayout ? 260 : 380) : (compactLayout ? 94 : 120));
                 multiView->setCurrentIndex(bpmWorkspace ? 2 : i);
