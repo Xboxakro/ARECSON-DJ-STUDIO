@@ -2,6 +2,9 @@ package com.arecson.djstudio;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.Build;
+import android.view.View;
+import android.view.WindowInsets;
 import android.webkit.WebChromeClient;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -10,30 +13,47 @@ import android.webkit.ValueCallback;
 import android.net.Uri;
 import android.content.Intent;
 import android.content.ActivityNotFoundException;
-import android.database.Cursor;
-import android.provider.OpenableColumns;
 import android.util.Base64;
 import android.os.Environment;
 import android.webkit.JavascriptInterface;
 import android.widget.Toast;
 import java.io.File;
 import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 
 public class MainActivity extends Activity {
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
     private static final int FILE_CHOOSER = 4102;
     private MidiBridge midiBridge;
+    private int insetTop, insetBottom;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().setStatusBarColor(android.graphics.Color.rgb(9,13,24));
         getWindow().setNavigationBarColor(android.graphics.Color.rgb(9,13,24));
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+        }
         webView = new WebView(this);
         webView.setBackgroundColor(android.graphics.Color.rgb(9,13,24));
+        webView.setOnApplyWindowInsetsListener((view, insets) -> {
+            int top, bottom;
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowInsets.Type.InsetsType ignored = null;
+                android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                top = bars.top;
+                bottom = bars.bottom;
+            } else {
+                top = insets.getSystemWindowInsetTop();
+                bottom = insets.getSystemWindowInsetBottom();
+            }
+            if (top != insetTop || bottom != insetBottom) {
+                insetTop = top;
+                insetBottom = bottom;
+                view.setPadding(0, top, 0, bottom);
+            }
+            return insets;
+        });
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -56,6 +76,7 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(webView);
+        webView.requestApplyInsets();
         webView.loadUrl("file:///android_asset/www/index.html");
     }
 
