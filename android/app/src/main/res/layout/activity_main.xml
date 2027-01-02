@@ -1,20 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#090B12" android:fillViewport="true">
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#080B13" android:fillViewport="true">
  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
-   <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="ARECSON" android:textColor="#F4F4F5" android:textSize="24sp" android:textStyle="bold" android:letterSpacing="0.12"/>
-   <TextView android:id="@+id/deviceStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="#202536" android:paddingHorizontal="12dp" android:paddingVertical="8dp" android:text="MIDI · BUSCANDO" android:textColor="#FBBF24" android:textSize="11sp" android:textStyle="bold"/>
+   <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ARECSON" android:textColor="#F8FAFC" android:textSize="25sp" android:textStyle="bold" android:letterSpacing="0.13"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="DJ STUDIO PRO  /  ANDROID" android:textColor="#78859D" android:textSize="9sp" android:letterSpacing="0.16"/>
+   </LinearLayout>
+   <TextView android:id="@+id/deviceStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="#172A2A" android:paddingHorizontal="11dp" android:paddingVertical="8dp" android:text="● MIDI · BUSCANDO" android:textColor="#5EEAD4" android:textSize="10sp" android:textStyle="bold"/>
   </LinearLayout>
-  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="DJ STUDIO PRO · ANDROID" android:textColor="#8B93A7" android:textSize="10sp" android:letterSpacing="0.16"/>
   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:orientation="horizontal">
    <include android:id="@+id/deckA" layout="@layout/deck_panel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"/>
-   <Space android:layout_width="10dp" android:layout_height="1dp"/>
+   <Space android:layout_width="9dp" android:layout_height="1dp"/>
    <include android:id="@+id/deckB" layout="@layout/deck_panel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"/>
   </LinearLayout>
-  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="MEZCLADOR · CROSSFADER" android:textColor="#CBD5E1" android:textSize="12sp" android:textStyle="bold"/>
-  <SeekBar android:id="@+id/crossfader" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" android:progress="50" android:progressTint="#A78BFA" android:thumbTint="#E9D5FF"/>
-  <TextView android:id="@+id/usbDetails" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:background="#121827" android:padding="14dp" android:text="USB OTG: esperando controladora." android:textColor="#AAB4C8" android:textSize="12sp"/>
-  <TextView android:id="@+id/midiLog" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="#0E1420" android:minHeight="72dp" android:padding="12dp" android:text="Monitor MIDI: sin eventos todavía." android:textColor="#7DD3FC" android:textSize="11sp" android:typeface="monospace"/>
-  <TextView android:id="@+id/recordStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="GRABACIÓN MASTER · Music/ArecsonDJ" android:textColor="#8B93A7" android:textSize="11sp"/>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:background="#151B2A" android:orientation="vertical" android:padding="14dp">
+   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="MASTER MIXER" android:textColor="#E2E8F0" android:textSize="12sp" android:textStyle="bold" android:letterSpacing="0.1"/>
+   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="A" android:textColor="#A78BFA" android:textSize="11sp" android:textStyle="bold"/>
+    <SeekBar android:id="@+id/crossfader" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="100" android:progress="50" android:progressTint="#A78BFA" android:thumbTint="#F5F3FF"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="B" android:textColor="#22D3EE" android:textSize="11sp" android:textStyle="bold"/>
+   </LinearLayout>
+   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="CROSSFADER" android:textColor="#77849B" android:textSize="9sp" android:letterSpacing="0.18"/>
+  </LinearLayout>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="#101725" android:orientation="vertical" android:padding="12dp">
+   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="HARDWARE  /  USB & MIDI" android:textColor="#A5B4FC" android:textSize="10sp" android:textStyle="bold" android:letterSpacing="0.1"/>
+   <TextView android:id="@+id/usbDetails" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:text="USB OTG: esperando controladora." android:textColor="#AAB4C8" android:textSize="11sp"/>
+   <TextView android:id="@+id/midiLog" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="#090F1B" android:minHeight="48dp" android:padding="10dp" android:text="MIDI MONITOR · sin eventos" android:textColor="#67E8F9" android:textSize="10sp" android:typeface="monospace"/>
+  </LinearLayout>
+  <TextView android:id="@+id/recordStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:gravity="center" android:text="MASTER RECORD  ·  Music/ArecsonDJ" android:textColor="#7E8BA2" android:textSize="10sp" android:letterSpacing="0.08"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:text="ARECSON AUDIO ENGINE" android:textColor="#46536A" android:textSize="8sp" android:letterSpacing="0.2"/>
  </LinearLayout>
 </ScrollView>
