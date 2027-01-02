@@ -15,7 +15,7 @@ import kotlin.math.*
 class AudioEngine(private val context: Context) {
     companion object { const val RATE = 44100; private const val BLOCK = 512 }
     data class Loaded(val title: String, val durationMs: Long, val waveform: FloatArray)
-    private data class Deck(var pcm=FloatArray(0), var title="", var pos=0L, var cue=0L, var playing=false)
+    private data class Deck(var pcm: FloatArray = FloatArray(0), var title: String = "", var pos: Long = 0L, var cue: Long = 0L, var playing: Boolean = false)
     private val lock=Any()
     private val decks=arrayOf(Deck(),Deck())
     @Volatile private var running=false
@@ -54,7 +54,7 @@ class AudioEngine(private val context: Context) {
     }
 
     fun togglePlay(i:Int)=synchronized(lock) {
-        val d=decks[i]; if(d.pcm.isNotEmpty()) { if(d.pos>=d.pcm.size/2) d.pos=0; d.playing=!d.playing }
+        val d=decks[i]; if(d.pcm.isNotEmpty()) { if(d.pos>=d.pcm.size/2L) d.pos=0; d.playing=!d.playing }
     }
     fun cue(i:Int)=synchronized(lock) {
         val d=decks[i]; if(d.pcm.isNotEmpty()) { if(d.playing) { d.pos=d.cue; d.playing=false } else d.cue=d.pos }
@@ -96,8 +96,8 @@ class AudioEngine(private val context: Context) {
                 val a=decks[0]; val b=decks[1]; val ga=sqrt(1f-crossfade); val gb=sqrt(crossfade)
                 for(n in 0 until BLOCK) {
                     var l=0f; var r=0f
-                    if(a.playing) { if(a.pos<a.pcm.size/2) { val p=(a.pos++).toInt()*2; l+=a.pcm[p]*ga; r+=a.pcm[p+1]*ga } else a.playing=false }
-                    if(b.playing) { if(b.pos<b.pcm.size/2) { val p=(b.pos++).toInt()*2; l+=b.pcm[p]*gb; r+=b.pcm[p+1]*gb } else b.playing=false }
+                    if(a.playing) { if(a.pos<a.pcm.size/2L) { val p=(a.pos++).toInt()*2; l+=a.pcm[p]*ga; r+=a.pcm[p+1]*ga } else a.playing=false }
+                    if(b.playing) { if(b.pos<b.pcm.size/2L) { val p=(b.pos++).toInt()*2; l+=b.pcm[p]*gb; r+=b.pcm[p+1]*gb } else b.playing=false }
                     val il=(l.coerceIn(-1f,1f)*32767).toInt(); val ir=(r.coerceIn(-1f,1f)*32767).toInt()
                     shorts[n*2]=il.toShort(); shorts[n*2+1]=ir.toShort()
                     bytes[n*4]=il.toByte(); bytes[n*4+1]=(il shr 8).toByte(); bytes[n*4+2]=ir.toByte(); bytes[n*4+3]=(ir shr 8).toByte()
