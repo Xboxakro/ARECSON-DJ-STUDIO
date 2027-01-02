@@ -3287,42 +3287,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             midiActivity->setText("PERFIL MIDI CORREGIDO · aprende cada control de tu Party Mix Live");
     }
 
-    // Provisional community-compatible Party Mix Live map. The addresses
-    // are a starting point only (not hardware-verified on this unit); users
-    // can replace any entry through MIDI Learn. Never overwrite a learned map.
-    if (settings.value("midi/partyMixLiveExperimentalProfileVersion", 0).toInt() < 1) {
-        const QPair<QString, QString> candidateProfile[] = {
-            {"PLAY_A","144:0"},{"PLAY_B","145:0"},
-            {"CUE_A","144:1"},{"CUE_B","145:1"},
-            {"SYNC_A","144:2"},{"SYNC_B","145:2"},
-            {"JOG_TOUCH_A","144:6"},{"JOG_TOUCH_B","145:6"},
-            {"JOG_A","176:6"},{"JOG_B","177:6"},
-            {"PITCH_A","176:9"},{"PITCH_B","177:9"},
-            {"CROSSFADER","191:8"},{"MASTER","191:10"},
-            {"CUE_VOLUME","191:12"},{"CUE_MIX","191:13"},
-            {"LEVEL_A","176:23"},{"LEVEL_B","177:23"},
-            {"HIGH_A","176:24"},{"HIGH_B","177:24"},
-            {"LOW_A","176:25"},{"LOW_B","177:25"},
-            {"VOLUME_A","176:28"},{"VOLUME_B","177:28"},
-            {"CUE_MONITOR_A","144:27"},{"CUE_MONITOR_B","145:27"},
-            {"HOTCUE_A1","148:20"},{"HOTCUE_A2","148:21"},
-            {"HOTCUE_A3","148:22"},{"HOTCUE_A4","148:23"},
-            {"HOTCUE_B1","149:20"},{"HOTCUE_B2","149:21"},
-            {"HOTCUE_B3","149:22"},{"HOTCUE_B4","149:23"}
-        };
-        bool installedCandidate = false;
-        for (const auto &entry : candidateProfile) {
-            if (settings.value("midi/" + entry.first).toString().isEmpty()) {
-                midiMap.insert(entry.first, entry.second);
-                settings.setValue("midi/" + entry.first, entry.second);
-                installedCandidate = true;
-            }
-        }
-        settings.setValue("midi/partyMixLiveExperimentalProfileVersion", 1);
-        settings.sync();
-        if (installedCandidate && midiActivity)
-            midiActivity->setText("PERFIL MIDI PROVISIONAL CARGADO · comprueba cada control; puedes reaprender cualquier asignación.");
-    }
+    // Do not seed any Party Mix Live note/CC numbers from community or MKII
+    // mappings. Keep the hardware connection automatic, but require MIDI Learn
+    // or a verified physical capture before assigning control addresses.
+    // The JSON mapping resource is reference-only and is never auto-applied.
 
     refreshAudioDevices();
     refreshMidiDevices();
