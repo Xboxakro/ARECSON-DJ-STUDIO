@@ -1736,8 +1736,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     controllerShell = new ControllerFaceplate(performancePage);
     controllerShell->setObjectName("arecsonControllerShell");
     controllerShell->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    controllerShell->setMinimumSize(900, 0);
-    controllerShell->setMaximumHeight(610);
+    // Do not cap the physical controller surface at 610 px: on taller
+    // displays that clipped the lower control rows and made the pots appear
+    // crowded. Let the workspace allocate its full vertical share.
+    controllerShell->setMinimumSize(0, 0);
+    controllerShell->setMaximumHeight(QWIDGETSIZE_MAX);
     controllerShell->setStyleSheet("background:transparent;border:0;border-radius:12px;");
     auto *shellLayout = new QVBoxLayout(controllerShell);
     shellLayout->setContentsMargins(8, 8, 8, 8);
