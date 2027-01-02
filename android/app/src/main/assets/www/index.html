@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#090d18"><title>ARECSON DJ STUDIO</title><link rel="stylesheet" href="mobile.css"></head>
 <body>
-<header><div class="brand"><b class="logo">A</b><div><strong>ARECSON <i>DJ STUDIO</i></strong><small>ANDROID · USB MIDI EDITION</small></div></div><div class="midi-indicators"><span id="midiStatus" class="status">MIDI DESCONECTADO</span><span id="midiLast" class="midi-last">MIDI IN: —</span></div></header>
+<header><div class="brand"><b class="logo">A</b><div><strong>ARECSON <i>DJ STUDIO</i></strong><small>ANDROID · USB MIDI EDITION</small></div></div><div class="midi-indicators"><span id="audioStatus" class="status">AUDIO: BUSCANDO USB</span><select id="audioOutput" aria-label="Salida de audio"><option value="">Salida automática</option></select><span id="midiStatus" class="status">MIDI: DESCONECTADO</span><span id="usbPermission" class="midi-last">USB: ESPERANDO PERMISO</span><span id="midiLast" class="midi-last">MIDI IN: —</span></div></header>
 <main>
 <section id="tab-cabina" class="tab active">
  <div class="topline"><span>MASTER</span><input id="master" type="range" min="0" max="1" step=".01" value=".85"><button id="midiConnect">USB MIDI</button></div>
