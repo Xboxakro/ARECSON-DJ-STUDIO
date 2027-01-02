@@ -1208,8 +1208,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     libraryDock->setMinimumWidth(220);
     libraryDock->setMaximumWidth(260);
     multiView->setObjectName("multifunctionPanel");
-    multiView->setMinimumHeight(72);
-    multiView->setMaximumHeight(92);
+    multiView->setMinimumHeight(64);
+    multiView->setMaximumHeight(78);
     auto *header = new QHBoxLayout;
     auto *brandLogo = new QLabel;
     QPixmap logoSource(":/branding/arecson-logo.jpg");
@@ -1563,12 +1563,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         // Four rotary controls, stacked in the channel strip:
         // LEVEL, HIGH EQ, LOW EQ and FILTER. No MID control is present.
         auto *eqRow = new QVBoxLayout;
-        eqRow->setSpacing(2);
+        // Four independent knob cells need a real vertical rhythm; never let
+        // captions collapse into the dial artwork when the window is resized.
+        eqRow->setSpacing(6);
         auto makeKnob = [eqRow, suffix, this](const QString &label, const QString &key) {
             auto *cell = new QVBoxLayout;
-            cell->setSpacing(1);
+            cell->setSpacing(3);
             auto *caption = new QLabel(label);
-            caption->setAlignment(Qt::AlignHCenter);
+            caption->setAlignment(Qt::AlignCenter);
+            caption->setFixedHeight(12);
             // Keep each physical channel-knob legend visible above its dial.
             caption->setStyleSheet("font-size:10px;font-weight:900;color:#c3b9ff");
             auto *dial = new PhotoDial;
@@ -1581,9 +1584,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             dial->setWrapping(false);
             // Keep each rotary control legible while allowing the physical
             // mixer strip to scale down with the complete controller shell.
-            dial->setMinimumSize(32,32);
-            dial->setMaximumSize(42,42);
-            dial->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+            dial->setFixedSize(36,36);
+            dial->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
             dial->setToolTip(label);
             auto *value = new QLabel("5");
             value->setAlignment(Qt::AlignHCenter);
@@ -1593,7 +1595,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             cell->addWidget(dial, 0, Qt::AlignHCenter);
             cell->addWidget(value);
             eqRow->addLayout(cell, 0);
-        eqRow->setAlignment(cell, Qt::AlignHCenter);
+            eqRow->setAlignment(cell, Qt::AlignHCenter);
             midiDials.insert(key + suffix, dial);
             connect(dial, &QDial::valueChanged, value, [value](int v) {
                 value->setText(QString::number(v));
@@ -1741,7 +1743,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     controllerShell->setObjectName("arecsonControllerShell");
     controllerShell->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     controllerShell->setMinimumSize(0, 0);
-    controllerShell->setMaximumHeight(500);
+    controllerShell->setMaximumHeight(QWIDGETSIZE_MAX);
     controllerShell->setStyleSheet("background:transparent;border:0;border-radius:12px;");
     auto *shellLayout = new QVBoxLayout(controllerShell);
     shellLayout->setContentsMargins(8, 8, 8, 8);
@@ -2638,12 +2640,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *waveformRailLayout = new QVBoxLayout(waveformRail);
     waveformRailLayout->setContentsMargins(0, 6, 0, 6);
     // Reserve enough vertical room for the brand and both waveform lanes; avoid clipping Deck A at the top edge.
-    waveformRail->setMinimumHeight(164);
+    waveformRail->setMinimumHeight(142);
     waveformRailLayout->setSpacing(4);
     auto *waveformBrand = new QLabel("ARECSON");
     waveformBrand->setObjectName("waveformBrand");
     waveformBrand->setAlignment(Qt::AlignCenter);
-    waveformBrand->setFixedHeight(24);
+    waveformBrand->setFixedHeight(20);
     waveformBrand->setStyleSheet(
         "QLabel#waveformBrand{color:#e8edf7;background:#111925;border:1px solid #344158;"
         "border-radius:5px;font-size:13px;font-weight:1000;letter-spacing:4px;padding:1px 8px;}");
@@ -2655,8 +2657,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         lane->setStyleSheet(QString("QFrame#waveformLane%1{background:#0d1421;border:1px solid %2;border-radius:8px;}")
                             .arg(deckName == "DECK A" ? "A" : "B", accent));
         auto *laneLayout = new QVBoxLayout(lane);
-        laneLayout->setContentsMargins(8, 3, 8, 3);
-        laneLayout->setSpacing(2);
+        laneLayout->setContentsMargins(6, 2, 6, 2);
+        laneLayout->setSpacing(1);
         auto *meta = new QHBoxLayout;
         auto *name = new QLabel(deckName);
         name->setStyleSheet(QString("color:%1;font-size:10px;font-weight:900;letter-spacing:1px;border:0;").arg(accent));
@@ -2675,8 +2677,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
                     oldLayout->removeWidget(waveform);
             }
             waveform->setParent(lane);
-            waveform->setMinimumHeight(50);
-            waveform->setMaximumHeight(60);
+            waveform->setMinimumHeight(36);
+            waveform->setMaximumHeight(42);
             waveform->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
             waveform->setToolTip("Forma de onda completa · posición de reproducción en tiempo real");
             waveform->show();
