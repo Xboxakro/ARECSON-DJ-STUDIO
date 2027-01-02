@@ -1165,7 +1165,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     const QRect available = QApplication::primaryScreen()
         ? QApplication::primaryScreen()->availableGeometry() : QRect(0, 0, 1440, 900);
     resize(available.size().boundedTo(QSize(1440, 900)));
-    setMinimumSize(qMin(1100, available.width()), qMin(560, available.height()));
+    setMinimumSize(qMin(960, available.width()), qMin(560, available.height()));
     setAcceptDrops(true);
     setStyleSheet(R"(
         QMainWindow, QWidget { background:#0E1015; color:#E7EAF0; font-family:"Inter","DejaVu Sans"; font-size:10px; }
@@ -1205,8 +1205,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     libraryDock->setObjectName("musicLibraryDock");
     libraryDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
     libraryDock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
-    libraryDock->setMinimumWidth(320);
-    libraryDock->setMaximumWidth(360);
+    libraryDock->setMinimumWidth(240);
+    libraryDock->setMaximumWidth(300);
     multiView->setObjectName("multifunctionPanel");
     multiView->setMinimumHeight(72);
     multiView->setMaximumHeight(92);
@@ -1740,7 +1740,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     controllerShell = new ControllerFaceplate(performancePage);
     controllerShell->setObjectName("arecsonControllerShell");
     controllerShell->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    controllerShell->setMinimumSize(900, 0);
+    controllerShell->setMinimumSize(0, 0);
     controllerShell->setMaximumHeight(500);
     controllerShell->setStyleSheet("background:transparent;border:0;border-radius:12px;");
     auto *shellLayout = new QVBoxLayout(controllerShell);
@@ -2718,7 +2718,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     // Keep the left library/tools dock deliberately narrow so the controller
     // receives most of the horizontal workspace.
     addDockWidget(Qt::LeftDockWidgetArea, libraryDock);
-    resizeDocks({libraryDock}, {340}, Qt::Horizontal);
+    resizeDocks({libraryDock}, {270}, Qt::Horizontal);
     // Unified right-side performance workspace: the Numark controller itself
     // remains untouched. The dock only adds software tools around it.
     // All performance tools share the library's left-hand tab column.
@@ -2882,13 +2882,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     rightDock->setObjectName("arecsonRightToolsDock");
     rightDock->setAllowedAreas(Qt::RightDockWidgetArea | Qt::LeftDockWidgetArea);
     rightDock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
-    rightDock->setMinimumWidth(320); rightDock->setMaximumWidth(360);
+    rightDock->setMinimumWidth(230); rightDock->setMaximumWidth(280);
     rightDock->setWidget(leftTabs);
     addDockWidget(Qt::RightDockWidgetArea, rightDock);
-    resizeDocks({rightDock}, {340}, Qt::Horizontal);
+    resizeDocks({rightDock}, {250}, Qt::Horizontal);
 
     libraryDock->setWindowTitle("ARECSON · BIBLIOTECA Y PERFORMANCE");
-    resizeDocks({libraryDock}, {340}, Qt::Horizontal);
+    resizeDocks({libraryDock}, {270}, Qt::Horizontal);
     auto persistLibrary=[trackLibrary,saveLibraryCache] {
         QStringList paths;
         for(int i=0;i<trackLibrary->count();++i){const QString p=trackLibrary->item(i)->data(Qt::UserRole).toString();if(!p.isEmpty())paths<<p;}
@@ -4150,7 +4150,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // Premium-sized jog wheels are the visual focal point of both decks.
     // The centre mixer stays compact; deck layouts give the platters priority.
     // Responsive limits preserve the lower performance controls on small screens.
-    jog->setMinimumSize(160, 160);
+    jog->setMinimumSize(112, 112);
     jog->setMaximumSize(280, 280);
 
     // Keep each platter laterally aligned with the outside edge of its own deck:
