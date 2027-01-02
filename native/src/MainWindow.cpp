@@ -2142,9 +2142,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     // Keep the complete capture for this session; the export button copies every received event.
     midiMonitor->setMaximumBlockCount(0);
     midiMonitor->setPlaceholderText("Los mensajes MIDI de la controladora aparecerán aquí: canal, tipo, nota/CC y valor…");
-    midiMonitor->setMinimumHeight(130);
+    midiMonitor->setMinimumHeight(100);
+    midiMonitor->setMaximumHeight(145);
     midiMonitor->setStyleSheet("QPlainTextEdit#midiMonitor{background:#090d14;color:#8ee7ff;border:1px solid #344158;border-radius:6px;padding:7px;font-family:monospace;font-size:10px;}");
-    midiLayout->addWidget(midiMonitor, 1);
+    midiLayout->addWidget(midiMonitor, 0);
     auto *monitorActions = new QHBoxLayout;
     auto *copyMidiMonitor = new QPushButton("COPIAR LOG MIDI");
     copyMidiMonitor->setObjectName("copyMidiLog");
@@ -2198,13 +2199,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     for (int i = 0; i < learnItems.size(); ++i) {
         const auto item = learnItems.at(i);
         auto *learn = new QPushButton(item.second);
-        learn->setMinimumSize(180, 48);
+        learn->setMinimumSize(200, 54);
         learn->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         learn->setIconSize(QSize(18, 18));
         learn->setToolTip(item.second + " — pulsa y después mueve el control físico correspondiente.");
         learn->setStyleSheet(
             "QPushButton{background:#182333;color:#eaf2ff;border:1px solid #40516b;"
-            "border-radius:6px;padding:7px 9px;font-size:10px;font-weight:800;text-align:left;}"
+            "border-radius:6px;padding:7px 9px;font-size:11px;font-weight:800;text-align:left;}"
             "QPushButton:hover{background:#26364b;border-color:#00c8ff;}"
             "QPushButton:pressed{background:#07506a;color:#fff;border-color:#58dcff;}"
         );
