@@ -49,3 +49,12 @@ No considerar todavía verificados:
 - sincronización de ACID 303 con BPM de los decks (el secuenciador inicial usa tempo fijo de 128 BPM).
 
 La validación física debe hacerse con la Numark, un móvil/tablet compatible con USB host/OTG y, si hace falta, un hub USB-C alimentado.
+
+
+## Actualización USB Audio + MIDI para Red Magic — 2 de enero de 2027
+
+- Añadido indicador separado de Audio USB y MIDI USB en la cabecera Android y selector de salidas USB detectadas.
+- La interfaz solicita la enumeración/selección de la salida USB y consulta si el Web Audio del WebView admite `AudioContext.setSinkId`; si no está disponible, informa de que el enrutamiento depende de Android.
+- El dispositivo de audio USB puede exponer canales múltiples; la detección informa del máximo de canales anunciado. La disponibilidad de 4 canales no demuestra por sí sola el ruteo independiente Master 1-2 / Cue 3-4.
+- Pendiente de implementación/verificación física: ruteo independiente real de buses Master y Cue a canales 1-2 y 3-4. Web Audio `ctx.destination` del WebView no permite garantizarlo solo con `AudioManager`; requiere salida PCM nativa con selección de dispositivo y buses separados, o soporte real de `setSinkId` en el WebView.
+- Pendiente de comprobar en Red Magic + Numark por USB-C OTG: permiso USB concedido, MIDI enumerado/abierto, sonido por altavoces Numark y salida de auriculares/Cue. La compilación APK se valida mediante el workflow Android independiente.
