@@ -2215,7 +2215,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             learnIcon = QStyle::SP_MediaVolume;
         else if (item.first.startsWith("HOTCUE") || item.first.startsWith("PAD"))
             learnIcon = QStyle::SP_DialogApplyButton;
-        else if (item.first.startsWith("JOG")) learnIcon = QStyle::SP_ArrowLeftRight;
+        else if (item.first.startsWith("JOG")) learnIcon = QStyle::SP_ArrowRight;
         else if (item.first.startsWith("PITCH")) learnIcon = QStyle::SP_ArrowUp;
         learn->setIcon(style()->standardIcon(learnIcon));
         learnRow->addWidget(learn, i / 4, i % 4);
