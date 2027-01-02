@@ -138,3 +138,15 @@ Se han hecho visibles controles que ya existían en la interfaz Qt pero estaban 
 - El buscador usa la API pública avanzada de Internet Archive y el endpoint de metadatos. La descarga directa no abre navegador; solo admite elementos cuya metadata declare dominio público o licencias CC BY/CC BY-SA, selecciona formatos MP3/WAV/FLAC/OGG y limita el archivo a 150 MB. Los datos se guardan bajo Music/Descargas_IA y se incorporan a esa sección.
 - Las peticiones HTTP son asíncronas con QNetworkAccessManager y la escritura final se delega a QThreadPool. La nueva dependencia Qt6::Network queda enlazada en CMake. El procesamiento de audio en tiempo real no usa red, disco, JSON, locks de biblioteca ni espera de workers.
 - Validación: pendiente de GitHub Actions Windows/Linux. No considerar implementado/terminado hasta compilar y pasar los tests existentes. La comprobación de latencia requiere además prueba de reproducción/mezcla prolongada en hardware real.
+
+
+## Integración en el flujo principal — 2027-01-02
+
+- La aplicación de escritorio objetivo para la interfaz profesional es la implementación nativa Qt/C++ de `native/`, no el prototipo Electron 0.3.0 de dos paneles.
+- El workflow `Build ARECSON DJ STUDIO` se prepara para compilar la aplicación Qt en Windows y Linux, ejecutar las pruebas DSP y generar el instalador Windows con Inno Setup.
+- La compilación Linux captura la ventana real de la aplicación a 1920×1080 como artefacto de CI para revisar la distribución.
+- La interfaz nativa mantiene biblioteca a la izquierda, superficie completa de Party Mix Live en el centro y herramientas ACID 303 / VOICE FX a la derecha; las dos formas de onda profesionales se sitúan en la franja superior.
+- `AJUSTES MIDI Y AUDIO` incluye conexión/selección de puertos, monitor de mensajes, aprendizaje MIDI y `COPIAR LOG MIDI`.
+- La detección y apertura automática de la entrada Numark/Party Mix se conserva. No se autoaplican códigos MIDI comunitarios o de Party Mix MKII: el archivo JSON es solo referencia y los códigos definitivos deben proceder de capturas físicas verificadas. El código Android disponible implementa recepción USB MIDI genérica, pero no contiene una tabla de asignaciones físicas confirmadas.
+- No se declara validada la comunicación física bidireccional ni la retroalimentación LED hasta probar la controladora real.
+- Pendiente tras integrar en `main`: ejecutar el workflow, comprobar que Windows genera el instalador con el binario nativo Qt, revisar captura real 1920×1080 y validar los controles físicos MIDI.
