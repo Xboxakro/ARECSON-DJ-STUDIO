@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#090B12" android:fillViewport="true">
+ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+   <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="ARECSON" android:textColor="#F4F4F5" android:textSize="24sp" android:textStyle="bold" android:letterSpacing="0.12"/>
+   <TextView android:id="@+id/deviceStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="#202536" android:paddingHorizontal="12dp" android:paddingVertical="8dp" android:text="MIDI · BUSCANDO" android:textColor="#FBBF24" android:textSize="11sp" android:textStyle="bold"/>
+  </LinearLayout>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="DJ STUDIO PRO · ANDROID" android:textColor="#8B93A7" android:textSize="10sp" android:letterSpacing="0.16"/>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:orientation="horizontal">
+   <include android:id="@+id/deckA" layout="@layout/deck_panel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"/>
+   <Space android:layout_width="10dp" android:layout_height="1dp"/>
+   <include android:id="@+id/deckB" layout="@layout/deck_panel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"/>
+  </LinearLayout>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="MEZCLADOR · CROSSFADER" android:textColor="#CBD5E1" android:textSize="12sp" android:textStyle="bold"/>
+  <SeekBar android:id="@+id/crossfader" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" android:progress="50" android:progressTint="#A78BFA" android:thumbTint="#E9D5FF"/>
+  <TextView android:id="@+id/usbDetails" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:background="#121827" android:padding="14dp" android:text="USB OTG: esperando controladora." android:textColor="#AAB4C8" android:textSize="12sp"/>
+  <TextView android:id="@+id/midiLog" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="#0E1420" android:minHeight="72dp" android:padding="12dp" android:text="Monitor MIDI: sin eventos todavía." android:textColor="#7DD3FC" android:textSize="11sp" android:typeface="monospace"/>
+  <TextView android:id="@+id/recordStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="GRABACIÓN MASTER · Music/ArecsonDJ" android:textColor="#8B93A7" android:textSize="11sp"/>
+ </LinearLayout>
+</ScrollView>
