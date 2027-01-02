@@ -58,3 +58,16 @@ La validación física debe hacerse con la Numark, un móvil/tablet compatible c
 - El dispositivo de audio USB puede exponer canales múltiples; la detección informa del máximo de canales anunciado. La disponibilidad de 4 canales no demuestra por sí sola el ruteo independiente Master 1-2 / Cue 3-4.
 - Pendiente de implementación/verificación física: ruteo independiente real de buses Master y Cue a canales 1-2 y 3-4. Web Audio `ctx.destination` del WebView no permite garantizarlo solo con `AudioManager`; requiere salida PCM nativa con selección de dispositivo y buses separados, o soporte real de `setSinkId` en el WebView.
 - Pendiente de comprobar en Red Magic + Numark por USB-C OTG: permiso USB concedido, MIDI enumerado/abierto, sonido por altavoces Numark y salida de auriculares/Cue. La compilación APK se valida mediante el workflow Android independiente.
+
+
+### Implementación USB de esta revisión (2 enero 2027)
+
+- `UsbAudioRouter.java`: enumera salidas `TYPE_USB_DEVICE` y `TYPE_USB_HEADSET`, publica nombre y canales anunciados, y permite solicitar la selección de la salida USB. En Android 12+ intenta usarla como dispositivo de comunicación solo cuando Android la ofrece en esa lista.
+- `UsbPermissionBridge.java`: enumera dispositivos USB OTG conectados y solicita permiso explícito mediante `UsbManager.requestPermission()`; escucha conexión/desconexión. No filtra por nombre.
+- `MainActivity.java`: registra ambos puentes nativos en el WebView.
+- Cabecera: estados separados `AUDIO:` y `MIDI:`, selector de salida USB y estado de permiso OTG.
+- `mobile.js`: mantiene `MidiManager` para apertura MIDI; intenta `AudioContext.setSinkId` solo si el WebView lo soporta y si enumera un destino de audio USB.
+
+**Límite técnico aún abierto:** `AudioManager.setCommunicationDevice()` no garantiza que el audio multimedia del WebView siga esa ruta en todos los fabricantes. Tampoco crea buses independientes. Por tanto no se declara terminado el ruteo Master 1-2 / Cue 3-4: para ello hace falta un motor PCM nativo con dos salidas/buses y un dispositivo USB que anuncie y acepte esos canales. No se debe mostrar “Cue 3-4 operativo” sin validación real en la Party Mix Live.
+
+**Prueba pendiente en Red Magic:** conectar por OTG, aceptar el diálogo de permiso, comprobar que aparecen AUDIO USB y MIDI USB, abrir el MIDI y escuchar físicamente la salida Master de la Numark. La salida de auriculares/Cue requiere prueba independiente.
