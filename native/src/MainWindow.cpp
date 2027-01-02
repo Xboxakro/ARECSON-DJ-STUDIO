@@ -4242,24 +4242,11 @@ void MainWindow::handleMidiMessage(int status, int data1, int data2)
         }
     }
 
-    if (learningAction.isEmpty() && messageType == 0x90 && noteOn &&
-        (channel == 4 || channel == 5)) {
-        QString desiredMode;
-        if (data1 == 0x00) desiredMode = "HOT CUE";
-        else if (data1 == 0x0B) desiredMode = "LOOP";
-        else if (data1 == 0x0E) desiredMode = "SAMPLE";
-        else if (data1 == 0x0F) desiredMode = "EFFECT";
-        if (!desiredMode.isEmpty()) {
-            const QString action = channel == 4 ? "PAD_MODE_A" : "PAD_MODE_B";
-            if (QPushButton *modeButton = midiButtons.value(action)) {
-                for (int attempt = 0; attempt < 4 &&
-                     modeButton->property("padMode").toString() != desiredMode; ++attempt)
-                    modeButton->click();
-                midiActivity->setText(QString("PAD MODE %1: %2").arg(channel == 4 ? "A" : "B", desiredMode));
-            }
-            return;
-        }
-    }
+    // Do not infer PAD MODE from raw channel/note combinations here.
+    // On the Party Mix Live those messages can overlap with transport controls
+    // (including SYNC). PAD MODE is handled only through its explicit learned
+    // MIDI assignment below, preventing a transport press from being consumed
+    // as an automatic LOOP/HOT CUE/SAMPLE/EFFECT mode change.
 
     if (!learningAction.isEmpty()) {
         // Do not accidentally learn the release half of a button press.
