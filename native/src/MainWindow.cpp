@@ -3414,6 +3414,13 @@ void MainWindow::refreshAudioDevices()
     }
     audioOutputs->blockSignals(false);
     audioOutputs->setCurrentIndex(selectedIndex);
+    // CI smoke tests run on Windows runners without a physical audio device.
+    // Keep the normal desktop path unchanged; skip only device startup when
+    // the dedicated diagnostic environment variable is explicitly present.
+    if (qEnvironmentVariableIsSet("ARECSON_SKIP_AUDIO_AUTOSTART")) {
+        statusBar()->showMessage("Prueba de arranque: inicialización de audio omitida.");
+        return;
+    }
     const bool ok = engine.start(selectedIndex - 1);
     statusBar()->showMessage(ok
         ? (engine.hasIndependentCueOutput() ? "Audio preparado — salida de 4 canales detectada." : "Audio preparado — salida estéreo. Para CUE en auriculares necesitas un dispositivo de 4 canales.")
