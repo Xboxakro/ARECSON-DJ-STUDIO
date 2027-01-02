@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="960" viewBox="0 0 1920 960">
+<defs>
+ <linearGradient id="shell" x2="0" y2="1"><stop stop-color="#303744"/><stop offset="1" stop-color="#111720"/></linearGradient>
+ <linearGradient id="deck" x2="0" y2="1"><stop stop-color="#252d39"/><stop offset="1" stop-color="#0c1119"/></linearGradient>
+ <radialGradient id="jog"><stop stop-color="#161b22"/><stop offset=".76" stop-color="#080b10"/><stop offset="1" stop-color="#020407"/></radialGradient>
+ <linearGradient id="silver"><stop stop-color="#707b86"/><stop offset=".45" stop-color="#f0f2f4"/><stop offset="1" stop-color="#68727c"/></linearGradient>
+ <style>
+ .label{font:700 17px 'Segoe UI',sans-serif;fill:#dce4ec;letter-spacing:1px}
+ .tiny{font:700 12px 'Segoe UI',sans-serif;fill:#aeb8c5;letter-spacing:.7px}
+ .knob{fill:#10161e;stroke:#929daa;stroke-width:3}
+ .slot{fill:#080d14;stroke:#66717e;stroke-width:2}
+ .pad{stroke:#d7dce3;stroke-width:2}
+ </style>
+</defs>
+<rect width="1920" height="960" fill="#080c12"/>
+<!-- ONE continuous controller body; all coordinates belong to this same 0–100% surface. -->
+<rect x="28" y="28" width="1864" height="904" rx="38" fill="url(#shell)" stroke="#6b7581" stroke-width="5"/>
+<rect x="48" y="48" width="1824" height="864" rx="27" fill="url(#deck)" stroke="#151c25" stroke-width="3"/>
+<!-- Former speaker area: two completely empty white openings, no grille or speaker artwork. -->
+<rect x="70" y="66" width="1780" height="132" rx="18" fill="#171e28" stroke="#424c59" stroke-width="2"/>
+<ellipse cx="455" cy="132" rx="57" ry="48" fill="#fff" stroke="#d7dce3" stroke-width="2"/>
+<ellipse cx="1465" cy="132" rx="57" ry="48" fill="#fff" stroke="#d7dce3" stroke-width="2"/>
+<text x="960" y="142" text-anchor="middle" class="label" font-size="26">ARECSON</text>
+<!-- Pitch sliders sit on the inner edge of each deck, between platter and mixer, as in the official top-panel diagram. -->
+<text x="785" y="270" text-anchor="middle" class="tiny">PITCH A</text><rect x="776" y="292" width="18" height="420" rx="8" class="slot"/><path d="M738 306V698" stroke="#9ba5b0" stroke-width="2"/><rect x="759" y="470" width="52" height="34" rx="7" fill="#aeb6bf" stroke="#f4f5f6" stroke-width="2"/>
+<text x="1135" y="270" text-anchor="middle" class="tiny">PITCH B</text><rect x="1126" y="292" width="18" height="420" rx="8" class="slot"/><path d="M1182 306V698" stroke="#9ba5b0" stroke-width="2"/><rect x="1109" y="470" width="52" height="34" rx="7" fill="#aeb6bf" stroke="#f4f5f6" stroke-width="2"/>
+<!-- Two jogs: normalized centres calibrated to the hardware photo (about 29% / 77% width, 45% height). -->
+<circle cx="557" cy="432" r="210" fill="#05080c" stroke="url(#silver)" stroke-width="12"/>
+<circle cx="557" cy="432" r="192" fill="url(#jog)" stroke="#424b55" stroke-width="3"/>
+<circle cx="557" cy="432" r="160" fill="none" stroke="#77818c" stroke-width="2"/>
+<circle cx="557" cy="432" r="130" fill="none" stroke="#3b444e" stroke-width="2"/>
+<circle cx="557" cy="432" r="72" fill="#101720" stroke="url(#silver)" stroke-width="5"/>
+<text x="557" y="439" text-anchor="middle" class="label">ARECSON</text>
+<circle cx="1478" cy="432" r="210" fill="#05080c" stroke="url(#silver)" stroke-width="12"/>
+<circle cx="1478" cy="432" r="192" fill="url(#jog)" stroke="#424b55" stroke-width="3"/>
+<circle cx="1478" cy="432" r="160" fill="none" stroke="#77818c" stroke-width="2"/>
+<circle cx="1478" cy="432" r="130" fill="none" stroke="#3b444e" stroke-width="2"/>
+<circle cx="1478" cy="432" r="72" fill="#101720" stroke="url(#silver)" stroke-width="5"/>
+<text x="1478" y="439" text-anchor="middle" class="label">ARECSON</text>
+<!-- Performance pads, 2×2 banks, in the lower outer deck corners. -->
+<g>
+ <rect x="150" y="650" width="76" height="68" rx="8" class="pad" fill="#7f2436"/><rect x="238" y="650" width="76" height="68" rx="8" class="pad" fill="#7f2436"/>
+ <rect x="150" y="730" width="76" height="68" rx="8" class="pad" fill="#7f2436"/><rect x="238" y="730" width="76" height="68" rx="8" class="pad" fill="#7f2436"/>
+ <text x="188" y="693" text-anchor="middle" class="label">1</text><text x="276" y="693" text-anchor="middle" class="label">2</text><text x="188" y="773" text-anchor="middle" class="label">3</text><text x="276" y="773" text-anchor="middle" class="label">4</text>
+ <rect x="1500" y="650" width="76" height="68" rx="8" class="pad" fill="#7f2436"/><rect x="1588" y="650" width="76" height="68" rx="8" class="pad" fill="#7f2436"/>
+ <rect x="1500" y="730" width="76" height="68" rx="8" class="pad" fill="#7f2436"/><rect x="1588" y="730" width="76" height="68" rx="8" class="pad" fill="#7f2436"/>
+ <text x="1538" y="693" text-anchor="middle" class="label">1</text><text x="1626" y="693" text-anchor="middle" class="label">2</text><text x="1538" y="773" text-anchor="middle" class="label">3</text><text x="1626" y="773" text-anchor="middle" class="label">4</text>
+ <rect x="326" y="650" width="62" height="34" rx="5" fill="#a11f32"/><text x="357" y="672" text-anchor="middle" class="tiny">MODE</text>
+ <rect x="1676" y="650" width="62" height="34" rx="5" fill="#a11f32"/><text x="1707" y="672" text-anchor="middle" class="tiny">MODE</text>
+</g>
+<!-- Mirrored horizontal transport banks sit beside the pads on each lower deck edge. -->
+<g>
+ <rect x="340" y="820" width="100" height="54" rx="8" fill="#152b43" stroke="#3198ee" stroke-width="3"/><text x="390" y="854" text-anchor="middle" class="label" fill="#63baff">SYNC</text>
+ <rect x="450" y="820" width="100" height="54" rx="8" fill="#351421" stroke="#ec4d91" stroke-width="3"/><text x="500" y="854" text-anchor="middle" class="label">CUE</text>
+ <rect x="560" y="820" width="100" height="54" rx="8" fill="#103b28" stroke="#38dc83" stroke-width="3"/><text x="610" y="854" text-anchor="middle" class="label">PLAY</text>
+ <rect x="1260" y="820" width="100" height="54" rx="8" fill="#152b43" stroke="#3198ee" stroke-width="3"/><text x="1310" y="854" text-anchor="middle" class="label" fill="#63baff">SYNC</text>
+ <rect x="1370" y="820" width="100" height="54" rx="8" fill="#351421" stroke="#ec4d91" stroke-width="3"/><text x="1420" y="854" text-anchor="middle" class="label">CUE</text>
+ <rect x="1480" y="820" width="100" height="54" rx="8" fill="#103b28" stroke="#38dc83" stroke-width="3"/><text x="1530" y="854" text-anchor="middle" class="label">PLAY</text>
+</g>
+<!-- Central mixer: physical channel controls, two channel faders, PFL and crossfader. -->
+<g>
+ <rect x="790" y="225" width="340" height="650" rx="20" fill="#151d28" stroke="#697482" stroke-width="3"/>
+ <circle cx="960" cy="275" r="31" class="knob"/><text x="960" y="321" text-anchor="middle" class="tiny">BROWSE</text>
+ <rect x="830" y="337" width="105" height="34" rx="6" fill="#26384d" stroke="#aab4bf"/><text x="882" y="359" text-anchor="middle" class="tiny">LOAD 1</text>
+ <rect x="985" y="337" width="105" height="34" rx="6" fill="#26384d" stroke="#aab4bf"/><text x="1037" y="359" text-anchor="middle" class="tiny">LOAD 2</text>
+ <text x="960" y="398" text-anchor="middle" class="tiny">MAIN GAIN · CUE GAIN</text>
+ <circle cx="930" cy="435" r="22" class="knob"/><circle cx="990" cy="435" r="22" class="knob"/>
+ <text x="930" y="470" text-anchor="middle" class="tiny">MAIN</text><text x="990" y="470" text-anchor="middle" class="tiny">CUE</text>
+ <text x="850" y="505" text-anchor="middle" class="tiny">CHANNEL 1</text>
+ <text x="1070" y="505" text-anchor="middle" class="tiny">CHANNEL 2</text>
+ <!-- Four rotary controls per channel, with channel faders on the inner edges. -->
+ <circle cx="850" cy="540" r="19" class="knob"/><circle cx="850" cy="595" r="19" class="knob"/>
+ <circle cx="850" cy="650" r="19" class="knob"/><circle cx="850" cy="705" r="19" class="knob"/>
+ <circle cx="1070" cy="540" r="19" class="knob"/><circle cx="1070" cy="595" r="19" class="knob"/>
+ <circle cx="1070" cy="650" r="19" class="knob"/><circle cx="1070" cy="705" r="19" class="knob"/>
+ <text x="850" y="570" text-anchor="middle" class="tiny">LEVEL</text><text x="850" y="625" text-anchor="middle" class="tiny">HIGH</text>
+ <text x="850" y="680" text-anchor="middle" class="tiny">LOW</text><text x="850" y="735" text-anchor="middle" class="tiny">FILTER</text>
+ <text x="1070" y="570" text-anchor="middle" class="tiny">LEVEL</text><text x="1070" y="625" text-anchor="middle" class="tiny">HIGH</text>
+ <text x="1070" y="680" text-anchor="middle" class="tiny">LOW</text><text x="1070" y="735" text-anchor="middle" class="tiny">FILTER</text>
+ <rect x="920" y="520" width="14" height="190" rx="6" class="slot"/><path d="M927 528V702" stroke="#9ba5b0" stroke-width="2"/>
+ <rect x="914" y="600" width="26" height="28" rx="5" fill="#aeb6bf" stroke="#edf0f2" stroke-width="2"/>
+ <rect x="986" y="520" width="14" height="190" rx="6" class="slot"/><path d="M993 528V702" stroke="#9ba5b0" stroke-width="2"/>
+ <rect x="980" y="600" width="26" height="28" rx="5" fill="#aeb6bf" stroke="#edf0f2" stroke-width="2"/>
+ <text x="927" y="730" text-anchor="middle" class="tiny">CH 1</text><text x="993" y="730" text-anchor="middle" class="tiny">CH 2</text>
+ <rect x="900" y="747" width="54" height="30" rx="5" fill="#351421" stroke="#ec4d91" stroke-width="2"/>
+ <rect x="966" y="747" width="54" height="30" rx="5" fill="#351421" stroke="#ec4d91" stroke-width="2"/>
+ <text x="927" y="767" text-anchor="middle" class="tiny">PFL 1</text><text x="993" y="767" text-anchor="middle" class="tiny">PFL 2</text>
+ <rect x="824" y="805" width="272" height="14" rx="7" class="slot"/><rect x="940" y="798" width="38" height="28" rx="6" fill="#aeb6bf" stroke="#edf0f2" stroke-width="2"/>
+ <text x="960" y="850" text-anchor="middle" class="tiny">CROSSFADER</text>
+</g>
+<text x="960" y="900" text-anchor="middle" class="tiny">ESQUEMA NORMALIZADO DE UNA SOLA CARCASA · POSICIONES A VALIDAR CONTRA EL PANEL SUPERIOR OFICIAL</text>
+</svg>

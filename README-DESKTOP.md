@@ -1,19 +1,12 @@
-# ARECSON DJ STUDIO — escritorio 0.3.0
+# Escritorio anterior — prototipo Electron
 
-Empaquetado de escritorio mediante Electron.
+Este documento describe una versión anterior del prototipo web empaquetado con Electron. **No corresponde a los paquetes nativos C++/Qt actuales.**
 
-- Windows 10/11 de 64 bits: instalador .exe.
-- Linux Mint de 64 bits: paquete .deb y AppImage.
+Para descargar y ejecutar la aplicación nativa de ARECSON DJ STUDIO en Windows o Linux, consulta el [README principal](README.md) y su apartado **Download the application**.
 
-Compilar con Node.js 22 o superior:
+La versión nativa:
+- Está desarrollada en C++20 y Qt 6.
+- Tiene compilaciones de prueba para Windows x64 y Linux x86_64.
+- Se descarga desde los artefactos de [GitHub Actions](https://github.com/Xboxakro/ARECSON-DJ-STUDIO/actions/workflows/native-build.yml).
 
-```bash
-npm install
-npm run dist:linux
-```
-
-En Windows: `npm install` y `npm run dist:win`.
-
-Los paquetes se generan en dist/. En GitHub Actions se pueden descargar como artefactos al terminar el flujo Build ARECSON DJ STUDIO. Al publicar una etiqueta v0.3.0 se adjuntan automáticamente a una Release.
-
-La conexión MIDI y el mapeo de Numark Party Mix Live deben probarse en el equipo real. VirtualDJ no está integrado todavía.
+El prototipo Electron se conserva únicamente como referencia histórica y no es el producto recomendado para descargar.
