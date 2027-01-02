@@ -21,7 +21,7 @@ function midiAction(status,n,v){const kind=status&0xf0,ch=status&15;const deck=c
 if(kind===0x90||kind===0x80){const down=kind===0x90&&v>0;if(!down)return;
 if(ch===0||ch===1){const k=deck;if(n===0)play(k);else if(n===1)cue(k);else if(n===2)sync(k);else if(n===6)djJogTouch[k]=true;else if(n>=20&&n<=23)pad(k,n-20);else if(n===27)cue(k)}
 else if(ch===4||ch===5){const k=ch===4?'A':'B';if(n>=20&&n<=23)pad(k,n-20)}
-else if(ch===15){if(n===0)play('A');if(n===1)play('B');if(n===2)sync('A');if(n===3)sync('B')}
+else if(ch===15){if(n===0)play('A');if(n===1)play('B');if(n===2)sync('A');if(n===3)sync('B');if(n===40)selectFile('A');if(n===41)selectFile('B');if(n===42)browse(0);if(n===43)browse(127)}
 return}
 if(kind===0xb0){if(ch===15){if(n===8){$('cross').value=v/127*100;updateMix()}else if(n===10){$('master').value=v/127;updateMix()}else if(n===14){browse(v)}return}
 if(ch===0||ch===1){const k=deck;if(n===6)jog(k,v);else if(n===9)setPitch(k,(v/127*16)-8);else if(n===23)setChannelVolume(k,v);else if(n===24)setEQ(k,'high',v);else if(n===25)setEQ(k,'low',v);else if(n===28)setChannelVolume(k,v);else if(n===26)setEQ(k,'filter',v);return}}
