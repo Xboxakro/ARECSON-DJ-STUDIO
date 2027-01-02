@@ -22,8 +22,55 @@ function changeBpm(k,v){const el=$('bpm'+k);el.value=Math.max(60,Math.min(200,+e
 function showBpm(){$('mixBpm').textContent='MIX BPM · '+((+$('bpmA').value+ +$('bpmB').value)/2).toFixed(1)}
 ['bpmA','bpmB'].forEach(id=>$(id).addEventListener('change',showBpm));
 document.querySelectorAll('[data-loop]').forEach(b=>b.onclick=()=>{const d=decks[b.dataset.deck],a=d.audio,n=+b.dataset.loop;if(!a.duration)return;if(!n){d.loop=0;return}const bpm=+$('bpm'+b.dataset.deck).value;d.loopStart=a.currentTime;d.loopEnd=d.loopStart+n*60/bpm;d.loop=n;a.currentTime=d.loopStart});
-$('crossfader').oninput=updateMix;$('masterVol').oninput=updateMix;updateMix();let midi=null;
-$('midiConnect').onclick=async()=>{if(!navigator.requestMIDIAccess){$('midiStatus').textContent='MIDI NEEDS CHROMIUM';return}try{midi=await navigator.requestMIDIAccess();midi.onstatechange=refreshMidi;refreshMidi();for(const input of midi.inputs.values())input.onmidimessage=onMidi}catch(e){$('midiStatus').textContent='MIDI PERMISSION DENIED'}};
-function refreshMidi(){$('midiStatus').textContent=[...midi.inputs.values()].map(i=>i.name||'MIDI DEVICE').join(', ').toUpperCase()||'NO MIDI DEVICE'}
-function onMidi(e){const[s,n,v]=e.data;if((s&240)===144&&v>0){if(n===0)$('playA').click();if(n===1)$('playB').click();if(n===2)$('cueA').click();if(n===3)$('cueB').click()}if((s&240)===176){if(n===12){$('crossfader').value=Math.round(v/127*100);updateMix()}if(n===10||n===11){const k=n===10?'A':'B';decks[k].vol=v/127;$('vol'+k).value=decks[k].vol;$('vol'+k+'Val').textContent=Math.round(decks[k].vol*100)+'%';updateMix()}}}
+$('crossfader').oninput=updateMix;$('masterVol').oninput=updateMix;updateMix();
+let midi=null;const midiInputs=new Map();let midiConnecting=false;
+function setMidiStatus(message,isError=false){const el=$('midiStatus');el.textContent=message;el.style.color=isError?'#ff8b8b':''}
+async function attachMidiInput(input){
+ if(midiInputs.has(input.id))return;
+ try{await input.open();input.onmidimessage=onMidi;midiInputs.set(input.id,input);refreshMidi()}
+ catch(error){const reason=(error&&error.message)||String(error);setMidiStatus('MIDI PORT BUSY / OPEN ERROR: '+(input.name||'NUMARK')+' · '+reason,true)}
+}
+function refreshMidi(){
+ if(!midi)return;
+ const connected=[...midi.inputs.values()].filter(p=>p.state==='connected');
+ for(const input of connected)attachMidiInput(input);
+ const names=[...midiInputs.values()].map(i=>i.name||'MIDI DEVICE');
+ if(names.length)setMidiStatus('MIDI READY · '+names.join(' | ').toUpperCase());
+ else if(connected.length)setMidiStatus('OPENING MIDI PORT…');
+ else setMidiStatus('NUMARK NOT FOUND · CONNECT USB');
+}
+async function connectMidi(){
+ if(midiConnecting)return;
+ if(!navigator.requestMIDIAccess){setMidiStatus('MIDI NOT AVAILABLE IN THIS ELECTRON VERSION',true);return}
+ midiConnecting=true;setMidiStatus('SEARCHING MIDI DEVICES…');
+ try{
+  midi=await navigator.requestMIDIAccess({sysex:false});
+  midi.onstatechange=event=>{
+   if(event.port.type==='input'&&event.port.state==='connected')attachMidiInput(event.port);
+   if(event.port.type==='input'&&event.port.state==='disconnected'){midiInputs.delete(event.port.id);refreshMidi()}
+  };
+  refreshMidi();
+ }catch(error){const reason=(error&&error.message)||String(error);setMidiStatus('MIDI PERMISSION / ACCESS ERROR · '+reason,true)}
+ finally{midiConnecting=false}
+}
+$('midiConnect').onclick=connectMidi;
+// Preserve the assignments already present in the original Electron MIDI foundation.
+// Do not guess other Party Mix note/CC numbers without a hardware capture.
+function onMidi(event){
+ const [status,number,value]=event.data;const type=status&0xf0;
+ if(type===0x90&&value>0){
+  if(number===0)$('playA').click();
+  else if(number===1)$('playB').click();
+  else if(number===2)$('cueA').click();
+  else if(number===3)$('cueB').click();
+ }
+ if(type===0xb0){
+  if(number===12){$('crossfader').value=Math.round(value/127*100);updateMix()}
+  else if(number===10||number===11){
+   const k=number===10?'A':'B';decks[k].vol=value/127;$('vol'+k).value=decks[k].vol;
+   $('vol'+k+'Val').textContent=Math.round(decks[k].vol*100)+'%';updateMix();
+  }
+ }
+}
+connectMidi();
 })();
