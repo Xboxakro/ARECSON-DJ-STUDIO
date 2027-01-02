@@ -272,8 +272,9 @@ public:
         setAttribute(Qt::WA_NoSystemBackground);
         setAutoFillBackground(false);
         setStyleSheet("background:transparent;border:0;");
-        setMinimumSize(38, 38);
-        setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+        setMinimumSize(24, 24);
+        setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     }
 protected:
     void paintEvent(QPaintEvent *) override
@@ -2709,6 +2710,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 
     auto *visualizerArea = new QWidget(root);
     visualizerArea->setObjectName("responsiveVisualizerArea");
+    visualizerArea->setMinimumSize(0, 0);
+    visualizerArea->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     auto *visualizerLayout = new QVBoxLayout(visualizerArea);
     visualizerLayout->setContentsMargins(0, 0, 0, 0);
     visualizerLayout->setSpacing(2);
