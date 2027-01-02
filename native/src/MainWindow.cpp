@@ -1205,8 +1205,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     libraryDock->setObjectName("musicLibraryDock");
     libraryDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
     libraryDock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
-    libraryDock->setMinimumWidth(240);
-    libraryDock->setMaximumWidth(300);
+    libraryDock->setMinimumWidth(220);
+    libraryDock->setMaximumWidth(260);
     multiView->setObjectName("multifunctionPanel");
     multiView->setMinimumHeight(72);
     multiView->setMaximumHeight(92);
@@ -1215,7 +1215,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     QPixmap logoSource(":/branding/arecson-logo.jpg");
     if (!logoSource.isNull()) {
         const QPixmap logoCrop = logoSource.copy(0, 320, logoSource.width(), 380);
-        brandLogo->setPixmap(logoCrop.scaled(190, 72, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        brandLogo->setPixmap(logoCrop.scaled(96, 42, Qt::KeepAspectRatio, Qt::SmoothTransformation));
     }
     brandLogo->setToolTip("ARECSON");
     header->addWidget(brandLogo);
@@ -1226,7 +1226,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         auto *button = new QPushButton(multiNames.at(i));
         button->setCheckable(true);
         button->setMinimumHeight(32);
-        button->setStyleSheet("QPushButton{background:#1b2130;color:#aeb6ca;border:1px solid #414968;border-radius:5px;padding:6px 12px;font-size:10px;font-weight:900;} QPushButton:checked{background:#493d70;color:#fff;border:1px solid #b8aaff;}");
+        button->setStyleSheet("QPushButton{background:#1b2130;color:#aeb6ca;border:1px solid #414968;border-radius:5px;padding:5px 6px;font-size:8px;font-weight:900;} QPushButton:checked{background:#493d70;color:#fff;border:1px solid #b8aaff;}");
         multiButtons->addButton(button, i);
         header->addWidget(button);
         connect(button, &QPushButton::clicked, this, [multiView, libraryDock, i] {
@@ -1246,7 +1246,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     }
     header->addStretch();
     auto *hardware = new QLabel("DOBLE DECK  /  MIDI");
-    hardware->setStyleSheet("color:#8992aa;font-size:11px;font-weight:700;letter-spacing:1px");
+    hardware->setStyleSheet("color:#8992aa;font-size:8px;font-weight:700;letter-spacing:.5px");
     header->addWidget(hardware);
 
     // Compact session recorder: always visible without taking space from either deck.
@@ -2718,7 +2718,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     // Keep the left library/tools dock deliberately narrow so the controller
     // receives most of the horizontal workspace.
     addDockWidget(Qt::LeftDockWidgetArea, libraryDock);
-    resizeDocks({libraryDock}, {270}, Qt::Horizontal);
+    resizeDocks({libraryDock}, {250}, Qt::Horizontal);
     // Unified right-side performance workspace: the Numark controller itself
     // remains untouched. The dock only adds software tools around it.
     // All performance tools share the library's left-hand tab column.
@@ -2882,13 +2882,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     rightDock->setObjectName("arecsonRightToolsDock");
     rightDock->setAllowedAreas(Qt::RightDockWidgetArea | Qt::LeftDockWidgetArea);
     rightDock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
-    rightDock->setMinimumWidth(230); rightDock->setMaximumWidth(280);
+    rightDock->setMinimumWidth(180); rightDock->setMaximumWidth(205);
     rightDock->setWidget(leftTabs);
     addDockWidget(Qt::RightDockWidgetArea, rightDock);
-    resizeDocks({rightDock}, {250}, Qt::Horizontal);
+    resizeDocks({rightDock}, {190}, Qt::Horizontal);
 
     libraryDock->setWindowTitle("ARECSON · BIBLIOTECA Y PERFORMANCE");
-    resizeDocks({libraryDock}, {270}, Qt::Horizontal);
+    resizeDocks({libraryDock}, {250}, Qt::Horizontal);
     auto persistLibrary=[trackLibrary,saveLibraryCache] {
         QStringList paths;
         for(int i=0;i<trackLibrary->count();++i){const QString p=trackLibrary->item(i)->data(Qt::UserRole).toString();if(!p.isEmpty())paths<<p;}
@@ -4150,7 +4150,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // Premium-sized jog wheels are the visual focal point of both decks.
     // The centre mixer stays compact; deck layouts give the platters priority.
     // Responsive limits preserve the lower performance controls on small screens.
-    jog->setMinimumSize(112, 112);
+    jog->setMinimumSize(92, 92);
     jog->setMaximumSize(280, 280);
 
     // Keep each platter laterally aligned with the outside edge of its own deck:
