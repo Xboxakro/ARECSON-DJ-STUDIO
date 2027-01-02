@@ -3356,19 +3356,34 @@ void MainWindow::refreshAudioDevices()
     const auto devices = engine.outputDevices();
     knownAudioOutputNames.clear();
     int selectedIndex = 0;
+    int savedSelectionIndex = -1;
+    int numarkFourChannelIndex = -1;
+    int numarkAnyIndex = -1;
     for (const auto &device : devices) {
         const QString name = QString::fromStdString(device.name);
         knownAudioOutputNames << name;
         QString label = name;
+        label += QString(" · %1 canales").arg(device.maxChannels);
+        if (device.maxChannels >= 4)
+            label += " · CUE independiente disponible";
+        else
+            label += " · solo estéreo";
         if (device.isDefault) label += " (predeterminada del sistema)";
         audioOutputs->addItem(label);
+        const int index = audioOutputs->count() - 1;
         if (!previousSelection.isEmpty() && name == previousSelection)
-            selectedIndex = audioOutputs->count() - 1;
-        else if (previousSelection.isEmpty() &&
-                 (name.contains("Party Mix", Qt::CaseInsensitive) ||
-                  name.contains("Numark", Qt::CaseInsensitive)))
-            selectedIndex = audioOutputs->count() - 1;
+            savedSelectionIndex = index;
+        if (name.contains("Party Mix", Qt::CaseInsensitive) ||
+            name.contains("Numark", Qt::CaseInsensitive)) {
+            if (numarkAnyIndex < 0) numarkAnyIndex = index;
+            if (device.maxChannels >= 4) numarkFourChannelIndex = index;
+        }
     }
+    // Preserve an explicit user choice. On first launch prefer the Numark
+    // endpoint that really advertises four channels, not a stereo alias.
+    if (savedSelectionIndex >= 0) selectedIndex = savedSelectionIndex;
+    else if (numarkFourChannelIndex >= 0) selectedIndex = numarkFourChannelIndex;
+    else if (numarkAnyIndex >= 0) selectedIndex = numarkAnyIndex;
     audioOutputs->blockSignals(false);
     audioOutputs->setCurrentIndex(selectedIndex);
     // CI smoke tests run on Windows runners without a physical audio device.
