@@ -1,11 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#151B29" android:orientation="vertical" android:padding="10dp">
- <TextView android:id="@+id/deckTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="DECK" android:textColor="#C4B5FD" android:textSize="14sp" android:textStyle="bold"/>
- <TextView android:id="@+id/trackName" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:ellipsize="middle" android:maxLines="2" android:minHeight="36dp" android:text="Sin pista seleccionada" android:textColor="#E2E8F0" android:textSize="11sp"/>
- <Button android:id="@+id/loadTrack" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginTop="8dp" android:text="CARGAR" android:textSize="11sp"/>
- <TextView android:id="@+id/deckBpm" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:gravity="center" android:text="BPM --" android:textColor="#94A3B8" android:textSize="12sp"/>
- <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal">
-  <Button android:id="@+id/cueButton" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:text="CUE" android:textSize="10sp"/>
-  <Button android:id="@+id/playButton" android:layout_width="0dp" android:layout_height="44dp" android:layout_marginStart="5dp" android:layout_weight="1" android:text="PLAY" android:textSize="10sp"/>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:layout_width="match_parent" android:layout_height="wrap_content"
+ android:orientation="vertical" android:padding="12dp" android:background="#151B2A">
+ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+  <TextView android:id="@+id/deckTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="DECK A" android:textColor="#E9D5FF" android:textSize="15sp" android:textStyle="bold" android:letterSpacing="0.08"/>
+  <TextView android:id="@+id/deckBpm" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="#292342" android:paddingHorizontal="9dp" android:paddingVertical="5dp" android:text="BPM --" android:textColor="#C4B5FD" android:textSize="10sp" android:textStyle="bold"/>
+ </LinearLayout>
+ <TextView android:id="@+id/trackName" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="13dp" android:ellipsize="middle" android:maxLines="2" android:minHeight="38dp" android:text="Carga una canción para empezar" android:textColor="#F1F5F9" android:textSize="12sp" android:textStyle="bold"/>
+ <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="00:00  /  00:00" android:textColor="#8793A9" android:textSize="10sp" android:typeface="monospace"/>
+ <FrameLayout android:layout_width="match_parent" android:layout_height="76dp" android:layout_marginTop="8dp" android:background="#0B1120">
+  <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_gravity="center" android:background="#28344A"/>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="5dp">
+   <View android:layout_width="2dp" android:layout_height="20dp" android:layout_marginHorizontal="2dp" android:background="#8B5CF6"/>
+   <View android:layout_width="2dp" android:layout_height="36dp" android:layout_marginHorizontal="2dp" android:background="#8B5CF6"/>
+   <View android:layout_width="2dp" android:layout_height="27dp" android:layout_marginHorizontal="2dp" android:background="#A78BFA"/>
+   <View android:layout_width="2dp" android:layout_height="48dp" android:layout_marginHorizontal="2dp" android:background="#A78BFA"/>
+   <View android:layout_width="2dp" android:layout_height="30dp" android:layout_marginHorizontal="2dp" android:background="#8B5CF6"/>
+   <View android:layout_width="2dp" android:layout_height="55dp" android:layout_marginHorizontal="2dp" android:background="#C4B5FD"/>
+   <View android:layout_width="2dp" android:layout_height="24dp" android:layout_marginHorizontal="2dp" android:background="#A78BFA"/>
+   <View android:layout_width="2dp" android:layout_height="42dp" android:layout_marginHorizontal="2dp" android:background="#8B5CF6"/>
+   <View android:layout_width="2dp" android:layout_height="32dp" android:layout_marginHorizontal="2dp" android:background="#A78BFA"/>
+   <View android:layout_width="2dp" android:layout_height="52dp" android:layout_marginHorizontal="2dp" android:background="#C4B5FD"/>
+   <View android:layout_width="2dp" android:layout_height="22dp" android:layout_marginHorizontal="2dp" android:background="#8B5CF6"/>
+   <View android:layout_width="2dp" android:layout_height="39dp" android:layout_marginHorizontal="2dp" android:background="#A78BFA"/>
+   <View android:layout_width="2dp" android:layout_height="28dp" android:layout_marginHorizontal="2dp" android:background="#8B5CF6"/>
+   <View android:layout_width="2dp" android:layout_height="46dp" android:layout_marginHorizontal="2dp" android:background="#C4B5FD"/>
+   <View android:layout_width="2dp" android:layout_height="18dp" android:layout_marginHorizontal="2dp" android:background="#A78BFA"/>
+   <View android:layout_width="2dp" android:layout_height="34dp" android:layout_marginHorizontal="2dp" android:background="#8B5CF6"/>
+  </LinearLayout>
+ </FrameLayout>
+ <Button android:id="@+id/loadTrack" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginTop="10dp" android:text="＋  CARGAR PISTA" android:textAllCaps="false" android:textSize="11sp"/>
+ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+  <Button android:id="@+id/cueButton" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:text="CUE" android:textSize="11sp" android:textStyle="bold"/>
+  <Button android:id="@+id/playButton" android:layout_width="0dp" android:layout_height="46dp" android:layout_marginStart="7dp" android:layout_weight="1" android:backgroundTint="#7C3AED" android:text="▶ PLAY" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold"/>
  </LinearLayout>
 </LinearLayout>
