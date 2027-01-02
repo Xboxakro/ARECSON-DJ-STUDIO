@@ -168,3 +168,11 @@ Se han hecho visibles controles que ya existían en la interfaz Qt pero estaban 
 - Audio: `ARECSON_HEADLESS_AUDIO=1` fuerza el backend nulo de miniaudio para CI. En ejecución normal, si no hay salida física enumerada o falla la inicialización del backend del sistema, se intenta el backend nulo silencioso para que la interfaz pueda abrir sin cerrar por error.
 - Workflow Windows: smoke test con ventana normal, audio nulo y captura PNG de escritorio; la captura se publica como artefacto. El empaquetado Windows continúa condicionado a que el smoke test pase.
 - Estado: cambios preparados para CI; no declarar Windows/Linux ni instaladores validados hasta que el nuevo run termine y sus artefactos estén disponibles. La prueba física con Numark/Komplete Audio 6 sigue pendiente.
+
+
+## Corrección de proporciones y mixer central — 2027-01-02
+- Se compactó el carril superior de información y formas de onda: panel multifunción 64–78 px, marca 20 px, ondas 36–42 px y márgenes internos reducidos. Se mantienen los dos decks, colores y datos en tiempo real.
+- Se eliminó el límite artificial de 500 px de la superficie de controladora para que el área inferior pueda aprovechar la altura disponible de la ventana.
+- Los ocho knobs del mixer siguen siendo los controles conectados existentes (GAIN/LEVEL, TREBLE/HIGH, BASS/LOW y FILTER por canal). Se fijó un tamaño compacto uniforme de 36×36 px, etiquetas centradas de 12 px y separación vertical de 6 px entre celdas y 3 px entre etiqueta/perilla para evitar solapamientos.
+- No se modificaron callbacks, valores, asignaciones MIDI, DSP, rutas de audio, jogs, faders, pads ni transporte.
+- Esta revisión está aplicada en la rama `fix-main-layout-2027-01-02`; compilación Windows/Linux y captura real de interfaz aún pendientes de CI.
