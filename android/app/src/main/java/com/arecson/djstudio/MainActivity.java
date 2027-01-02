@@ -26,6 +26,7 @@ public class MainActivity extends Activity {
     private static final int FILE_CHOOSER = 4102;
     private MidiBridge midiBridge;
     private UsbAudioRouter audioRouter;
+    private UsbPermissionBridge usbPermissionBridge;
     private int insetTop, insetBottom;
 
     @Override public void onCreate(Bundle state) {
@@ -62,8 +63,10 @@ public class MainActivity extends Activity {
         settings.setAllowContentAccess(true);
         midiBridge = new MidiBridge(this, webView);
         audioRouter = new UsbAudioRouter(this, webView);
+        usbPermissionBridge = new UsbPermissionBridge(this, webView);
         webView.addJavascriptInterface(midiBridge, "ArecsonNative");
         webView.addJavascriptInterface(audioRouter, "ArecsonAudio");
+        webView.addJavascriptInterface(usbPermissionBridge, "ArecsonUsb");
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
@@ -117,6 +120,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (usbPermissionBridge != null) usbPermissionBridge.close();
         if (audioRouter != null) audioRouter.close();
         if (midiBridge != null) midiBridge.close();
         if (webView != null) webView.destroy();
