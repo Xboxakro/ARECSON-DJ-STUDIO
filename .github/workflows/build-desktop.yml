@@ -43,7 +43,11 @@ jobs:
           $exe = Join-Path $PWD "build/Release/arecson-dj.exe"
           $stdout = Join-Path $PWD "startup.stdout.log"
           $stderr = Join-Path $PWD "startup.stderr.log"
+          # CI has no physical audio hardware. Isolate UI/process startup from
+          # WASAPI device initialization so a failure can be attributed cleanly.
+          $env:ARECSON_SKIP_AUDIO_AUTOSTART = "1"
           $process = Start-Process -FilePath $exe -WorkingDirectory (Join-Path $PWD "build/Release") -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          Remove-Item Env:ARECSON_SKIP_AUDIO_AUTOSTART
           Start-Sleep -Seconds 5
           $process.Refresh()
           if ($process.HasExited) {
