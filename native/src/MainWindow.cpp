@@ -3429,16 +3429,48 @@ void MainWindow::refreshMidiDevices()
         return;
     }
 
-    // Never auto-install the old MK2/II community map on a Party Mix Live.
-    // Hardware revisions can emit different MIDI addresses; only user-learned
-    // assignments are safe until the exact controller has been measured.
+    // Restore the built-in Party Mix automatic profile. Saved user-learned
+    // assignments take priority; defaults are installed only for empty actions.
     const QString selectedPort = devices.at(preferredIndex);
     const bool partyMixLive = selectedPort.contains("Party Mix Live", Qt::CaseInsensitive) ||
                               selectedPort.contains("Party Mix II", Qt::CaseInsensitive);
-    if (partyMixLive && midiSettings.value("midi/partyMixLiveCommunityMapVersion", 0).toInt() < 2) {
-        midiSettings.setValue("midi/partyMixLiveCommunityMapVersion", 2);
-        midiSettings.sync();
-        midiActivity->setText("PARTY MIX LIVE DETECTADA · perfil automático desactivado; usa APRENDER MIDI para verificar cada control.");
+    if (partyMixLive) {
+        const QPair<QString, QString> automaticProfile[] = {
+            {"PLAY_A","144:0"},{"PLAY_B","145:0"},
+            {"CUE_A","144:1"},{"CUE_B","145:1"},
+            {"SYNC_A","144:2"},{"SYNC_B","145:2"},
+            {"JOG_TOUCH_A","144:6"},{"JOG_TOUCH_B","145:6"},
+            {"JOG_A","176:6"},{"JOG_B","177:6"},
+            {"PITCH_A","176:9"},{"PITCH_B","177:9"},
+            {"VOLUME_A","176:28"},{"VOLUME_B","177:28"},
+            {"CROSSFADER","191:8"},{"MASTER","191:10"},
+            {"CUE_VOLUME","191:12"},{"CUE_MIX","191:13"},
+            {"LEVEL_A","176:23"},{"LEVEL_B","177:23"},
+            {"HIGH_A","176:24"},{"HIGH_B","177:24"},
+            {"LOW_A","176:25"},{"LOW_B","177:25"},
+            {"FILTER_A","176:26"},{"FILTER_B","177:26"},
+            {"CUE_MONITOR_A","144:27"},{"CUE_MONITOR_B","145:27"},
+            {"HOTCUE_A1","148:20"},{"HOTCUE_A2","148:21"},
+            {"HOTCUE_A3","148:22"},{"HOTCUE_A4","148:23"},
+            {"HOTCUE_B1","149:20"},{"HOTCUE_B2","149:21"},
+            {"HOTCUE_B3","149:22"},{"HOTCUE_B4","149:23"}
+        };
+        bool installedDefaults = false;
+        for (const auto &entry : automaticProfile) {
+            const QString settingKey = "midi/" + entry.first;
+            const QString savedValue = midiSettings.value(settingKey).toString();
+            if (savedValue.isEmpty()) {
+                midiSettings.setValue(settingKey, entry.second);
+                midiMap.insert(entry.first, entry.second);
+                installedDefaults = true;
+            } else if (midiMap.value(entry.first).isEmpty()) {
+                midiMap.insert(entry.first, savedValue);
+            }
+        }
+        if (installedDefaults) {
+            midiSettings.sync();
+            midiActivity->setText("NUMARK PARTY MIX · PERFIL AUTOMÁTICO CARGADO");
+        }
     }
 
     if (!midi.openInput(preferredIndex)) {
