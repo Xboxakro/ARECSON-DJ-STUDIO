@@ -1,5 +1,5 @@
 package com.arecson.djstudio;
-import android.content.*;import android.hardware.usb.*;import android.os.*;import android.webkit.*;import java.util.*;
+import android.content.*;import android.hardware.usb.*;import android.os.*;import android.app.PendingIntent;import android.webkit.*;import java.util.*;
 public final class UsbPermissionBridge{
  private static final String ACTION="com.arecson.djstudio.USB_PERMISSION";
  private final Context context;private final UsbManager manager;private final WebView web;private final BroadcastReceiver receiver;
