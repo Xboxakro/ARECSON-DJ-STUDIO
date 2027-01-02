@@ -1401,13 +1401,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     console->addWidget(deckA, 38);
     auto *mixer = new QGroupBox("MEZCLADOR CENTRAL");
     auto *mixLayout = new QVBoxLayout(mixer);
-    mixLayout->setContentsMargins(10, 18, 10, 12);
-    mixLayout->setSpacing(8);
+    mixLayout->setContentsMargins(4, 4, 4, 4);
+    mixLayout->setSpacing(3);
 
     // Physical centre section: browser/load controls above the two channel strips.
     // These are working shortcuts to the same deck loaders, not decorative buttons.
     auto *browseRow = new QHBoxLayout;
-    browseRow->setSpacing(8);
+    browseRow->setSpacing(3);
     auto *loadDeckAButton = new QPushButton("LOAD A");
     auto *browseControl = new QWidget(mixer);
     browseControl->setAttribute(Qt::WA_TranslucentBackground);
@@ -1460,7 +1460,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     // LOAD keys sit directly below the centred BROWSE dial, as on the
     // physical top panel, instead of flanking the dial.
     auto *loadRow = new QHBoxLayout;
-    loadRow->setSpacing(8);
+    loadRow->setSpacing(3);
     loadRow->addWidget(loadDeckAButton, 1);
     loadRow->addWidget(loadDeckBButton, 1);
     mixLayout->addLayout(loadRow);
@@ -1473,7 +1473,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 
     // Main and headphone gain dials belong in the upper centre mixer area.
     auto *gainRow = new QHBoxLayout;
-    gainRow->setSpacing(12);
+    gainRow->setSpacing(3);
     auto *mainGainColumn = new QVBoxLayout;
     auto *cueGainColumn = new QVBoxLayout;
     mainGainColumn->setSpacing(2);
@@ -1490,9 +1490,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     masterVolume->setNotchesVisible(false);
     masterVolume->setStyleSheet("QDial{background:transparent;border:0;}");
     masterVolume->setWrapping(false);
-    masterVolume->setMinimumSize(38,38);
-    masterVolume->setMaximumSize(48,48);
-    masterVolume->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+    masterVolume->setMinimumSize(24, 24);
+    masterVolume->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+    masterVolume->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     masterVolume->setToolTip("Ganancia general de salida · MAIN GAIN");
     mainGainColumn->addWidget(masterVolume, 0, Qt::AlignHCenter);
 
@@ -1508,9 +1508,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     cueVolume->setNotchesVisible(false);
     cueVolume->setStyleSheet("QDial{background:transparent;border:0;}");
     cueVolume->setWrapping(false);
-    cueVolume->setMinimumSize(38,38);
-    cueVolume->setMaximumSize(48,48);
-    cueVolume->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+    cueVolume->setMinimumSize(24, 24);
+    cueVolume->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+    cueVolume->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     cueVolume->setToolTip("Ganancia de auriculares · CUE GAIN");
     cueGainColumn->addWidget(cueVolume, 0, Qt::AlignHCenter);
 
@@ -1520,7 +1520,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 
     auto *channelRow = new QHBoxLayout;
     auto *pflRow = new QHBoxLayout;
-    pflRow->setSpacing(10);
+    pflRow->setSpacing(3);
     auto buildChannelStrip = [this, channelRow, pflRow](const QString &title, Deck *deck,
                                                 const QString &suffix, QSlider **channelVolume,
                                                 QProgressBar **meterOut) {
@@ -1596,10 +1596,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             cell->addWidget(dial, 3, Qt::AlignHCenter);
             cell->addWidget(value, 0);
             eqRow->addLayout(cell, 1);
-        eqRow->setStretch(0, 1);
-        eqRow->setStretch(1, 1);
-        eqRow->setStretch(2, 1);
-        eqRow->setStretch(3, 1);
             midiDials.insert(key + suffix, dial);
             connect(dial, &QDial::valueChanged, value, [value](int v) {
                 value->setText(QString::number(v));
@@ -1616,6 +1612,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         // long vertical fader. Keep it in the same four-knob column.
         auto *filter = makeKnob("FILTER", "FILTER");
         filter->setToolTip("Filtro: centro neutro; extremos paso bajo / paso alto");
+        for (int knobIndex = 0; knobIndex < 4; ++knobIndex)
+            eqRow->setStretch(knobIndex, 1);
         connect(level, &QDial::valueChanged, this, [this, deck](int v) {
             if (deck == &leftDeck) leftTrim = static_cast<float>(v) / 5.0f;
             else rightTrim = static_cast<float>(v) / 5.0f;
