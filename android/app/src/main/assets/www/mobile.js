@@ -30,7 +30,12 @@ if(kind===0xe0&&(ch===0||ch===1)){const raw=(v<<7)|n;setPitch(deck,((raw-8192)/8
 const djJogTouch={A:false,B:false};
 function browse(v){const items=[...$('library').querySelectorAll('.trackitem')];if(!items.length)return;const idx=Math.max(0,Math.min(items.length-1,Math.round(v/127*(items.length-1))));items[idx].scrollIntoView({block:'nearest'})}
 function parseMidi(bytes){let i=0;while(i<bytes.length){let s=bytes[i]&255;if(s&128){midiRunningStatus=s;i++}else s=midiRunningStatus;if(!s)break;if(s>=0xf0){if(s===0xf0){while(i<bytes.length&&bytes[i]<0xf8)i++}else i++;continue}const type=s&0xf0,len=(type===0xc0||type===0xd0)?1:2;if(i+len>bytes.length)break;const a=bytes[i++]&127,b=len===2?(bytes[i++]&127):0;const ch=(s&15)+1,type=s&240,kind=type===0x90?'NOTE':type===0x80?'OFF':type===0xb0?'CC':type===0xe0?'PITCH':'MIDI';$('midiLast').textContent='MIDI IN: CH'+ch+' '+kind+' 0x'+a.toString(16).padStart(2,'0').toUpperCase()+' VAL '+b;midiAction(s,a,b)}}
-window.onNativeMidiStatus=s=>{$('midiStatus').textContent=s};
+window.onNativeMidiStatus=(s,n=0)=>{$('midiStatus').textContent=n>0?'MIDI: '+n+' DEV':'MIDI: '+s};
+window.onNativeUsbPermission=s=>{$('usbPermission').textContent='USB: '+s};
+window.onNativeAudioStatus=(s,count=0,channels=0)=>{ $('audioStatus').textContent=s+(channels>=4?' · MASTER 1-2 / CUE 3-4 DISP.':''); if(window.ArecsonAudio){const list=JSON.parse(ArecsonAudio.getOutputs()||'[]'),sel=$('audioOutput'),old=sel.value;sel.innerHTML='<option value="">Salida automática</option>';list.forEach(d=>{const o=document.createElement('option');o.value=d.id;o.textContent=d.name+' ('+(d.channels||[]).join('/')+' ch)';sel.append(o)});if([...sel.options].some(o=>o.value===old))sel.value=old;} };
+window.onNativeAudioRoute=s=>{$('audioStatus').textContent='AUDIO: '+s};
+$('audioOutput').onchange=async()=>{const id=$('audioOutput').value;if(id&&window.ArecsonAudio)ArecsonAudio.selectUsb(Number(id));const ctx=audioCtx;if(ctx&&typeof ctx.setSinkId==='function'){try{await ctx.setSinkId(id||'');}catch(e){$('audioStatus').textContent='AUDIO: ANDROID GESTIONA LA SALIDA USB'}}};
+
 window.onNativeMidiMessage=(data,timestamp)=>{if(!Array.isArray(data))return;parseMidi(data.map(x=>x&255))};
 window.startMidiLearn=action=>{learnAction=action;$('midiLast').textContent='MIDI LEARN: pulsa '+action};
 $('midiConnect').onclick=()=>{if(window.ArecsonNative)ArecsonNative.scanDevices();else $('midiStatus').textContent='MIDI NATIVO NO DISPONIBLE'};
@@ -46,5 +51,5 @@ $('record').onclick=async()=>{try{if(mediaRecorder?.state==='recording'){mediaRe
 for(let i=0;i<16;i++){const b=document.createElement('button');b.className='step';b.textContent=i+1;b.onclick=()=>b.classList.toggle('on');$('steps').append(b)}
 function acidTick(){const steps=[...document.querySelectorAll('.step')];steps.forEach((b,i)=>b.classList.toggle('current',i===acidStep));if(steps[acidStep].classList.contains('on')){const ctx=ensureCtx(),osc=ctx.createOscillator(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();osc.type=$('waveType').value;osc.frequency.value=110*Math.pow(2,Math.floor(Math.random()*12)/12);filter.type='lowpass';filter.frequency.value=+$('cutoff').value;filter.Q.value=+$('resonance').value;gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.22,ctx.currentTime+.008);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+(+$('decay').value/1000));osc.connect(filter);filter.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+1)}acidStep=(acidStep+1)%16}
 $('acidPlay').onclick=async()=>{if(acidTimer)clearInterval(acidTimer);await ensureCtx().resume();acidStep=0;acidTimer=setInterval(acidTick,60000/128/4)};$('acidStop').onclick=()=>{if(acidTimer)clearInterval(acidTimer);acidTimer=null;document.querySelectorAll('.step').forEach(b=>b.classList.remove('current'))};
-drawWave('A');drawWave('B');window.addEventListener('resize',()=>{drawWave('A');drawWave('B')});
+if(window.ArecsonAudio)ArecsonAudio.scan();if(window.ArecsonNative)ArecsonNative.scanDevices();drawWave('A');drawWave('B');window.addEventListener('resize',()=>{drawWave('A');drawWave('B')});
 })();
