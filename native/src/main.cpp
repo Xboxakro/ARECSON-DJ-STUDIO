@@ -10,6 +10,7 @@
 #include <exception>
 #include <mutex>
 #include <cstdlib>
+#include <memory>
 
 namespace {
 std::mutex crashLogMutex;
@@ -82,8 +83,11 @@ int main(int argc, char *argv[])
     app.setFont(font);
 
     try {
-        MainWindow window;
-        window.show();
+        // MainWindow embeds AudioEngine, whose fixed-size DSP buffers make the
+        // object too large for the default 1 MB Windows main-thread stack.
+        // Allocate the window on the heap to avoid STATUS_STACK_OVERFLOW at startup.
+        auto window = std::make_unique<MainWindow>();
+        window->show();
         return app.exec();
     } catch (const std::exception &error) {
         appendCrashLog(QString("[FATAL] Excepción durante el arranque: ") +
