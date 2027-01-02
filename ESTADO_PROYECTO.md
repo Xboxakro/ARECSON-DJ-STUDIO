@@ -38,7 +38,7 @@ Workflow independiente: `.github/workflows/android.yml`
 
 ## Estado de verificación Android
 
-**APK debug compilado correctamente por GitHub Actions en la ejecución #8** (histórico). La nueva revisión del puente MIDI y safe area está en proceso de compilación en la ejecución #15; no marcarla como compilada hasta que el workflow finalice y publique el APK.
+**APK debug compilado correctamente por GitHub Actions en la ejecución #8** (histórico). La nueva revisión del puente MIDI y safe area está en proceso de compilación en la ejecución #17 (`9641c869312013b39922ac5dcfbf14d1d620abe8`); en este momento está en curso y todavía no ha publicado el APK.
 
 No considerar todavía verificados:
 - compilación real del APK hasta que GitHub Actions termine correctamente;
