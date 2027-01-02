@@ -96,6 +96,11 @@ AudioEngine::AudioEngine()
                 item.id = playbackInfos[i].id;
                 item.name = playbackInfos[i].name;
                 item.isDefault = playbackInfos[i].isDefault != MA_FALSE;
+                // Keep the highest native channel count reported by the backend.
+                // Four output channels are required for an independent headphone CUE bus.
+                for (ma_uint32 format = 0; format < playbackInfos[i].nativeDataFormatCount; ++format)
+                    item.maxChannels = std::max(item.maxChannels,
+                                                playbackInfos[i].nativeDataFormats[format].channels);
                 outputDevices_.push_back(std::move(item));
             }
             inputDevices_.reserve(captureCount);
