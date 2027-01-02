@@ -1160,8 +1160,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         dialog->exec();
         dialog->deleteLater();
     });
-    resize(1440, 900);
-    setMinimumSize(1100, 680);
+    resize(1366, 768);
+    setMinimumSize(1024, 600);
     setAcceptDrops(true);
     setStyleSheet(R"(
         QMainWindow, QWidget { background:#0E1015; color:#E7EAF0; font-family:"Inter","DejaVu Sans"; font-size:10px; }
@@ -1194,8 +1194,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 
     auto *root = new QWidget;
     auto *layout = new QVBoxLayout(root);
-    layout->setContentsMargins(12, 9, 12, 9);
-    layout->setSpacing(8);
+    layout->setContentsMargins(6, 4, 6, 4);
+    layout->setSpacing(3);
     auto *multiView = new QStackedWidget;
     auto *libraryDock = new QDockWidget("BIBLIOTECA DE CANCIONES", this);
     libraryDock->setObjectName("musicLibraryDock");
@@ -1390,15 +1390,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     // Three-column console: left player, physical-style centre mixer, right player.
     // The arrangement mirrors the Party Mix Live's two-deck / central-mixer layout.
     auto *console = new QHBoxLayout;
-    console->setContentsMargins(8, 8, 8, 8);
-    console->setSpacing(0);
+    console->setContentsMargins(4, 3, 4, 3);
+    console->setSpacing(2);
     auto *deckA = buildDeck("DECK A", &leftDeck, &leftTrack, &leftVolume, &leftSeek, &leftTime);
     auto *deckB = buildDeck("DECK B", &rightDeck, &rightTrack, &rightVolume, &rightSeek, &rightTime);
     // Remove software-card captions: the surrounding shell represents one physical surface.
     deckA->setStyleSheet("QGroupBox#deckA{background:transparent;border:0;margin:0;padding:0;}");
     deckB->setStyleSheet("QGroupBox#deckB{background:transparent;border:0;margin:0;padding:0;}");
     // Symmetric broad decks flank a compact centre strip.
-    console->addWidget(deckA, 3);
+    console->addWidget(deckA, 38);
     auto *mixer = new QGroupBox("MEZCLADOR CENTRAL");
     auto *mixLayout = new QVBoxLayout(mixer);
     mixLayout->setContentsMargins(10, 18, 10, 12);
@@ -1427,7 +1427,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     browseDial->setNotchesVisible(false);
     browseDial->setStyleSheet("QDial{background:transparent;border:0;}");
     browseDial->setWrapping(false);
-    browseDial->setFixedSize(42, 42);
+    browseDial->setMinimumSize(0, 0);
+    browseDial->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+    browseDial->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     browseDial->setToolTip("Girar para seleccionar una canción de la biblioteca");
     browseControlLayout->addWidget(browseCaption);
     browseControlLayout->addWidget(browseDial, 0, Qt::AlignHCenter);
@@ -1546,8 +1548,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             pflButton->setIcon(QIcon());
             pflButton->setStyleSheet("QPushButton{background:transparent;color:transparent;border:0;padding:0;} QPushButton:checked,QPushButton:pressed{background:transparent;color:transparent;border:0;}");
             pflButton->setToolTip("Preescucha (PFL) del canal en auriculares");
-            pflButton->setFixedSize(30, 30);
-            pflButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+            pflButton->setMinimumSize(24, 24);
+            pflButton->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+            pflButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
             pflButton->setStyleSheet(
                 "QPushButton{background:#241522;color:#ff8cbd;border:1px solid #8e3b68;border-radius:15px;font-size:8px;font-weight:900;}"
                 "QPushButton:checked{background:#ed4b91;color:#190711;border:2px solid #ffb5d5;border-radius:15px;}");
@@ -1578,19 +1581,25 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             dial->setWrapping(false);
             // Keep each rotary control legible while allowing the physical
             // mixer strip to scale down with the complete controller shell.
-            dial->setMinimumSize(32,32);
-            dial->setMaximumSize(42,42);
-            dial->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+            dial->setMinimumSize(24, 24);
+            dial->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+            dial->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
             dial->setToolTip(label);
             auto *value = new QLabel("5");
             value->setAlignment(Qt::AlignHCenter);
             value->setStyleSheet("font-size:10px;color:#edf0fa;font-weight:800");
             value->hide(); // Numeric readout is not printed on the physical decal.
-            cell->addWidget(caption);
-            cell->addWidget(dial, 0, Qt::AlignHCenter);
-            cell->addWidget(value);
-            eqRow->addLayout(cell, 0);
-        eqRow->setAlignment(cell, Qt::AlignHCenter);
+            caption->setMinimumHeight(0);
+            caption->setMaximumHeight(18);
+            caption->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+            cell->addWidget(caption, 1);
+            cell->addWidget(dial, 3, Qt::AlignHCenter);
+            cell->addWidget(value, 0);
+            eqRow->addLayout(cell, 1);
+        eqRow->setStretch(0, 1);
+        eqRow->setStretch(1, 1);
+        eqRow->setStretch(2, 1);
+        eqRow->setStretch(3, 1);
             midiDials.insert(key + suffix, dial);
             connect(dial, &QDial::valueChanged, value, [value](int v) {
                 value->setText(QString::number(v));
@@ -1727,8 +1736,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     mixer->setTitle(QString());
     mixer->setObjectName("centralMixerSurface");
     mixer->setStyleSheet("QGroupBox#centralMixerSurface{background:transparent;border:0;margin:0;padding:0;}");
-    console->addWidget(mixer, 2);
-    console->addWidget(deckB, 3);
+    console->addWidget(mixer, 24);
+    console->addWidget(deckB, 38);
     // Keep the performance surface uncluttered; MIDI setup lives on its own tab.
     auto *workspace = new QTabWidget;
     workspace->setDocumentMode(true);
@@ -1738,7 +1747,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     controllerShell->setObjectName("arecsonControllerShell");
     controllerShell->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     controllerShell->setMinimumSize(0, 0);
-    controllerShell->setMaximumHeight(610);
+    controllerShell->setMaximumHeight(QWIDGETSIZE_MAX);
     controllerShell->setStyleSheet("background:transparent;border:0;border-radius:12px;");
     auto *shellLayout = new QVBoxLayout(controllerShell);
     shellLayout->setContentsMargins(8, 8, 8, 8);
@@ -2625,14 +2634,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *waveformRail = new QWidget(root);
     waveformRail->setObjectName("professionalWaveformRail");
     auto *waveformRailLayout = new QVBoxLayout(waveformRail);
-    waveformRailLayout->setContentsMargins(0, 6, 0, 6);
+    waveformRailLayout->setContentsMargins(0, 2, 0, 2);
     // Reserve enough vertical room for the brand and both waveform lanes; avoid clipping Deck A at the top edge.
-    waveformRail->setMinimumHeight(226);
-    waveformRailLayout->setSpacing(4);
+    waveformRail->setMinimumHeight(0);
+    waveformRailLayout->setSpacing(2);
     auto *waveformBrand = new QLabel("ARECSON");
     waveformBrand->setObjectName("waveformBrand");
     waveformBrand->setAlignment(Qt::AlignCenter);
-    waveformBrand->setFixedHeight(24);
+    waveformBrand->setMinimumHeight(0);
+    waveformBrand->setMaximumHeight(20);
     waveformBrand->setStyleSheet(
         "QLabel#waveformBrand{color:#e8edf7;background:#111925;border:1px solid #344158;"
         "border-radius:5px;font-size:13px;font-weight:1000;letter-spacing:4px;padding:1px 8px;}");
@@ -2664,8 +2674,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
                     oldLayout->removeWidget(waveform);
             }
             waveform->setParent(lane);
-            waveform->setMinimumHeight(68);
-            waveform->setMaximumHeight(78);
+            waveform->setMinimumHeight(30);
+            waveform->setMaximumHeight(48);
             waveform->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
             waveform->setToolTip("Forma de onda completa · posición de reproducción en tiempo real");
             waveform->show();
@@ -2699,9 +2709,22 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     });
     waveformMetaTimer->start();
 
-    layout->addWidget(waveformRail, 0);
-    layout->addWidget(multiView, 0);
-    layout->addWidget(workspace, 1);
+    auto *visualizerArea = new QWidget(root);
+    visualizerArea->setObjectName("responsiveVisualizerArea");
+    auto *visualizerLayout = new QVBoxLayout(visualizerArea);
+    visualizerLayout->setContentsMargins(0, 0, 0, 0);
+    visualizerLayout->setSpacing(2);
+    multiView->setParent(visualizerArea);
+    waveformRail->setParent(visualizerArea);
+    visualizerLayout->addWidget(multiView, 3);
+    visualizerLayout->addWidget(waveformRail, 7);
+
+    layout->addWidget(visualizerArea);
+    layout->addWidget(workspace);
+    // Exact vertical proportions: header 8%, visualizers 22%, DJ cabin 70%.
+    layout->setStretch(0, 8);
+    layout->setStretch(1, 22);
+    layout->setStretch(2, 70);
 
     setCentralWidget(root);
     // Keep the left library/tools dock deliberately narrow so the controller
@@ -4599,18 +4622,18 @@ void MainWindow::resizeEvent(QResizeEvent *event)
         }
 
         if (auto *waveformRail = findChild<QWidget *>("professionalWaveformRail"))
-            waveformRail->setMinimumHeight(compactLayout ? 142 : 226);
+            waveformRail->setMinimumHeight(0);
         if (leftWaveform) {
-            leftWaveform->setMinimumHeight(compactLayout ? 42 : 68);
-            leftWaveform->setMaximumHeight(compactLayout ? 50 : 78);
+            leftWaveform->setMinimumHeight(compactLayout ? 30 : 42);
+            leftWaveform->setMaximumHeight(compactLayout ? 38 : 54);
         }
         if (rightWaveform) {
-            rightWaveform->setMinimumHeight(compactLayout ? 42 : 68);
-            rightWaveform->setMaximumHeight(compactLayout ? 50 : 78);
+            rightWaveform->setMinimumHeight(compactLayout ? 30 : 42);
+            rightWaveform->setMaximumHeight(compactLayout ? 38 : 54);
         }
         if (auto *multiView = findChild<QStackedWidget *>("multifunctionPanel")) {
-            multiView->setMinimumHeight(compactLayout ? 76 : 100);
-            multiView->setMaximumHeight(compactLayout ? 94 : 120);
+            multiView->setMinimumHeight(compactLayout ? 48 : 72);
+            multiView->setMaximumHeight(compactLayout ? 64 : 100);
         }
         for (JogPlatterWidget *jog : {leftJogWidget, rightJogWidget}) {
             if (!jog) continue;
@@ -4626,7 +4649,7 @@ void MainWindow::resizeEvent(QResizeEvent *event)
 
     if (controllerShell) {
         controllerShell->setMinimumWidth(compactLayout ? 0 : 900);
-        controllerShell->setMaximumHeight(compactLayout ? 500 : 610);
+        controllerShell->setMaximumHeight(QWIDGETSIZE_MAX);
         controllerShell->setMaximumWidth(QWIDGETSIZE_MAX);
         controllerShell->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     }
