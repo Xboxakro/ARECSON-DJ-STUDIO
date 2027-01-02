@@ -2,7 +2,7 @@ name: Native C++ build and packages
 
 on:
   push:
-    branches: [native-cpp, audio-engine, recovery-layout-2027-01-01, fix-windows-startup-stack-2027-01-02]
+    branches: [native-cpp, audio-engine, recovery-layout-2027-01-01, fix-windows-startup-stack-2027-01-02, fix-linux-laptop-responsive-2027-01-02]
     paths:
       - "native/**"
       - ".github/workflows/native-build.yml"
@@ -53,6 +53,36 @@ jobs:
             xdotool windowsize --sync "$window_id" 1920 1080
             sleep 2
             import -window root build/screenshots/arecson-ui-1920x1080.png
+            kill "$app_pid" || true
+            wait "$app_pid" 2>/dev/null || true
+          '
+      - name: Capture real laptop UI at 1366x768
+        run: |
+          mkdir -p build/screenshots
+          xvfb-run -a -s "-screen 0 1366x768x24" bash -lc '
+            export QT_QPA_PLATFORM=xcb
+            ./build/arecson-dj > build/screenshots/laptop.stdout.log 2> build/screenshots/laptop.stderr.log &
+            app_pid=$!
+            for i in $(seq 1 15); do
+              sleep 1
+              if ! kill -0 "$app_pid" 2>/dev/null; then
+                cat build/screenshots/laptop.stdout.log
+                cat build/screenshots/laptop.stderr.log
+                exit 1
+              fi
+              if xwininfo -root -tree 2>/dev/null | grep -q "ARECSON DJ STUDIO"; then
+                break
+              fi
+            done
+            window_id=$(xdotool search --name "ARECSON DJ STUDIO" | head -n 1)
+            if [ -z "$window_id" ]; then
+              echo "ARECSON DJ STUDIO window not found at laptop resolution"
+              exit 1
+            fi
+            xdotool windowmove --sync "$window_id" 0 0
+            xdotool windowsize --sync "$window_id" 1366 768
+            sleep 2
+            import -window root build/screenshots/arecson-ui-1366x768.png
             kill "$app_pid" || true
             wait "$app_pid" 2>/dev/null || true
           '
