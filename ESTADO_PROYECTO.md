@@ -150,3 +150,12 @@ Se han hecho visibles controles que ya existían en la interfaz Qt pero estaban 
 - La detección y apertura automática de la entrada Numark/Party Mix se conserva. No se autoaplican códigos MIDI comunitarios o de Party Mix MKII: el archivo JSON es solo referencia y los códigos definitivos deben proceder de capturas físicas verificadas. El código Android disponible implementa recepción USB MIDI genérica, pero no contiene una tabla de asignaciones físicas confirmadas.
 - No se declara validada la comunicación física bidireccional ni la retroalimentación LED hasta probar la controladora real.
 - Pendiente tras integrar en `main`: ejecutar el workflow, comprobar que Windows genera el instalador con el binario nativo Qt, revisar captura real 1920×1080 y validar los controles físicos MIDI.
+
+
+## Corrección de compilación y ajuste de pantalla — 2027-01-02
+- Run #1075: Windows y Linux fallaban durante la compilación de `MainWindow.cpp`; ambos reportaban la captura ausente de `updateLibraryContent` en `applyLibraryFilter` y la llamada a `addLibraryPath` mutable desde lambdas const.
+- Corregidas ambas lambdas: captura explícita de `updateLibraryContent` y eliminación de `mutable` innecesario en `addLibraryPath`.
+- La ventana toma el área disponible real de la pantalla primaria (Qt, coordenadas lógicas DPI-aware), limitada por el tamaño inicial y sin imponer una altura fija de ventana. Se reduce el mínimo vertical para equipos con barra de tareas y escalado.
+- Se compactan márgenes, carril de ondas y área informativa; jog, pitch y faders permiten reducir su altura. La superficie central conserva su distribución y PAD MODE amplía su ancho para mostrar el texto completo.
+- AJUSTES MIDI Y AUDIO: el monitor permanece conectado a los eventos MIDI entrantes; COPIAR LOG MIDI queda explícitamente habilitado. El panel se aloja en un área desplazable para que monitor, copiar/limpiar y aprendizaje MIDI sean accesibles en pantallas bajas.
+- Validación pendiente de este commit: workflow Native C++ build and packages (compilación, tests DSP, captura UI e instaladores Windows/Linux). No se declara resuelto el recorte hasta revisar la captura generada por CI; la captura MIDI física requiere conectar y probar la Numark Party Mix Live.

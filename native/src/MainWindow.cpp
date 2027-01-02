@@ -62,6 +62,8 @@
 #include <QStackedWidget>
 #include <QTabWidget>
 #include <QSplitter>
+#include <QScrollArea>
+#include <QScreen>
 #include <QMediaDevices>
 #include <QAudioDevice>
 #include <QDrag>
@@ -204,7 +206,7 @@ public:
         setAutoFillBackground(false);
         setMinimumWidth(28);
         setMaximumWidth(32);
-        setMinimumHeight(200);
+        setMinimumHeight(100);
         setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
         timer_ = new QTimer(this);
         timer_->setInterval(33);
@@ -323,7 +325,7 @@ public:
         setStyleSheet("background: transparent;");
         // Large premium platter: let each deck give the jog most of its vertical
         // space, while keeping a responsive ceiling for smaller laptop windows.
-        setMinimumSize(190, 190);
+        setMinimumSize(140, 140);
         setMaximumSize(350, 350);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         setCursor(Qt::OpenHandCursor);
@@ -342,9 +344,9 @@ public:
             update();
         });
     }
-    QSize sizeHint() const override { return QSize(340, 340); }
+    QSize sizeHint() const override { return QSize(300, 220); }
     bool hasHeightForWidth() const override { return true; }
-    int heightForWidth(int width) const override { return width; }
+    int heightForWidth(int width) const override { return qMin(width, 220); }
     void setTouchCallback(std::function<void(bool)> callback) { touchCallback_ = std::move(callback); }
     void setMoveCallback(std::function<void(float)> callback) { moveCallback_ = std::move(callback); }
     void setPlaying(bool playing) {
@@ -1160,8 +1162,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         dialog->exec();
         dialog->deleteLater();
     });
-    resize(1440, 900);
-    setMinimumSize(1100, 680);
+    const QRect available = QApplication::primaryScreen()
+        ? QApplication::primaryScreen()->availableGeometry() : QRect(0, 0, 1440, 900);
+    resize(available.size().boundedTo(QSize(1440, 900)));
+    setMinimumSize(qMin(1100, available.width()), qMin(560, available.height()));
     setAcceptDrops(true);
     setStyleSheet(R"(
         QMainWindow, QWidget { background:#0E1015; color:#E7EAF0; font-family:"Inter","DejaVu Sans"; font-size:10px; }
@@ -1194,8 +1198,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
 
     auto *root = new QWidget;
     auto *layout = new QVBoxLayout(root);
-    layout->setContentsMargins(12, 9, 12, 9);
-    layout->setSpacing(8);
+    layout->setContentsMargins(8, 6, 8, 6);
+    layout->setSpacing(6);
     auto *multiView = new QStackedWidget;
     auto *libraryDock = new QDockWidget("BIBLIOTECA DE CANCIONES", this);
     libraryDock->setObjectName("musicLibraryDock");
@@ -1204,8 +1208,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     libraryDock->setMinimumWidth(320);
     libraryDock->setMaximumWidth(360);
     multiView->setObjectName("multifunctionPanel");
-    multiView->setMinimumHeight(100);
-    multiView->setMaximumHeight(120);
+    multiView->setMinimumHeight(72);
+    multiView->setMaximumHeight(92);
     auto *header = new QHBoxLayout;
     auto *brandLogo = new QLabel;
     QPixmap logoSource(":/branding/arecson-logo.jpg");
@@ -1233,8 +1237,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
                 // Keep the normal deck-information strip compact, but expand
                 // the BPM / COLOR workspace when that dedicated view is selected.
                 const bool bpmWorkspace = i == 3;
-                multiView->setMinimumHeight(bpmWorkspace ? 250 : 100);
-                multiView->setMaximumHeight(bpmWorkspace ? 380 : 120);
+                multiView->setMinimumHeight(bpmWorkspace ? 250 : 72);
+                multiView->setMaximumHeight(bpmWorkspace ? 380 : 92);
                 multiView->setCurrentIndex(bpmWorkspace ? 2 : i);
             }
         });
@@ -1647,7 +1651,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         fader->setStyleSheet("QSlider{background:transparent;} QSlider::groove:vertical{background:transparent;border:0;width:12px;} QSlider::handle:vertical{background:transparent;border:0;width:20px;height:24px;margin:0 -4px;}");
         fader->setRange(0,100);
         fader->setValue(85);
-        fader->setMinimumHeight(120);
+        fader->setMinimumHeight(90);
         fader->setMinimumWidth(18);
         fader->setMaximumWidth(28);
         fader->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
@@ -1737,7 +1741,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     controllerShell->setObjectName("arecsonControllerShell");
     controllerShell->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     controllerShell->setMinimumSize(900, 0);
-    controllerShell->setMaximumHeight(610);
+    controllerShell->setMaximumHeight(500);
     controllerShell->setStyleSheet("background:transparent;border:0;border-radius:12px;");
     auto *shellLayout = new QVBoxLayout(controllerShell);
     shellLayout->setContentsMargins(8, 8, 8, 8);
@@ -2136,11 +2140,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     // Keep the complete capture for this session; the export button copies every received event.
     midiMonitor->setMaximumBlockCount(0);
     midiMonitor->setPlaceholderText("Los mensajes MIDI de la controladora aparecerán aquí: canal, tipo, nota/CC y valor…");
-    midiMonitor->setMinimumHeight(150);
+    midiMonitor->setMinimumHeight(130);
     midiMonitor->setStyleSheet("QPlainTextEdit#midiMonitor{background:#090d14;color:#8ee7ff;border:1px solid #344158;border-radius:6px;padding:7px;font-family:monospace;font-size:10px;}");
     midiLayout->addWidget(midiMonitor, 1);
     auto *monitorActions = new QHBoxLayout;
     auto *copyMidiMonitor = new QPushButton("COPIAR LOG MIDI");
+    copyMidiMonitor->setObjectName("copyMidiLog");
+    copyMidiMonitor->setEnabled(true);
+    copyMidiMonitor->setMinimumHeight(32);
     copyMidiMonitor->setToolTip("Copia todos los mensajes MIDI recibidos desde la última limpieza del monitor.");
     auto *clearMidiMonitor = new QPushButton("LIMPIAR MONITOR");
     monitorActions->addWidget(copyMidiMonitor);
@@ -2190,8 +2197,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     midiLayout->addLayout(learnRow);
     auto *midiPage = new QWidget;
     auto *midiPageLayout = new QVBoxLayout(midiPage);
-    midiPageLayout->addWidget(midiBox);
-    midiPageLayout->addStretch(1);
+    midiPageLayout->setContentsMargins(4, 4, 4, 4);
+    auto *midiScroll = new QScrollArea(midiPage);
+    midiScroll->setWidgetResizable(true);
+    midiScroll->setFrameShape(QFrame::NoFrame);
+    midiScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    midiScroll->setWidget(midiBox);
+    midiPageLayout->addWidget(midiScroll);
     workspace->addTab(midiPage, "  AJUSTES MIDI Y AUDIO  ");
     // Multifunction display sits above the controller surface; the speaker-grille footprint is reserved separately for DIY modules.
     auto makeInfoPage = [this](const QString &heading, QLabel **trackOut, QLabel **timeOut) {
@@ -2428,7 +2440,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         item->setToolTip(path+"\nSección: "+item->data(Qt::UserRole+2).toString());
     };
     auto updateLibraryContent=[trackLibrary,libraryContent]{libraryContent->setCurrentWidget(trackLibrary->count()==0?libraryContent->widget(0):trackLibrary);};
-    auto applyLibraryFilter=[trackLibrary,librarySearch,sectionFilter] {
+    auto applyLibraryFilter=[trackLibrary,librarySearch,sectionFilter,updateLibraryContent] {
         const QString needle=librarySearch->text().trimmed();
         const QString section=sectionFilter->currentData().toString();
         for(int i=0;i<trackLibrary->count();++i){
@@ -2626,7 +2638,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     auto *waveformRailLayout = new QVBoxLayout(waveformRail);
     waveformRailLayout->setContentsMargins(0, 6, 0, 6);
     // Reserve enough vertical room for the brand and both waveform lanes; avoid clipping Deck A at the top edge.
-    waveformRail->setMinimumHeight(226);
+    waveformRail->setMinimumHeight(164);
     waveformRailLayout->setSpacing(4);
     auto *waveformBrand = new QLabel("ARECSON");
     waveformBrand->setObjectName("waveformBrand");
@@ -2663,8 +2675,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
                     oldLayout->removeWidget(waveform);
             }
             waveform->setParent(lane);
-            waveform->setMinimumHeight(68);
-            waveform->setMaximumHeight(78);
+            waveform->setMinimumHeight(50);
+            waveform->setMaximumHeight(60);
             waveform->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
             waveform->setToolTip("Forma de onda completa · posición de reproducción en tiempo real");
             waveform->show();
@@ -2903,7 +2915,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             },Qt::QueuedConnection);
         });
     };
-    auto addLibraryPath=[trackLibrary,libraryCache,renderLibraryRow,analyzeLibraryPath](const QString &rawPath,const QString &section) mutable {
+    auto addLibraryPath=[trackLibrary,libraryCache,renderLibraryRow,analyzeLibraryPath](const QString &rawPath,const QString &section) {
         const QString path=QFileInfo(rawPath).canonicalFilePath().isEmpty()?QFileInfo(rawPath).absoluteFilePath():QFileInfo(rawPath).canonicalFilePath();
         if(path.isEmpty()||!QFileInfo::exists(path))return;
         for(int i=0;i<trackLibrary->count();++i)if(trackLibrary->item(i)->data(Qt::UserRole).toString()==path)return;
@@ -3783,7 +3795,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     pitch->setTickPosition(QSlider::TicksBelow);
     pitch->setTickInterval(200);
     pitch->setToolTip("Ajuste de velocidad de reproducción: −8 % a +8 %");
-    pitch->setMinimumHeight(150);
+    pitch->setMinimumHeight(100);
     pitch->setTickPosition(QSlider::TicksBothSides);
     pitchRow->addWidget(pitch, 1, Qt::AlignHCenter);
     auto *pitchReset = new QPushButton("0");
@@ -3820,7 +3832,7 @@ QWidget *MainWindow::buildDeck(const QString &name, Deck *deck, QLabel **trackLa
     // The real control is a small horizontal rectangular key with a four-square
     // symbol; PAD MODE is printed beside it, not inside a tall two-line key.
     padModeButton->setText("▦ PAD MODE");
-    padModeButton->setFixedSize(76, 32);
+    padModeButton->setFixedSize(104, 32);
     padModeButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     auto *padModeLegend = new QLabel("PAD\nMODE");
     padModeLegend->setAlignment(Qt::AlignCenter);
