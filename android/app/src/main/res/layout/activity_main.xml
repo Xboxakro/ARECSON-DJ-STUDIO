@@ -23,11 +23,12 @@
    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="CROSSFADER" android:textColor="#77849B" android:textSize="9sp" android:letterSpacing="0.18"/>
   </LinearLayout>
   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="#101725" android:orientation="vertical" android:padding="12dp">
-   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="HARDWARE  /  USB & MIDI" android:textColor="#A5B4FC" android:textSize="10sp" android:textStyle="bold" android:letterSpacing="0.1"/>
+   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="HARDWARE  /  USB &amp; MIDI" android:textColor="#A5B4FC" android:textSize="10sp" android:textStyle="bold" android:letterSpacing="0.1"/>
    <TextView android:id="@+id/usbDetails" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:text="USB OTG: esperando controladora." android:textColor="#AAB4C8" android:textSize="11sp"/>
    <TextView android:id="@+id/midiLog" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="#090F1B" android:minHeight="48dp" android:padding="10dp" android:text="MIDI MONITOR · sin eventos" android:textColor="#67E8F9" android:textSize="10sp" android:typeface="monospace"/>
   </LinearLayout>
-  <TextView android:id="@+id/recordStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:gravity="center" android:text="MASTER RECORD  ·  Music/ArecsonDJ" android:textColor="#7E8BA2" android:textSize="10sp" android:letterSpacing="0.08"/>
+  <Button android:id="@+id/recordButton" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="12dp" android:backgroundTint="#B91C4B" android:text="●  START MASTER RECORD" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold"/>
+  <TextView android:id="@+id/recordStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:gravity="center" android:text="WAV · Music/ArecsonDJ" android:textColor="#7E8BA2" android:textSize="10sp" android:letterSpacing="0.08"/>
   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:text="ARECSON AUDIO ENGINE" android:textColor="#46536A" android:textSize="8sp" android:letterSpacing="0.2"/>
  </LinearLayout>
 </ScrollView>
