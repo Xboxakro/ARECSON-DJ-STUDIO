@@ -2169,6 +2169,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     connect(clearMidiMonitor, &QPushButton::clicked, midiMonitor, &QPlainTextEdit::clear);
 
     auto *learnRow = new QGridLayout;
+    // Keep every MIDI-learn target comfortably readable; the surrounding
+    // scroll area handles the additional height on smaller screens.
+    learnRow->setContentsMargins(4, 8, 4, 8);
+    learnRow->setHorizontalSpacing(8);
+    learnRow->setVerticalSpacing(8);
     const QList<QPair<QString, QString>> learnItems = {
         {"PLAY_A", "Aprender PLAY A"}, {"CUE_A", "Aprender CUE A"}, {"CUE_MONITOR_A", "Aprender PFL A"}, {"SYNC_A", "Aprender SYNC A"},
         {"PLAY_B", "Aprender PLAY B"}, {"CUE_B", "Aprender CUE B"}, {"CUE_MONITOR_B", "Aprender PFL B"}, {"SYNC_B", "Aprender SYNC B"},
@@ -2191,6 +2196,28 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
     for (int i = 0; i < learnItems.size(); ++i) {
         const auto item = learnItems.at(i);
         auto *learn = new QPushButton(item.second);
+        learn->setMinimumSize(0, 42);
+        learn->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        learn->setIconSize(QSize(18, 18));
+        learn->setToolTip(item.second + " — pulsa y después mueve el control físico correspondiente.");
+        learn->setStyleSheet(
+            "QPushButton{background:#182333;color:#eaf2ff;border:1px solid #40516b;"
+            "border-radius:6px;padding:7px 9px;font-size:10px;font-weight:800;text-align:left;}"
+            "QPushButton:hover{background:#26364b;border-color:#00c8ff;}"
+            "QPushButton:pressed{background:#07506a;color:#fff;border-color:#58dcff;}"
+        );
+        QStyle::StandardPixmap learnIcon = QStyle::SP_ArrowRight;
+        if (item.first.startsWith("PLAY")) learnIcon = QStyle::SP_MediaPlay;
+        else if (item.first.startsWith("CUE")) learnIcon = QStyle::SP_MediaSkipBackward;
+        else if (item.first.startsWith("SYNC")) learnIcon = QStyle::SP_BrowserReload;
+        else if (item.first.startsWith("VOLUME") || item.first == "MASTER" ||
+                 item.first == "LEVEL_A" || item.first == "LEVEL_B")
+            learnIcon = QStyle::SP_MediaVolume;
+        else if (item.first.startsWith("HOTCUE") || item.first.startsWith("PAD"))
+            learnIcon = QStyle::SP_DialogApplyButton;
+        else if (item.first.startsWith("JOG")) learnIcon = QStyle::SP_ArrowLeftRight;
+        else if (item.first.startsWith("PITCH")) learnIcon = QStyle::SP_ArrowUp;
+        learn->setIcon(style()->standardIcon(learnIcon));
         learnRow->addWidget(learn, i / 4, i % 4);
         connect(learn, &QPushButton::clicked, this, [this, item] {
             beginMidiLearn(item.first, item.second);
