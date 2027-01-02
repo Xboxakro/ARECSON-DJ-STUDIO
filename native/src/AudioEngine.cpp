@@ -7,6 +7,8 @@
 #include <cstring>
 #include <fstream>
 #include <limits>
+#include <cstdlib>
+#include <cstring>
 
 static TrackBpmAnalysis estimateTrackBpm(const std::string& path, const std::atomic<bool>* cancel) noexcept
 {
@@ -82,7 +84,15 @@ TrackBpmAnalysis AudioEngine::analyzeTrackBpmFile(const std::string& path, const
 
 AudioEngine::AudioEngine()
 {
-    if (ma_context_init(nullptr, 0, nullptr, &context_) == MA_SUCCESS) {
+    // CI can request a deterministic silent backend. In normal desktop use,
+    // enumerate real devices first and fall back to miniaudio's null backend
+    // only when the host exposes no playback device or its backend cannot start.
+    const char* headlessValue = std::getenv("ARECSON_HEADLESS_AUDIO");
+    const bool forceSilent = headlessValue && std::strcmp(headlessValue, "1") == 0;
+    ma_backend silentBackend = ma_backend_null;
+    const ma_backend* requestedBackends = forceSilent ? &silentBackend : nullptr;
+    const ma_uint32 requestedBackendCount = forceSilent ? 1u : 0u;
+    if (ma_context_init(requestedBackends, requestedBackendCount, nullptr, &context_) == MA_SUCCESS) {
         contextReady_ = true;
         ma_device_info* playbackInfos = nullptr;
         ma_uint32 playbackCount = 0;
@@ -107,6 +117,19 @@ AudioEngine::AudioEngine()
                 inputDevices_.push_back(std::move(item));
             }
         }
+        if (!forceSilent && outputDevices_.empty()) {
+            ma_context_uninit(&context_);
+            contextReady_ = false;
+            outputDevices_.clear();
+            inputDevices_.clear();
+            if (ma_context_init(&silentBackend, 1, nullptr, &context_) == MA_SUCCESS)
+                contextReady_ = true;
+        }
+    } else if (!forceSilent) {
+        // A missing/failed OS audio service must not prevent the DJ interface
+        // from opening. The null backend supplies silent playback instead.
+        if (ma_context_init(&silentBackend, 1, nullptr, &context_) == MA_SUCCESS)
+            contextReady_ = true;
     }
     streams_[0].worker = std::thread(&AudioEngine::workerLoop, this, 0);
     streams_[1].worker = std::thread(&AudioEngine::workerLoop, this, 1);

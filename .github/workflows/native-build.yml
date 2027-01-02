@@ -106,21 +106,44 @@ jobs:
           $exe = Join-Path $PWD "build/Release/arecson-dj.exe"
           if (!(Test-Path $exe)) { throw "Application executable not found: $exe" }
           windeployqt --release --no-translations $exe
-      - name: Smoke test Windows application startup
+      - name: Smoke test Windows application startup and capture UI
         shell: pwsh
         run: |
+          $env:ARECSON_HEADLESS_AUDIO = "1"
           $exe = Join-Path $PWD "build/Release/arecson-dj.exe"
           $stdout = Join-Path $PWD "startup.stdout.log"
           $stderr = Join-Path $PWD "startup.stderr.log"
-          $process = Start-Process -FilePath $exe -ArgumentList @("-platform", "offscreen") -WorkingDirectory (Join-Path $PWD "build/Release") -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
-          Start-Sleep -Seconds 5
-          $process.Refresh()
-          if ($process.HasExited) {
-            $out = if (Test-Path $stdout) { Get-Content $stdout -Raw } else { "" }
-            $err = if (Test-Path $stderr) { Get-Content $stderr -Raw } else { "" }
-            throw "ARECSON DJ STUDIO exited during offscreen startup (code $($process.ExitCode)). STDOUT: $out STDERR: $err"
+          $capture = Join-Path $PWD "arecson-ui-windows.png"
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          $process = Start-Process -FilePath $exe -WorkingDirectory (Join-Path $PWD "build/Release") -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          try {
+            Start-Sleep -Seconds 8
+            $process.Refresh()
+            if ($process.HasExited) {
+              $out = if (Test-Path $stdout) { Get-Content $stdout -Raw } else { "" }
+              $err = if (Test-Path $stderr) { Get-Content $stderr -Raw } else { "" }
+              throw "ARECSON DJ STUDIO exited during startup (code $($process.ExitCode)). STDOUT: $out STDERR: $err"
+            }
+            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
+            $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+            $graphics.CopyFromScreen($bounds.Left, $bounds.Top, 0, 0, $bounds.Size)
+            $bitmap.Save($capture, [System.Drawing.Imaging.ImageFormat]::Png)
+            $graphics.Dispose()
+            $bitmap.Dispose()
+            if (!(Test-Path $capture)) { throw "Windows UI screenshot was not created." }
           }
-          Stop-Process -Id $process.Id -Force
+          finally {
+            if (!$process.HasExited) { Stop-Process -Id $process.Id -Force }
+          }
+      - name: Upload Windows UI screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: arecson-dj-studio-ui-screenshot-windows
+          path: arecson-ui-windows.png
+          if-no-files-found: error
+          retention-days: 30
       - name: Build Windows installer
         shell: pwsh
         run: |

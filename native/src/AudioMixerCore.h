@@ -3,6 +3,7 @@
 #include <atomic>
 #include <cstddef>
 #include <array>
+#include <memory>
 
 class AudioMixerCore final
 {
@@ -92,5 +93,7 @@ private:
     std::atomic<float> crossfader_{0.5f};
     std::atomic<float> cueMix_{0.0f};
     std::atomic<float> cueGain_{1.0f};
-    DeckDsp dsp_[2];
+    // The delay buffers are large (~1.5 MiB). Keep them off the caller's stack
+    // so constructing MainWindow is safe on the 1 MiB default Windows stack.
+    std::unique_ptr<DeckDsp[]> dsp_;
 };

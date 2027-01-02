@@ -159,3 +159,12 @@ Se han hecho visibles controles que ya existían en la interfaz Qt pero estaban 
 - Se compactan márgenes, carril de ondas y área informativa; jog, pitch y faders permiten reducir su altura. La superficie central conserva su distribución y PAD MODE amplía su ancho para mostrar el texto completo.
 - AJUSTES MIDI Y AUDIO: el monitor permanece conectado a los eventos MIDI entrantes; COPIAR LOG MIDI queda explícitamente habilitado. El panel se aloja en un área desplazable para que monitor, copiar/limpiar y aprendizaje MIDI sean accesibles en pantallas bajas.
 - Validación pendiente de este commit: workflow Native C++ build and packages (compilación, tests DSP, captura UI e instaladores Windows/Linux). No se declara resuelto el recorte hasta revisar la captura generada por CI; la captura MIDI física requiere conectar y probar la Numark Party Mix Live.
+
+
+## Corrección de arranque Windows y audio sin hardware — 2027-01-02
+- Diagnóstico del run #1076: Windows compiló y pasó los tests DSP; el proceso terminó en el smoke test con código `-1073741571` (STATUS_STACK_OVERFLOW). El test ya usaba Qt `offscreen`, por lo que no era una simple ausencia de plataforma gráfica.
+- Causa estructural localizada: `AudioMixerCore` contenía en línea los buffers de retardo de ambos decks (aprox. 1,5 MiB), dentro de `MainWindow` en la pila. Superaba el tamaño de pila predeterminado de Windows al construir la ventana.
+- Corrección: buffers DSP grandes asignados en heap; el procesamiento y el tamaño/duración de los buffers no cambian.
+- Audio: `ARECSON_HEADLESS_AUDIO=1` fuerza el backend nulo de miniaudio para CI. En ejecución normal, si no hay salida física enumerada o falla la inicialización del backend del sistema, se intenta el backend nulo silencioso para que la interfaz pueda abrir sin cerrar por error.
+- Workflow Windows: smoke test con ventana normal, audio nulo y captura PNG de escritorio; la captura se publica como artefacto. El empaquetado Windows continúa condicionado a que el smoke test pase.
+- Estado: cambios preparados para CI; no declarar Windows/Linux ni instaladores validados hasta que el nuevo run termine y sus artefactos estén disponibles. La prueba física con Numark/Komplete Audio 6 sigue pendiente.

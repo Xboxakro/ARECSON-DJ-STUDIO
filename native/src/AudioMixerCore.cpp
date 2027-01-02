@@ -8,7 +8,9 @@ namespace {
 constexpr double pi = 3.14159265358979323846;
 }
 
-AudioMixerCore::AudioMixerCore(double sampleRate) : sampleRate_(sampleRate > 1000.0 ? sampleRate : 48000.0) {}
+AudioMixerCore::AudioMixerCore(double sampleRate)
+    : sampleRate_(sampleRate > 1000.0 ? sampleRate : 48000.0),
+      dsp_(std::make_unique<DeckDsp[]>(2)) {}
 
 void AudioMixerCore::setSampleRate(double sampleRate)
 {
