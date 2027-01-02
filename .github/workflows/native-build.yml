@@ -2,7 +2,7 @@ name: Native C++ build and packages
 
 on:
   push:
-    branches: [native-cpp, audio-engine, recovery-layout-2027-01-01, fix-windows-startup-stack-2027-01-02, fix-windows-midi-auto-profile-2027-01-02]
+    branches: [native-cpp, audio-engine, recovery-layout-2027-01-01, fix-windows-startup-stack-2027-01-02, fix-windows-midi-auto-profile-2027-01-02, linux-responsive-audio-fix-2027-01-02]
     paths:
       - "native/**"
       - ".github/workflows/native-build.yml"
