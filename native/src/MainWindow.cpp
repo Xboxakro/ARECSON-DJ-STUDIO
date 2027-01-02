@@ -2428,7 +2428,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
         item->setToolTip(path+"\nSección: "+item->data(Qt::UserRole+2).toString());
     };
     auto updateLibraryContent=[trackLibrary,libraryContent]{libraryContent->setCurrentWidget(trackLibrary->count()==0?libraryContent->widget(0):trackLibrary);};
-    auto applyLibraryFilter=[trackLibrary,librarySearch,sectionFilter] {
+    auto applyLibraryFilter=[trackLibrary,librarySearch,sectionFilter,updateLibraryContent] {
         const QString needle=librarySearch->text().trimmed();
         const QString section=sectionFilter->currentData().toString();
         for(int i=0;i<trackLibrary->count();++i){
@@ -2903,7 +2903,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), leftDeck(&engine,
             },Qt::QueuedConnection);
         });
     };
-    auto addLibraryPath=[trackLibrary,libraryCache,renderLibraryRow,analyzeLibraryPath](const QString &rawPath,const QString &section) mutable {
+    auto addLibraryPath=[trackLibrary,libraryCache,renderLibraryRow,analyzeLibraryPath](const QString &rawPath,const QString &section) {
         const QString path=QFileInfo(rawPath).canonicalFilePath().isEmpty()?QFileInfo(rawPath).absoluteFilePath():QFileInfo(rawPath).canonicalFilePath();
         if(path.isEmpty()||!QFileInfo::exists(path))return;
         for(int i=0;i<trackLibrary->count();++i)if(trackLibrary->item(i)->data(Qt::UserRole).toString()==path)return;
